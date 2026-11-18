@@ -788,36 +788,54 @@ git commit -m "feat(seller): implement native recharts analytics, order manageme
 
 ## Phase 6: Dasbor Analitik Streamlit & Pengujian E2E Sesuai Project Plan
 
-### Task 14: Dasbor Analitik Eksploratif Streamlit (Jalur Data Science)
+### Task 14: Integrasi Analitik Data Science (Evaluasi Precision@K & Deep-dive) ke Frontend React
 
 **Files:**
-- Create: `/home/lordshadow/applications/asah/procura/analytics/dashboard.py`
 - Create: `/home/lordshadow/applications/asah/procura/analytics/scripts/evaluate_precision.py`
-- Create: `/home/lordshadow/applications/asah/procura/analytics/requirements.txt`
+- Create: `/home/lordshadow/applications/asah/procura/analytics/data/evaluation_metrics.json`
 - Create: `/home/lordshadow/applications/asah/procura/analytics/README.md`
+- Modify: `/home/lordshadow/applications/asah/procura/backend/app/modules/analytics/schemas.py`
+- Modify: `/home/lordshadow/applications/asah/procura/backend/app/modules/analytics/service.py`
+- Modify: `/home/lordshadow/applications/asah/procura/backend/app/modules/analytics/router.py`
+- Create: `/home/lordshadow/applications/asah/procura/frontend/src/pages/seller/AnalyticsDeepDivePage.jsx`
+- Modify: `/home/lordshadow/applications/asah/procura/frontend/src/components/SellerNavbar.jsx`
+- Modify: `/home/lordshadow/applications/asah/procura/frontend/src/App.jsx`
+- Test: `/home/lordshadow/applications/asah/procura/backend/tests/test_analytics_deepdive.py`
+- Test: `/home/lordshadow/applications/asah/procura/frontend/tests/analytics_deepdive.test.js`
 
 **Interfaces:**
-- Consumes: PostgreSQL Supabase (atau file CSV dari `analytics/data/`)
-- Produces: Aplikasi Streamlit interaktif mandiri untuk analisis mendalam tim Data Science
+- Consumes: Seed database orders, events, dan evaluation output
+- Produces: 
+  - `GET /api/v1/analytics/seller/deep-dive`
+  - Tampilan Tab "Eksplorasi Data Science" di Frontend React (`/seller/analytics`) dengan:
+    1. Visualisasi Heatmap Aktivitas Pesanan Hari x Jam.
+    2. Analisis Ko-okurensi Keranjang Belanja (Market Basket Analysis - Menu yang paling sering dipesan bersamaan).
+    3. Kartu Evaluasi Model Rekomendasi (Precision@2, Precision@4, Hit Rate untuk Popularitas, Cosine Similarity, dan TruncatedSVD).
 
 - [ ] **Step 1: Implementasikan skrip evaluasi metrik di `analytics/scripts/evaluate_precision.py`**
-  Hitung metrik `Precision@K` (K=2, K=4) dan `Hit Rate` untuk Baseline Popularitas, Item-Based Cosine Similarity, dan TruncatedSVD menggunakan data pembelian terakhir tiap `sesi_id` / `customer_phone` sebagai *test set* tanpa kebocoran data (*data leakage*). Catat tabel perbandingannya ke `analytics/README.md`.
+  Hitung metrik `Precision@K` (K=2, K=4) dan `Hit Rate` untuk Baseline Popularitas, Item-Based Cosine Similarity, dan TruncatedSVD menggunakan holdout purchase per session/customer sebagai *test set* tanpa data leakage. Simpan metrik ke `analytics/data/evaluation_metrics.json` dan dokumentasikan ke `analytics/README.md`.
 
-- [ ] **Step 2: Implementasikan `analytics/dashboard.py` menggunakan Streamlit & Plotly**
-  - Sidebar: Pilihan toko (`Pizza Gaza` / toko lain), filter rentang tanggal, filter kategori menu.
-  - Tab 1 - Analisis Penjualan & Pola Jam Ramai (Heatmap hari vs jam pemesanan).
-  - Tab 2 - Analisis Keranjang & Ko-okurensi Produk (Menu apa yang paling sering dipesan bersamaan).
-  - Tab 3 - Evaluasi Model Rekomendasi (Visualisasi perbandingan metrik Precision@K ketiga model).
-  - Tab 4 - Unggah Data Baru (Fitur upload CSV pesanan untuk analisis ad-hoc UMKM).
+- [ ] **Step 2: Tambahkan endpoint analitik mendalam di Backend FastAPI**
+  Di `backend/app/modules/analytics/service.py`, buat fungsi `get_seller_deep_dive(session, store_id)` yang mengembalikan:
+  - `heatmap_matrix`: matriks hari (Senin - Minggu) x blok jam pemesanan.
+  - `basket_cooccurrence`: daftar pasangan produk teratas yang sering dibeli bersamaan beserta skor frekuensi.
+  - `recommendation_metrics`: metrik dari `evaluation_metrics.json` (atau kalkulasi dinamis).
+  Ekspos melalui `GET /api/v1/analytics/seller/deep-dive`.
 
-- [ ] **Step 3: Jalankan verifikasi lokal Streamlit**
-  Run: `cd analytics && streamlit run dashboard.py --server.headless true`
-  Expected: Streamlit server berjalan lancar pada port 8501.
+- [ ] **Step 3: Implementasikan `AnalyticsDeepDivePage.jsx` di Frontend React**
+  Tampilkan dasbor visual terpadu dalam portal seller dengan Recharts dan Tailwind:
+  - Grid Heatmap jam & hari pemesanan.
+  - Tabel/Daftar Pasangan Produk Terlaris (Co-occurrence Bundling Insights).
+  - Kartu Komparasi Evaluasi Model Rekomendasi (Precision@2, Precision@4, Hit Rate).
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Jalankan verifikasi pengujian backend & frontend**
+  - Backend: `pytest backend/tests/test_analytics_deepdive.py -v`
+  - Frontend: `npm test` dan `npm run build`
+
+- [ ] **Step 5: Commit**
 ```bash
-git add analytics/
-git commit -m "feat(ds): implement streamlit exploration dashboard and precision@k evaluation script"
+git add analytics/ backend/app/modules/analytics/ frontend/
+git commit -m "feat(analytics): integrate data science deep-dive, basket co-occurrence, and precision@k into frontend"
 ```
 
 ---
