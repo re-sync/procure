@@ -1,0 +1,27 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.config import get_settings
+
+settings = get_settings()
+
+app = FastAPI(
+    title="Procura API",
+    description="Multi-Seller Catalog and Order Management Backend",
+    version="0.1.0",
+)
+
+# CORS middleware allowing localhost and Vercel domains
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=r"https://.*\.vercel\.app",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/v1/health", tags=["Health"])
+@app.get("/health", tags=["Health"])
+def health_check():
+    return {"status": "ok", "service": "procura-backend"}
