@@ -49,3 +49,9 @@ dist-ssr/
 
 # Superpowers SDD workspace
 .superpowers/
+
+# SQLite Databases
+*.db
+*.sqlite
+*.sqlite3
+
