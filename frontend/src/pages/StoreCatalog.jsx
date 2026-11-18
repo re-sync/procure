@@ -18,6 +18,7 @@ import Navbar from '../components/Navbar.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import RecommendationSection from '../components/RecommendationSection.jsx';
 import CartDrawer from '../components/CartDrawer.jsx';
+import CheckoutModal from '../components/CheckoutModal.jsx';
 
 export default function StoreCatalog() {
   const { slug } = useParams();
@@ -33,6 +34,7 @@ export default function StoreCatalog() {
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   // Mengambil Profil Toko dan Produk Toko
   useEffect(() => {
@@ -111,7 +113,7 @@ export default function StoreCatalog() {
 
   const handleCheckoutClick = () => {
     setIsCartOpen(false);
-    // Di Task 12 akan terintegrasi dengan CheckoutModal
+    setIsCheckoutOpen(true);
   };
 
   // 1. Loading Skeleton State
@@ -359,6 +361,14 @@ export default function StoreCatalog() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         onCheckoutClick={handleCheckoutClick}
+      />
+
+      {/* Checkout Modal */}
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+        storeId={store?.id}
+        storeName={store?.name}
       />
     </div>
   );
