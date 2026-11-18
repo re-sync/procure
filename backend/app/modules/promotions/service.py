@@ -106,10 +106,11 @@ def _validate_and_sanitize_catalog_data(
     formatted_price = _format_price(product.price)
     text_clean = text.strip()
     has_name = product.name.lower() in text_clean.lower()
+    dot_price = f"{product.price:,}".replace(",", ".")
     has_price = (
         str(product.price) in text_clean
         or formatted_price in text_clean
-        or "Rp" in text_clean
+        or dot_price in text_clean
     )
 
     if not has_name or not has_price:

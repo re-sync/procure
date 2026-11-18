@@ -337,3 +337,41 @@ def test_promo_unauthorized_access(client: TestClient, sample_store: Store):
 
     res_get = client.get("/api/v1/promotions")
     assert res_get.status_code == 401
+
+
+def test_promo_sanitizer_appends_canonical_footer_when_llm_omits_price(
+    client: TestClient,
+    seller_token: str,
+    sample_store: Store,
+    sample_product: Product,
+    monkeypatch,
+):
+    # Mock Gemini returning copy with missing/hallucinated price
+    class MockModelResponse:
+        text = "Mampir yuk guys, pizza kita lagi hangat dan enak banget! Cus order sekarang!"
+
+    class MockModels:
+        def generate_content(self, model, contents):
+            return MockModelResponse()
+
+    class MockClient:
+        def __init__(self, api_key):
+            self.models = MockModels()
+
+    monkeypatch.setattr("app.modules.promotions.service.genai.Client", MockClient)
+    monkeypatch.setattr("app.modules.promotions.service.settings.GEMINI_API_KEY", "dummy_key")
+
+    headers = {"Authorization": f"Bearer {seller_token}"}
+    payload = {
+        "store_id": sample_store.id,
+        "product_id": sample_product.id,
+        "channel": "WHATSAPP_STATUS",
+    }
+    res = client.post("/api/v1/promotions/generate", json=payload, headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["source"] == "GEMINI_LLM"
+    # Canonical catalog footer must have been appended because price was missing
+    assert "📌 Menu:" in data["generated_text"]
+    assert sample_product.name in data["generated_text"]
+    assert str(sample_product.price) in data["generated_text"] or "Rp" in data["generated_text"]
