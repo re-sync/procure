@@ -1,6 +1,14 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Store, LayoutDashboard, Package, ShoppingBag, LogOut, ExternalLink } from 'lucide-react';
+import {
+  Store,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  Sparkles,
+  LogOut,
+  ExternalLink,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function SellerNavbar() {
@@ -17,6 +25,7 @@ export default function SellerNavbar() {
     { label: 'Dashboard', path: '/seller/dashboard', icon: LayoutDashboard },
     { label: 'Produk', path: '/seller/products', icon: Package },
     { label: 'Pesanan', path: '/seller/orders', icon: ShoppingBag },
+    { label: 'Analitik DS', path: '/seller/analytics', icon: Sparkles },
   ];
 
   const storeSlug = seller?.store?.slug || 'pizza-gaza';

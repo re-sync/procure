@@ -1,0 +1,20 @@
+[
+  {
+    "model_name": "Baseline Popularitas",
+    "precision_at_2": 0.025,
+    "precision_at_4": 0.0267,
+    "hit_rate": 0.1067
+  },
+  {
+    "model_name": "Collaborative TruncatedSVD",
+    "precision_at_2": 0.1233,
+    "precision_at_4": 0.0817,
+    "hit_rate": 0.3267
+  },
+  {
+    "model_name": "Item-Based Cosine Similarity",
+    "precision_at_2": 0.225,
+    "precision_at_4": 0.1483,
+    "hit_rate": 0.5933
+  }
+]

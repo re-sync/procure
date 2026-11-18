@@ -3,8 +3,14 @@ from sqlmodel import Session
 
 from app.database import get_db
 from app.dependencies import CurrentSeller, get_current_seller
-from app.modules.analytics.schemas import SellerSummaryResponse
-from app.modules.analytics.service import get_seller_summary
+from app.modules.analytics.schemas import (
+    SellerDeepDiveResponse,
+    SellerSummaryResponse,
+)
+from app.modules.analytics.service import (
+    get_seller_deep_dive,
+    get_seller_summary,
+)
 
 router = APIRouter()
 
@@ -20,3 +26,16 @@ def get_seller_summary_endpoint(
     current_seller: CurrentSeller = Depends(get_current_seller),
 ) -> SellerSummaryResponse:
     return get_seller_summary(session=session, store_id=current_seller.store_id)
+
+
+@router.get(
+    "/seller/deep-dive",
+    response_model=SellerDeepDiveResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get advanced data science deep-dive analytics (heatmap, market basket, recommendation metrics)",
+)
+def get_seller_deep_dive_endpoint(
+    session: Session = Depends(get_db),
+    current_seller: CurrentSeller = Depends(get_current_seller),
+) -> SellerDeepDiveResponse:
+    return get_seller_deep_dive(session=session, store_id=current_seller.store_id)

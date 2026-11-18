@@ -9,6 +9,7 @@ import RegisterPage from './pages/seller/RegisterPage.jsx';
 import DashboardPage from './pages/seller/DashboardPage.jsx';
 import ProductsPage from './pages/seller/ProductsPage.jsx';
 import OrdersPage from './pages/seller/OrdersPage.jsx';
+import AnalyticsDeepDivePage from './pages/seller/AnalyticsDeepDivePage.jsx';
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
       <Route path="/seller/dashboard" element={<DashboardPage />} />
       <Route path="/seller/products" element={<ProductsPage />} />
       <Route path="/seller/orders" element={<OrdersPage />} />
+      <Route path="/seller/analytics" element={<AnalyticsDeepDivePage />} />
 
       {/* Order Status Tracking */}
       <Route path="/order/:orderId" element={<OrderStatusPage />} />
