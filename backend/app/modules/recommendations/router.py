@@ -23,6 +23,7 @@ def get_store_recommendations(
     store_id: str,
     k: int = Query(default=4, ge=1, le=50, description="Jumlah rekomendasi yang diinginkan"),
     strategy: Optional[str] = Query(default=None, description="Strategi rekomendasi (opsional)"),
+    sesi_id: Optional[str] = Query(default=None, description="Session ID query fallback"),
     x_session_id: Optional[str] = Header(default=None, alias="X-Session-ID"),
     request: Request = None,
     session: Session = Depends(get_db),
@@ -31,10 +32,12 @@ def get_store_recommendations(
     if request and hasattr(request.app, "state"):
         artifacts = getattr(request.app.state, "rec_artifacts", None)
 
+    effective_sesi_id = x_session_id or sesi_id
+
     return get_recommendations(
         session=session,
         store_id=store_id,
-        sesi_id=x_session_id,
+        sesi_id=effective_sesi_id,
         k=k,
         artifacts=artifacts,
         strategy=strategy,

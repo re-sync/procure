@@ -81,8 +81,8 @@ def get_recommendations(
             recommendations=items,
         )
 
-    # 2. Cek apakah personalisasi dapat dilakukan
-    if not clean_sesi_id or not artifacts or not isinstance(artifacts, dict):
+    # 2. Cek apakah personalisasi diminta dan dapat dilakukan
+    if strategy == "POPULARITY_FALLBACK" or not clean_sesi_id or not artifacts or not isinstance(artifacts, dict):
         return _popularity_fallback()
 
     try:
@@ -115,9 +115,9 @@ def get_recommendations(
             return _popularity_fallback()
 
         # 3. Model 2: Collaborative TruncatedSVD
-        if strategy == "TRUNCATED_SVD" and artifacts.get("svd_model"):
-            svd_art = artifacts["svd_model"]
-            if not isinstance(svd_art, dict) or "components" not in svd_art:
+        if strategy == "TRUNCATED_SVD":
+            svd_art = artifacts.get("svd_model")
+            if not svd_art or not isinstance(svd_art, dict) or "components" not in svd_art:
                 return _popularity_fallback()
 
             prod_indices = svd_art["product_indices"]
@@ -149,7 +149,7 @@ def get_recommendations(
                     s = 0.0
                 scored_candidates.append((p, s))
 
-            scored_candidates.sort(key=lambda x: x[1], reverse=True)
+            scored_candidates.sort(key=lambda x: (x[1], x[0].created_at), reverse=True)
             top_items = scored_candidates[:k]
 
             items = [
@@ -212,7 +212,7 @@ def get_recommendations(
             if not scored_candidates:
                 return _popularity_fallback()
 
-            scored_candidates.sort(key=lambda x: x[1], reverse=True)
+            scored_candidates.sort(key=lambda x: (x[1], x[0].created_at), reverse=True)
             top_items = scored_candidates[:k]
 
             items = [
