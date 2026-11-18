@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class UserOut(BaseModel):
@@ -28,7 +28,7 @@ class StoreOut(BaseModel):
 
 class RegisterRequest(BaseModel):
     email: str
-    password: str
+    password: str = Field(..., min_length=6, max_length=72)
     full_name: str
     phone: str
     store_name: str
@@ -38,7 +38,7 @@ class RegisterRequest(BaseModel):
 
 class LoginRequest(BaseModel):
     email: str
-    password: str
+    password: str = Field(..., max_length=72)
 
 
 class TokenResponse(BaseModel):
