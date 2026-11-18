@@ -2,7 +2,7 @@ import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 
 import LandingPage from './pages/LandingPage.jsx';
-import StorefrontPage from './pages/StorefrontPage.jsx';
+import StoreCatalog from './pages/StoreCatalog.jsx';
 import OrderStatusPage from './pages/OrderStatusPage.jsx';
 import LoginPage from './pages/seller/LoginPage.jsx';
 import RegisterPage from './pages/seller/RegisterPage.jsx';
@@ -27,7 +27,7 @@ export default function App() {
       <Route path="/order/:orderId" element={<OrderStatusPage />} />
 
       {/* Storefront Page (Slug-based) */}
-      <Route path="/:slug" element={<StorefrontPage />} />
+      <Route path="/:slug" element={<StoreCatalog />} />
     </Routes>
   );
 }
