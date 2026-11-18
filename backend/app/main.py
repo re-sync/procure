@@ -12,6 +12,7 @@ from app.modules.products.router import router as products_router
 from app.modules.events.router import router as events_router
 from app.modules.orders.router import router as orders_router
 from app.modules.recommendations.router import router as recommendations_router
+from app.modules.promotions.router import router as promotions_router
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -81,6 +82,7 @@ app.include_router(products_router, prefix="/api/v1", tags=["products"])
 app.include_router(events_router, prefix="/api/v1/events", tags=["events"])
 app.include_router(orders_router, prefix="/api/v1/orders", tags=["orders"])
 app.include_router(recommendations_router, prefix="/api/v1/recommendations", tags=["recommendations"])
+app.include_router(promotions_router, prefix="/api/v1/promotions", tags=["promotions"])
 
 
 @app.get("/api/v1/health", tags=["Health"])

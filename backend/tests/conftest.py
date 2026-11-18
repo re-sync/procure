@@ -93,3 +93,14 @@ def sample_product_fixture(session: Session, sample_store: Store) -> Product:
     session.refresh(product)
     return product
 
+
+@pytest.fixture(name="seller_token")
+def seller_token_fixture(sample_seller: User, sample_store: Store) -> str:
+    from app.common.security import create_access_token
+    token = create_access_token({
+        "sub": sample_seller.id,
+        "store_id": sample_store.id,
+        "role": sample_seller.role.value,
+    })
+    return token
+
