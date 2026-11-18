@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.modules.auth.router import router as auth_router
+from app.modules.stores.router import router as stores_router
+from app.modules.products.router import router as products_router
 
 settings = get_settings()
 
@@ -23,6 +25,8 @@ app.add_middleware(
 
 # Include routers
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
+app.include_router(stores_router, prefix="/api/v1/stores", tags=["stores"])
+app.include_router(products_router, prefix="/api/v1", tags=["products"])
 
 
 @app.get("/api/v1/health", tags=["Health"])
