@@ -6,8 +6,11 @@ from fastapi.testclient import TestClient
 from sqlmodel import SQLModel, Session, create_engine
 from sqlalchemy.pool import StaticPool
 
-# Ensure backend directory is in sys.path
+# Ensure backend and root directory are in sys.path
 backend_dir = Path(__file__).resolve().parent.parent
+root_dir = backend_dir.parent
+if str(root_dir) not in sys.path:
+    sys.path.insert(0, str(root_dir))
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 

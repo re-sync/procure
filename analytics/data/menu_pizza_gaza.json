@@ -1,0 +1,850 @@
+[
+  {
+    "name": "Pizza Gaza Special Meat Lovers",
+    "category": "Pizza",
+    "price": 85000,
+    "taste_profile": "Gurih & Daging Mantap",
+    "main_ingredients": "Adonan ragi gandum, saus tomat rempah, mozzarella, daging cincang sapi, sosis sapi, pepperoni, smoked beef",
+    "description": "Kombinasi melimpah daging sapi pilihan dan sosis premium dengan lumuran keju mozzarella khas Gaza."
+  },
+  {
+    "name": "Pizza Margherita Klasik",
+    "category": "Pizza",
+    "price": 65000,
+    "taste_profile": "Asin Gurih & Segar",
+    "main_ingredients": "Adonan artisan, saus marinara, keju mozzarella fresh, irisan tomat ceri, daun basil segar, minyak zaitun",
+    "description": "Resep otentik Italia dengan kesegaran basil organik dan lelehan mozzarella premium."
+  },
+  {
+    "name": "Pizza Pepperoni Supreme",
+    "category": "Pizza",
+    "price": 78000,
+    "taste_profile": "Gurih Asin Sedikit Pedas",
+    "main_ingredients": "Adonan pizza, saus tomat gaza, mozzarella melted, irisan melimpah pepperoni sapi, taburan oregano",
+    "description": "Pepperoni sapi berkualitas bertabur renyah dengan lelehan mozzarella gurih."
+  },
+  {
+    "name": "Pizza BBQ Smoked Chicken",
+    "category": "Pizza",
+    "price": 75000,
+    "taste_profile": "Smoked BBQ & Manis Gurih",
+    "main_ingredients": "Daging ayam asap marinasi, saus BBQ asap, bawang bombay karamel, paprika hijau, mozzarella",
+    "description": "Ayam asap empuk dengan siraman saus BBQ khas bergaya smoky yang harum memikat."
+  },
+  {
+    "name": "Pizza Super Supreme Gaza",
+    "category": "Pizza",
+    "price": 88000,
+    "taste_profile": "Kompleks Gurih & Renyah",
+    "main_ingredients": "Daging sapi, pepperoni, burger sapi, jamur champignon, paprika merah & hijau, bawang bombay, mozzarella",
+    "description": "Topping terlengkap dengan sayuran segar dan daging cincang premium dalam satu gigitan."
+  },
+  {
+    "name": "Pizza Tuna Melt Spesial",
+    "category": "Pizza",
+    "price": 72000,
+    "taste_profile": "Gurih Creamy Seafood",
+    "main_ingredients": "Tuna chunks marinasi jeruk nipis, saus bechamel, jagung manis pipil, mayones wijen, mozzarella",
+    "description": "Daging ikan tuna lembut bebas amis dipadukan dengan jagung manis renyah dan mayones gurih."
+  },
+  {
+    "name": "Pizza Quattro Formaggi (4 Keju)",
+    "category": "Pizza",
+    "price": 89000,
+    "taste_profile": "Keju Gurih Creamy",
+    "main_ingredients": "Keju mozzarella, cheddar mature, keju gorgonzola, parmesan reggiano, saus garlic butter",
+    "description": "Sensasi kemewahan empat perpaduan keju internasional untuk para penikmat keju sejati."
+  },
+  {
+    "name": "Pizza Rendang Daging Sapi Nusantara",
+    "category": "Pizza",
+    "price": 92000,
+    "taste_profile": "Rempah Gurih & Pedas Ringan",
+    "main_ingredients": "Daging suwir bumbu rendang Minang, santan kelapa, daun jeruk, bawang goreng, mozzarella leleh",
+    "description": "Fusion istimewa cita rasa tradisi rendang rempah otentik berpadu dengan pizza modern."
+  },
+  {
+    "name": "Pizza Sambal Matah Ayam Geprek",
+    "category": "Pizza",
+    "price": 76000,
+    "taste_profile": "Pedas Segar Aromatik",
+    "main_ingredients": "Ayam krispi cincang, irisan serai, bawang merah, cabai rawit merah, perasan jeruk limau, mozzarella",
+    "description": "Pedas segar sambal matah khas Bali menyatu dengan renyahnya ayam dan keju."
+  },
+  {
+    "name": "Pizza Veggie Garden Delight",
+    "category": "Pizza",
+    "price": 62000,
+    "taste_profile": "Segar Gurih Sehat",
+    "main_ingredients": "Jamur kancing, paprika tri-color, jagung manis, zaitun hitam kalamata, tomat ceri, saus basil pesto",
+    "description": "Pilihan sehat dengan sayuran segar pilihan kaya serat dan nutrisi alami."
+  },
+  {
+    "name": "Pizza Hawaiian Tropical Chicken",
+    "category": "Pizza",
+    "price": 73000,
+    "taste_profile": "Manis Asam Gurih",
+    "main_ingredients": "Potongan nanas madu segar, ayam panggang herbal, saus tomat, keju mozzarella",
+    "description": "Kombinasi manis tropis buah nanas madu dengan ayam lembut yang menyegarkan selera."
+  },
+  {
+    "name": "Pizza Truffle Creamy Mushroom",
+    "category": "Pizza",
+    "price": 95000,
+    "taste_profile": "Earthy Gurih & Aromatik Truffle",
+    "main_ingredients": "Minyak truffle putih, jamur portobello & shimeji, keju parmesan, krim kental, mozzarella",
+    "description": "Aroma truffle mewah berpadu dengan aneka jamur segar dan keju krim Italia."
+  },
+  {
+    "name": "Pizza Spicy Beef Mayo",
+    "category": "Pizza",
+    "price": 75000,
+    "taste_profile": "Pedas Gurih Mayo",
+    "main_ingredients": "Daging sapi olahan, cabai jalapeño, saus mayo cabai spesial gaza, keju cheddar, mozzarella",
+    "description": "Kelezatan daging cincang berpadu dengan sensasi saus mayones pedas yang nagih."
+  },
+  {
+    "name": "Pizza Black Pepper Tender Beef",
+    "category": "Pizza",
+    "price": 82000,
+    "taste_profile": "Pedas Hangat Lada Hitam",
+    "main_ingredients": "Daging sapi empuk lada hitam Lampung, bawang bombay, paprika hijau, keju mozzarella",
+    "description": "Saus lada hitam legit dengan daging sapi tebal bertekstur empuk harum rempah."
+  },
+  {
+    "name": "Pizza Carbonara Crust",
+    "category": "Pizza",
+    "price": 79000,
+    "taste_profile": "Creamy Gurih Telur & Keju",
+    "main_ingredients": "Saus carbonara putih kental, smoked beef bits, kuning telur pasteurisasi, lada hitam, mozzarella",
+    "description": "Saus pasta carbonara kaya rasa di atas adonan crust pizza renyah lembut."
+  },
+  {
+    "name": "Pizza Seafood Marinara Feast",
+    "category": "Pizza",
+    "price": 94000,
+    "taste_profile": "Gurih Seafood Asam Segar",
+    "main_ingredients": "Udang kupas segar, cumi cincang lembut, kerang, saus marinara bawang putih, keju mozzarella",
+    "description": "Pesta hasil laut segar dengan balutan bumbu marinara tomat segar aroma herbal."
+  },
+  {
+    "name": "Pizza Sosis Keju Melted Double",
+    "category": "Pizza",
+    "price": 68000,
+    "taste_profile": "Asin Gurih Meleleh",
+    "main_ingredients": "Sosis sapi frankfurter, sosis ayam keju, keju mozzarella dobel, oregano saus tomat",
+    "description": "Favorit anak muda dan keluarga dengan potongan sosis berlimpah dan keju dobel melar."
+  },
+  {
+    "name": "Pizza Bolognaise Beef Tradisional",
+    "category": "Pizza",
+    "price": 71000,
+    "taste_profile": "Gurih Tomat Rempah Manis Daging",
+    "main_ingredients": "Saus daging cincang bolognese slow-cooked 4 jam, wortel cincang, seledri, mozzarella, parmesan",
+    "description": "Saus bolognese daging sapi cincang klasik yang dimasak perlahan hingga gurih meresap."
+  },
+  {
+    "name": "Pizza Teriyaki Chicken Glaze",
+    "category": "Pizza",
+    "price": 74000,
+    "taste_profile": "Manis Gurih Shoyu",
+    "main_ingredients": "Daging ayam saus teriyaki Jepang, wijen sangrai, daun bawang, saus kedelai manis, mozzarella",
+    "description": "Cita rasa khas oriental dengan saus teriyaki legit dan taburan wijen sangrai wangi."
+  },
+  {
+    "name": "Pizza Garlic Butter Herb Prawn",
+    "category": "Pizza",
+    "price": 93000,
+    "taste_profile": "Gurih Mentega Bawang",
+    "main_ingredients": "Udang windu bumbu garlic butter, parsley segar, taburan keju parmesan, mozzarella melted",
+    "description": "Udang juicy berpadu dengan keharuman mentega bawang putih khas Gaza."
+  },
+  {
+    "name": "Pizza Chicken Cream Mushroom",
+    "category": "Pizza",
+    "price": 72000,
+    "taste_profile": "Creamy Gurih Lembut",
+    "main_ingredients": "Ayam panggang iris, jamur kancing, krim masak gurih, mozzarella, lada putih",
+    "description": "Rasa krim jamur yang lembut dan comforting untuk santapan hangat keluarga."
+  },
+  {
+    "name": "Pizza Smoked Beef Sweet Corn",
+    "category": "Pizza",
+    "price": 69000,
+    "taste_profile": "Gurih Asin Manis Renyah",
+    "main_ingredients": "Daging asap pilihan, jagung manis serut segar, keju mozzarella, saus tomat oregano",
+    "description": "Perpaduan renyah manisnya jagung manis dengan kelezatan daging asap aromatik."
+  },
+  {
+    "name": "Pizza Spicy Salami Napoli",
+    "category": "Pizza",
+    "price": 83000,
+    "taste_profile": "Pedas Asin Gurih",
+    "main_ingredients": "Salami sapi pedas, potongan cabai merah kering, saus tomat, keju mozzarella, minyak zaitun",
+    "description": "Salami bergaya Napoli dengan jejak pedas cabai kering yang membangkitkan selera."
+  },
+  {
+    "name": "Pizza Double Cheeseburger Sensation",
+    "category": "Pizza",
+    "price": 86000,
+    "taste_profile": "Gurih Saus Burger Manis Asin",
+    "main_ingredients": "Daging burger sapi cincang, acar timun gherkin, saus spesial mustard mayo, keju cheddar, mozzarella",
+    "description": "Sensasi makan double cheeseburger lezat dalam wujud pizza adonan empuk."
+  },
+  {
+    "name": "Pizza Gaza Fire Devil Hot",
+    "category": "Pizza",
+    "price": 79000,
+    "taste_profile": "Sangat Pedas & Gurih Membara",
+    "main_ingredients": "Daging cincang rica-rica, cabai habanero bubuk, irisan rawit setan, saus tomat pedas, mozzarella",
+    "description": "Level pedas membara untuk tantangan pecinta kuliner pedas ekstrem."
+  },
+  {
+    "name": "Calzone Gaza Beef Melt Pocket",
+    "category": "Calzone",
+    "price": 68000,
+    "taste_profile": "Gurih Keju Melimpah",
+    "main_ingredients": "Adonan calzone lipat renyah, daging sapi cincang berbumbu, bawang bombay, keju mozzarella melimpah",
+    "description": "Pizza lipat tertutup berisi luapan daging sapi cincang gurih dan keju mozzarella lumer."
+  },
+  {
+    "name": "Calzone Cheesy Chicken Delight",
+    "category": "Calzone",
+    "price": 58000,
+    "taste_profile": "Creamy Gurih Daging Ayam",
+    "main_ingredients": "Ayam suwir gurih, saus krim keju, jagung pipil, keju cheddar dan mozzarella",
+    "description": "Kantung calzone renyah dengan isian ayam juicy dan saus keju lembut."
+  },
+  {
+    "name": "Calzone Pepperoni Mozza Blast",
+    "category": "Calzone",
+    "price": 64000,
+    "taste_profile": "Asin Gurih Smoky Pepperoni",
+    "main_ingredients": "Irisan pepperoni sapi impor, saus tomat herbal, keju mozzarella ekstra, oregano",
+    "description": "Ledakan pepperoni dan mozzarella dalam balutan crust pizza yang dipanggang kecokelatan."
+  },
+  {
+    "name": "Calzone Meatball Marinara",
+    "category": "Calzone",
+    "price": 62000,
+    "taste_profile": "Gurih Asam Segar Daging",
+    "main_ingredients": "Bakso daging sapi cincang Italia, saus marinara kental, rempah basil, keju mozzarella",
+    "description": "Bakso sapi lembut berbalut saus tomat marinara gurih dalam kantung pastry hangat."
+  },
+  {
+    "name": "Calzone Spicy Tuna Mayo",
+    "category": "Calzone",
+    "price": 59000,
+    "taste_profile": "Pedas Gurih Creamy Tuna",
+    "main_ingredients": "Tuna suwir pedas, saus mayones pedas, irisan cabai merah, daun bawang, mozzarella",
+    "description": "Isian tuna gurih berpadu pedasnya cabai dan saus mayones yang lumer di mulut."
+  },
+  {
+    "name": "Calzone Smoked Chicken BBQ",
+    "category": "Calzone",
+    "price": 63000,
+    "taste_profile": "Smoked BBQ Gurih",
+    "main_ingredients": "Daging ayam asap, saus barbekyu lezat, bawang bombay karamel, keju mozzarella",
+    "description": "Ayam asap beraroma harum kayu bakar dengan manis gurihnya saus BBQ."
+  },
+  {
+    "name": "Calzone Mushroom Truffle Fold",
+    "category": "Calzone",
+    "price": 75000,
+    "taste_profile": "Earthy Gurih Wangi Truffle",
+    "main_ingredients": "Jamur kancing tumis bawang putih, minyak truffle, krim keju ricotta, mozzarella",
+    "description": "Calzone vegetarian mewah dengan cita rasa truffle dan keju ricotta yang lembut."
+  },
+  {
+    "name": "Calzone Double Cheese Fold",
+    "category": "Calzone",
+    "price": 55000,
+    "taste_profile": "Asin Gurih Keju Leleh",
+    "main_ingredients": "Adonan calzone, keju cheddar gurih, keju mozzarella double portion, saus marinara cocolan",
+    "description": "Khusus pecinta keju lumer tanpa daging, kenyal gurih dan memuaskan."
+  },
+  {
+    "name": "Calzone Bolognese Meaty Crust",
+    "category": "Calzone",
+    "price": 60000,
+    "taste_profile": "Gurih Tomat Rempah",
+    "main_ingredients": "Daging sapi cincang saus bolognese, rempah oregano, keju mozzarella, lada hitam",
+    "description": "Klasik bolognese kaya daging terbungkus rapi siap disantap tanpa belepotan."
+  },
+  {
+    "name": "Calzone Sosis Frankfurter Melt",
+    "category": "Calzone",
+    "price": 52000,
+    "taste_profile": "Gurih Renyah Sosis",
+    "main_ingredients": "Sosis sapi frankfurter iris tebal, saus tomat rempah, mustard manis, mozzarella",
+    "description": "Potongan sosis sapi lezat yang dipanggang matang dalam adonan lembut."
+  },
+  {
+    "name": "Calzone Carbonara Smoked Beef",
+    "category": "Calzone",
+    "price": 66000,
+    "taste_profile": "Creamy Gurih Gurih Lemak",
+    "main_ingredients": "Smoked beef cincang, saus carbonara susu murni, keju parmesan, mozzarella",
+    "description": "Saus carbonara kental lumer berpadu gurihnya daging sapi asap berkualitas."
+  },
+  {
+    "name": "Calzone Teriyaki Beef Supreme",
+    "category": "Calzone",
+    "price": 69000,
+    "taste_profile": "Manis Gurih Teriyaki",
+    "main_ingredients": "Daging sapi iris bumbu teriyaki, wijen sangrai, bawang bombay, keju mozzarella",
+    "description": "Keunikan perpaduan rasa Asia manis gurih dalam bentuk calzone gaya Eropa."
+  },
+  {
+    "name": "Calzone Spicy Jalapeno Chicken",
+    "category": "Calzone",
+    "price": 61000,
+    "taste_profile": "Pedas Segar Tajam",
+    "main_ingredients": "Ayam panggang bumbu pedas, potongan acar jalapeno, saus sambal racikan, mozzarella",
+    "description": "Kombinasi pedas menggigit jalapeno dan keju mozzarella penetral rasa."
+  },
+  {
+    "name": "Calzone Spinach Ricotta Garden",
+    "category": "Calzone",
+    "price": 57000,
+    "taste_profile": "Gurih Halus Herbal",
+    "main_ingredients": "Bayam hijau segar rebus, keju ricotta lembut, keju parmesan, bawang putih tumis, mozzarella",
+    "description": "Kelezatan tradisi Italia yang memadukan bayam lembut dan keju ricotta gurih."
+  },
+  {
+    "name": "Calzone Rendang Sapi Spesial",
+    "category": "Calzone",
+    "price": 74000,
+    "taste_profile": "Rempah Tradisional Pedas Gurih",
+    "main_ingredients": "Daging rendang empuk, bumbu santan gurih meresap, daun kunyit, keju mozzarella melar",
+    "description": "Sensasi makan rendang premium berlumur mozzarella dalam balutan roti calzone hangat."
+  },
+  {
+    "name": "Frozen Pizza Meat Lovers Ready-to-Bake",
+    "category": "Frozen Food",
+    "price": 79000,
+    "taste_profile": "Gurih Mantap Siap Panggang",
+    "main_ingredients": "Basis pizza setengah matang, saus tomat beku, keju mozzarella vacuum, topping daging cincang & sosis",
+    "description": "Pizza beku higienis siap panggang 10 menit di oven atau teflon rumah Anda."
+  },
+  {
+    "name": "Frozen Pizza Margherita Klasik Kemasan Vakum",
+    "category": "Frozen Food",
+    "price": 59000,
+    "taste_profile": "Segar Gurih Keju Alami",
+    "main_ingredients": "Adonan pizza beku vakum, saus marinara, keju mozzarella blok beku, daun basil bubuk",
+    "description": "Stok praktis di freezer untuk sarapan atau camilan cepat rasa restoran bintang lima."
+  },
+  {
+    "name": "Frozen Pizza Pepperoni Supreme Pack",
+    "category": "Frozen Food",
+    "price": 72000,
+    "taste_profile": "Asin Gurih Renyah",
+    "main_ingredients": "Crust pizza siap olah, pepperoni sapi beku, keju mozzarella kemasan terpisah, saus tomat",
+    "description": "Kualitas pepperoni tetap renyah berkat teknik blast freezing mutakhir."
+  },
+  {
+    "name": "Frozen Pizza Cheese Mania 3 Keju",
+    "category": "Frozen Food",
+    "price": 69000,
+    "taste_profile": "Keju Gurih Melar",
+    "main_ingredients": "Adonan pizza, keju mozzarella, cheddar olahan, parmesan grated, bumbu bawang putih beku",
+    "description": "Mudah dipanaskan, keju langsung meleleh mulur sempurna di atas teflon bertutup."
+  },
+  {
+    "name": "Frozen Pizza BBQ Chicken Kemasan Praktis",
+    "category": "Frozen Food",
+    "price": 68000,
+    "taste_profile": "Smoked Manis Gurih",
+    "main_ingredients": "Pizza crust par-baked, ayam saus BBQ beku, potongan paprika, keju mozzarella kemasan segel",
+    "description": "Cita rasa barbekyu ayam yang awet disimpan hingga 3 bulan di freezer suhu -18C."
+  },
+  {
+    "name": "Frozen Calzone Beef Pocket (Isi 2 Pcs)",
+    "category": "Frozen Food",
+    "price": 75000,
+    "taste_profile": "Gurih Daging Meleleh",
+    "main_ingredients": "2 pcs calzone beku isi daging sapi cincang berbumbu dan keju mozzarella leleh",
+    "description": "Paket 2 pcs calzone beku untuk bekal kerja atau sekolah, praktis di air fryer 8 menit."
+  },
+  {
+    "name": "Frozen Calzone Chicken Cheese (Isi 2 Pcs)",
+    "category": "Frozen Food",
+    "price": 65000,
+    "taste_profile": "Creamy Gurih Renyah",
+    "main_ingredients": "2 pcs calzone beku isi ayam bumbu gurih, saus keju dan mozzarella melted",
+    "description": "Kulit luar tetap renyah dan isian lumer saat dipanggang kembali dari kondisi beku."
+  },
+  {
+    "name": "Frozen Calzone Bolognese Mozza (Isi 2 Pcs)",
+    "category": "Frozen Food",
+    "price": 68000,
+    "taste_profile": "Gurih Saus Daging Klasik",
+    "main_ingredients": "2 pcs calzone beku saus bolognese daging sapi rempah Italia dan mozzarella",
+    "description": "Kombinasi saus daging klasik dalam kemasan vakum kedap udara tahan lama."
+  },
+  {
+    "name": "Frozen Lasagna Al Forno Daging Sapi (Porsi 450gr)",
+    "category": "Frozen Food",
+    "price": 85000,
+    "taste_profile": "Gurih Kaya Daging & Bechamel",
+    "main_ingredients": "Lembaran pasta lasagna, saus daging sapi cincang, saus putih bechamel, keju mozzarella panggang beku",
+    "description": "Lasagna beku siap kukus atau microwave dengan lapisan saus daging padat bergizi."
+  },
+  {
+    "name": "Frozen Macaroni Schotel Panggang (Porsi 400gr)",
+    "category": "Frozen Food",
+    "price": 62000,
+    "taste_profile": "Gurih Susu & Keju Panggang",
+    "main_ingredients": "Makaroni gandum, smoked beef cincang, telur segar, keju cheddar parut, susu UHT murni, pala",
+    "description": "Resep jadul penuh susu dan keju yang creamy, cocok untuk anak dan seluruh anggota keluarga."
+  },
+  {
+    "name": "Frozen Mozzarella Cheese Sticks (Pack Isi 10)",
+    "category": "Frozen Food",
+    "price": 48000,
+    "taste_profile": "Asin Gurih Mulur Panjang",
+    "main_ingredients": "Keju mozzarella balok potongan stik, balutan tepung panir renyah, rempah oregano herbal",
+    "description": "Stik keju beku tinggal goreng langsung dari freezer menghasilkan keju mulur super lentur."
+  },
+  {
+    "name": "Frozen Crispy Chicken Wings Marinated (500gr)",
+    "category": "Frozen Food",
+    "price": 58000,
+    "taste_profile": "Gurih Pedas Gurih Rempah Bawang",
+    "main_ingredients": "Sayap ayam segar marinasi bawang putih, paprika powder, saus tiram, kecap asin beku bumbu rempah",
+    "description": "Sayap ayam telah dibumbui meresap hingga ke tulang, siap goreng atau bakar."
+  },
+  {
+    "name": "Frozen Bitterballen Smoked Beef Mozza (Isi 12)",
+    "category": "Frozen Food",
+    "price": 45000,
+    "taste_profile": "Creamy Gurih Renyah Luar",
+    "main_ingredients": "Ragout daging sapi asap, susu murni, roux mentega, inti keju mozzarella, remah roti panko",
+    "description": "Camilan khas Belanda dengan lelehan keju di tengah dan lapisan renyah di luar."
+  },
+  {
+    "name": "Frozen Risoles Rogout Ayam Keju (Isi 6 Pcs)",
+    "category": "Frozen Food",
+    "price": 38000,
+    "taste_profile": "Gurih Manis Creamy",
+    "main_ingredients": "Kulit risol tipis lentur, ragout ayam wortel seledri, susu, keju leleh, tepung roti emas",
+    "description": "Risoles isi ragout padat bergizi dengan keju lumer yang nikmat dinikmati sore hari."
+  },
+  {
+    "name": "Frozen Garlic Butter Baguette Bread Ready-to-Bake",
+    "category": "Frozen Food",
+    "price": 35000,
+    "taste_profile": "Gurih Mentega Bawang Harum",
+    "main_ingredients": "Roti baguette prancis setengah matang, olesan butter asli, cincangan bawang putih, parsley kering",
+    "description": "Roti bawang putih wangi mentega asli, tinggal panggang 5 menit aroma langsung semerbak."
+  },
+  {
+    "name": "Frozen Premium Pizza Dough Ball (Pack 3 Pcs)",
+    "category": "Frozen Food",
+    "price": 32000,
+    "taste_profile": "Netral Harum Gandum Ragi",
+    "main_ingredients": "Tepung gandum protein tinggi impor, ragi aktif, minyak zaitun extra virgin, garam laut, air murni",
+    "description": "Adonan mentah siap kembang untuk Anda yang gemar berkreasi membuat pizza sendiri di rumah."
+  },
+  {
+    "name": "Frozen Shoestring French Fries Beku (1 Kg)",
+    "category": "Frozen Food",
+    "price": 39000,
+    "taste_profile": "Asin Renyah Kentang Asli",
+    "main_ingredients": "Kentang impor pilihan potongan lurus renyah tipis, minyak sayur nabati, garam halus",
+    "description": "Kentang goreng renyah tahan lama saat digoreng kering, pelengkap santapan pizza."
+  },
+  {
+    "name": "Frozen Crinkle Cut French Fries Beku (1 Kg)",
+    "category": "Frozen Food",
+    "price": 40000,
+    "taste_profile": "Renyah Lembut di Dalam",
+    "main_ingredients": "Kentang potong gerigi crinkle cut, garam, balutan pati renyah pelindung kelembapan",
+    "description": "Kentang potong gerigi tebal yang garing di luar namun lembut lumer di dalam."
+  },
+  {
+    "name": "Frozen Premium Beef Burger Patties (Pack Isi 4)",
+    "category": "Frozen Food",
+    "price": 65000,
+    "taste_profile": "Gurih Daging Smokey Juicy",
+    "main_ingredients": "100% daging sapi Australia cincang kasar, lada hitam, garam himalaya, kaldu alami",
+    "description": "Daging burger murni tanpa pengawet atau campuran tepung berlebih, juicy maksimal."
+  },
+  {
+    "name": "Frozen Chicken Popcorn Bites (500gr)",
+    "category": "Frozen Food",
+    "price": 46000,
+    "taste_profile": "Gurih Renyah Bawang Gurih",
+    "main_ingredients": "Fillet dada ayam potong dadu, bumbu rempah bawang putih, tepung krispi renyah",
+    "description": "Potongan ayam renyah seukuran satu gigitan favorit anak-anak dan keluarga."
+  },
+  {
+    "name": "Spaghetti Bolognaise Daging Sapi Cincang",
+    "category": "Pasta",
+    "price": 48000,
+    "taste_profile": "Gurih Manis Asam Rempah",
+    "main_ingredients": "Spaghetti gandum durum al dente, saus tomat bolognese slow-cooked, daging sapi cincang, parmesan",
+    "description": "Sajian pasta paling legendaris dengan saus daging cincang melimpah dan taburan parmesan."
+  },
+  {
+    "name": "Fettuccine Carbonara Smoked Beef Klasik",
+    "category": "Pasta",
+    "price": 54000,
+    "taste_profile": "Creamy Gurih Lembut",
+    "main_ingredients": "Fettuccine pasta, saus krim susu dan keju parmesan, potongan smoked beef gurih, lada hitam tumbuk",
+    "description": "Pasta pita fettuccine berlumur saus krim keju pekat yang creamy dan irisan daging asap."
+  },
+  {
+    "name": "Penne All Arrabiata Pedas Bawang Putih",
+    "category": "Pasta",
+    "price": 45000,
+    "taste_profile": "Pedas Segar Berbumbu",
+    "main_ingredients": "Pasta penne berongga, saus tomat segar marinara, serpihan cabai merah kering, bawang putih, parsley",
+    "description": "Rasa pedas tajam saus tomat cabai yang meresap ke dalam rongga pasta penne."
+  },
+  {
+    "name": "Spaghetti Aglio Olio Smoked Tuna & Cabai Rawit",
+    "category": "Pasta",
+    "price": 49000,
+    "taste_profile": "Gurih Pedas Wangi Bawang & Zaitun",
+    "main_ingredients": "Spaghetti al dente, minyak zaitun extra virgin, irisan bawang putih, cabai rawit merah, tuna asap, parsley",
+    "description": "Tumisan pasta kering khas Italia dengan minyak zaitun harum dan sentuhan rawit pedas."
+  },
+  {
+    "name": "Lasagna Al Forno Beef Mozzarella Panggang",
+    "category": "Pasta",
+    "price": 65000,
+    "taste_profile": "Gurih Pekat Daging & Keju",
+    "main_ingredients": "Lapisan pasta lasagna, saus daging sapi bolognese, saus putih bechamel gurih, keju mozzarella panggang",
+    "description": "Dipanggang segar dari oven hingga keju kecokelatan bergelembung harum menggiurkan."
+  },
+  {
+    "name": "Macaroni Schotel Keju Panggang Oven",
+    "category": "Pasta",
+    "price": 46000,
+    "taste_profile": "Asin Gurih Lembut Susu",
+    "main_ingredients": "Makaroni pipa, smoked beef iris tipis, keju cheddar tua, susu full cream, telur, parutan mozzarella",
+    "description": "Tekstur padat lembut kaya susu dan keju berpadu daging asap yang aromatik."
+  },
+  {
+    "name": "Fusilli Creamy Chicken Mushroom Pesto",
+    "category": "Pasta",
+    "price": 52000,
+    "taste_profile": "Herbal Creamy Gurih",
+    "main_ingredients": "Fusilli spiral, saus krim basil pesto hijau, potongan ayam tumis, jamur champignon, keju parmesan",
+    "description": "Spiral fusilli menangkap saus pesto kemangi hijau dan krim gurih ayam dengan sempurna."
+  },
+  {
+    "name": "Spaghetti Marinara Seafood Segar",
+    "category": "Pasta",
+    "price": 68000,
+    "taste_profile": "Segar Gurih Manis Hasil Laut",
+    "main_ingredients": "Spaghetti durum, saus marinara tomat matang, udang manis kupas, cincangan cumi empuk, daun kemangi",
+    "description": "Kombinasi hasil laut segar berpadu asam manis saus tomat rempah mediterania."
+  },
+  {
+    "name": "Fettuccine Truffle Creamy Mushroom Gourmet",
+    "category": "Pasta",
+    "price": 72000,
+    "taste_profile": "Mewah Gurih Aroma Truffle",
+    "main_ingredients": "Fettuccine telur, minyak truffle putih italia, aneka jamur liar tumis, krim kental, parmesan",
+    "description": "Sentuhan gourmet minyak truffle asli dalam lumuran saus krim jamur yang memanjakan lidah."
+  },
+  {
+    "name": "Penne Quattro Formaggi 4 Keju Gurih",
+    "category": "Pasta",
+    "price": 58000,
+    "taste_profile": "Pekat Keju Creamy Asin Gurih",
+    "main_ingredients": "Penne al dente, perpaduan keju gorgonzola, mozzarella, cheddar, dan keju parmesan panggang",
+    "description": "Kekayaan empat lapis rasa keju berpadu harmonis dalam hidangan pasta hangat."
+  },
+  {
+    "name": "Spaghetti Black Pepper Beef Lada Hitam",
+    "category": "Pasta",
+    "price": 55000,
+    "taste_profile": "Pedas Hangat Lada Hitam Gurih",
+    "main_ingredients": "Spaghetti, irisan tenderloin sapi marinasi, saus lada hitam khas oriental gaza, paprika hijau",
+    "description": "Fusion pasta timur-barat dengan kehangatan lada hitam asli dan daging sapi empuk."
+  },
+  {
+    "name": "Spaghetti Meatballs Tomato Sauce",
+    "category": "Pasta",
+    "price": 53000,
+    "taste_profile": "Gurih Manis Tomat Daging Kenyal",
+    "main_ingredients": "Spaghetti, 4 butir bakso daging sapi racikan Italia, saus pasta tomat, keju parmesan, basil",
+    "description": "Bakso daging sapi kenyal empuk disiram saus tomat kental beraroma basil segar."
+  },
+  {
+    "name": "Fusilli Spicy Sambal Matah Tuna",
+    "category": "Pasta",
+    "price": 48000,
+    "taste_profile": "Pedas Segar Jeruk Limau",
+    "main_ingredients": "Fusilli pasta spiral, potongan daging tuna lezat, irisan serai wangi, bawang merah, cabai rawit, minyak kelapa",
+    "description": "Inovasi rasa nusantara yang segar memadukan pasta spiral dengan sambal matah wangi aromatik."
+  },
+  {
+    "name": "Baked Ziti Mozzarella Melted Panggang",
+    "category": "Pasta",
+    "price": 59000,
+    "taste_profile": "Asin Gurih Tomat Melar Keju",
+    "main_ingredients": "Pasta ziti tabung, saus tomat rempah marinara, daging sapi cincang, keju ricotta, keju mozzarella bakar",
+    "description": "Pasta ziti yang dipanggang dengan lapisan ricotta dan lelehan mozzarella berkerak gurih."
+  },
+  {
+    "name": "Fettuccine Alfredo Garlic Butter Chicken",
+    "category": "Pasta",
+    "price": 56000,
+    "taste_profile": "Creamy Mentega Bawang Gurih",
+    "main_ingredients": "Fettuccine lebar, saus alfredo mentega bawang putih, potongan dada ayam panggang, peterseli",
+    "description": "Kekayaan mentega asli dan bawang putih berpadu ayam panggang herbal dalam saus alfredo."
+  },
+  {
+    "name": "Spaghetti Aglio Olio Crispy Prawns",
+    "category": "Pasta",
+    "price": 64000,
+    "taste_profile": "Gurih Renyah Sedikit Pedas",
+    "main_ingredients": "Spaghetti durum, udang goreng tepung renyah, minyak zaitun, bawang putih cincang, serpihan cabai",
+    "description": "Kombinasi klasik aglio olio dengan toping udang krispi emas yang renyah gurih."
+  },
+  {
+    "name": "Garlic Bread Keju Panggang Crispy",
+    "category": "Sides",
+    "price": 25000,
+    "taste_profile": "Asin Gurih Renyah Bawang Wangi",
+    "main_ingredients": "Roti baguette prancis renyah, mentega gurih racikan, cincangan bawang putih wangi, parsley, keju mozzarella",
+    "description": "Roti baguette panggang dengan aroma mentega bawang putih harum dan taburan keju gurih."
+  },
+  {
+    "name": "Mozzarella Cheese Sticks Lumer (Isi 5)",
+    "category": "Sides",
+    "price": 32000,
+    "taste_profile": "Asin Gurih Mulur Lumer",
+    "main_ingredients": "Keju mozzarella balok, balutan tepung panir renyah, bumbu oregano, saus celup marinara asam segar",
+    "description": "Gorengan keju mozzarella mulur renyah di luar lumer di dalam disajikan dengan saus cocolan."
+  },
+  {
+    "name": "Crispy Chicken Wings BBQ Asap (Isi 6)",
+    "category": "Sides",
+    "price": 38000,
+    "taste_profile": "Smoked BBQ Manis Gurih",
+    "main_ingredients": "Sayap ayam renyah goreng emas, balutan saus BBQ asap legit, taburan biji wijen putih",
+    "description": "Sayap ayam goreng garing terlapisi saus barbekyu asap yang gurih meresap."
+  },
+  {
+    "name": "Buffalo Hot Wings Pedas Asam (Isi 6)",
+    "category": "Sides",
+    "price": 39000,
+    "taste_profile": "Pedas Menyengat Asam Gurih",
+    "main_ingredients": "Sayap ayam krispi, saus hot buffalo tabasco khas Amerika, perasan jeruk lemon, mentega",
+    "description": "Sayap ayam pedas nendang dengan rasa asam segar yang bikin mata melek."
+  },
+  {
+    "name": "Potato Wedges Garlic Herb Spesial",
+    "category": "Sides",
+    "price": 28000,
+    "taste_profile": "Gurih Renyah Kulit Kentang Herbal",
+    "main_ingredients": "Potongan kentang berkulit tebal, rosemary, thyme, garam gurih bawang putih, minyak zaitun",
+    "description": "Kentang baji tebal gurih berbalut rempah herbal rosemary dan bawang putih harum."
+  },
+  {
+    "name": "French Fries Shoestring Renyah Gurih",
+    "category": "Sides",
+    "price": 22000,
+    "taste_profile": "Asin Gurih Garing",
+    "main_ingredients": "Kentang goreng stik renyah, garam bumbu spesial gaza, saus sambal dan tomat",
+    "description": "Kentang goreng stik tipis renyah klasik yang selalu cocok menemani santapan pizza."
+  },
+  {
+    "name": "French Fries Crinkle Cut Bumbu Keju",
+    "category": "Sides",
+    "price": 25000,
+    "taste_profile": "Gurih Manis Keju Tabur",
+    "main_ingredients": "Kentang potong gerigi renyah, taburan bumbu keju bubuk premium, saus mayones pedas",
+    "description": "Kentang bergelombang renyah berbalut bumbu bubuk keju manis asin yang lezat."
+  },
+  {
+    "name": "Cheesy Loaded Fries Daging Sapi & Jalapeno",
+    "category": "Sides",
+    "price": 36000,
+    "taste_profile": "Gurih Creamy Daging & Sedikit Pedas",
+    "main_ingredients": "Kentang goreng renyah, saus keju cheddar leleh, daging sapi cincang, irisan acar jalapeno",
+    "description": "Porsi mantap kentang goreng disiram saus keju lumer dan daging sapi cincang."
+  },
+  {
+    "name": "Crispy Onion Rings Bawang Bombay Renyah",
+    "category": "Sides",
+    "price": 24000,
+    "taste_profile": "Manis Renyah Gurih",
+    "main_ingredients": "Cincin bawang bombay manis segar, adonan tepung renyah berempah, saus tartar mayo",
+    "description": "Cincin bawang bombay goreng tepung keemasan yang manis juicy di dalam."
+  },
+  {
+    "name": "Chicken Popcorn Bites Renyah Gurih",
+    "category": "Sides",
+    "price": 29000,
+    "taste_profile": "Asin Gurih Renyah Gurih Daging",
+    "main_ingredients": "Dada ayam tanpa tulang potong dadu, tepung bumbu renyah, saus keju celup",
+    "description": "Camilan ayam goreng renyah satu gigitan yang pas untuk camilan santai."
+  },
+  {
+    "name": "Crispy Calamari Rings Saus Tartar",
+    "category": "Sides",
+    "price": 42000,
+    "taste_profile": "Gurih Renyah Seafood Asam Manis",
+    "main_ingredients": "Cincin cumi segar, tepung bumbu laut renyah, perasan jeruk lemon, saus tartar gurih",
+    "description": "Cumi segar goreng tepung tidak alot disajikan dengan saus cocolan tartar mayo."
+  },
+  {
+    "name": "Mushroom Fritters Jamur Goreng Tepung Crispy",
+    "category": "Sides",
+    "price": 26000,
+    "taste_profile": "Juicy Gurih Renyah",
+    "main_ingredients": "Jamur kancing segar utuh, tepung renyah herbal, saus sambal bangkok asam manis",
+    "description": "Jamur kancing goreng renyah yang melepaskan kuah sari jamur manis saat digigit."
+  },
+  {
+    "name": "Garlic Butter Bread Knots Panggang",
+    "category": "Sides",
+    "price": 23000,
+    "taste_profile": "Harum Bawang Mentega Empuk",
+    "main_ingredients": "Adonan roti simpul mini panggang, olesan butter bawang putih, keju parmesan, peterseli",
+    "description": "Simpul roti empuk berlumur mentega bawang wangi khas pizzeria New York."
+  },
+  {
+    "name": "Caesar Salad Ayam Panggang Herbal",
+    "category": "Sides",
+    "price": 34000,
+    "taste_profile": "Segar Asin Creamy Gurih",
+    "main_ingredients": "Selada romaine segar renyah, crouton roti panggang, keju parmesan serut, ayam fillet herbal, saus caesar",
+    "description": "Pilihan salad segar pembuka selera dengan rasa creamy gurih keju parmesan."
+  },
+  {
+    "name": "Beef Bruschetta Tomat Basil (Isi 4 Pcs)",
+    "category": "Sides",
+    "price": 31000,
+    "taste_profile": "Segar Asam Manis Gurih Daging",
+    "main_ingredients": "Roti baguette panggang renyah, cincangan daging sapi asap, tomat segar potong dadu, basil, balsamic reduction",
+    "description": "Camilan roti panggang renyah dengan topping tomat segar aromatik dan daging sapi."
+  },
+  {
+    "name": "Lemon Tea Segar Jeruk Nipis Dingin",
+    "category": "Beverages",
+    "price": 18000,
+    "taste_profile": "Manis Asam Segar Dingin",
+    "main_ingredients": "Seduhan teh hitam wangi, perasan lemon asli segar, daun mint, es batu kristal",
+    "description": "Kesegaran perasan buah lemon asli menyatu dengan wangi teh pilihan pembersih dahaga."
+  },
+  {
+    "name": "Es Kopi Susu Gula Aren Gaza",
+    "category": "Beverages",
+    "price": 24000,
+    "taste_profile": "Manis Gurih Kopi Creamy",
+    "main_ingredients": "Espresso biji arabika-robusta pilihan, susu sapi segar UHT, sirup gula aren murni, krimer nabati",
+    "description": "Perpaduan seimbang kopi mantap, susu gurih, dan legitnya gula aren alami."
+  },
+  {
+    "name": "Italian Soda Blue Curacao Sparkler",
+    "category": "Beverages",
+    "price": 25000,
+    "taste_profile": "Manis Segar Berkarbonasi Jeruk",
+    "main_ingredients": "Sirup blue curacao jeruk manis, air soda berkarbonasi dingin, irisan lemon, selasih",
+    "description": "Minuman soda biru menyegarkan berkarbonasi dengan aroma citrus jeruk yang riang."
+  },
+  {
+    "name": "Lychee Iced Tea Buah Leci Manis",
+    "category": "Beverages",
+    "price": 22000,
+    "taste_profile": "Manis Lembut Segar Buah",
+    "main_ingredients": "Teh melati wangi dingin, sirup buah leci manis, 2 butir buah leci utuh segar, es batu",
+    "description": "Teh dingin manis harum leci lengkap dengan buah leci segar di dalamnya."
+  },
+  {
+    "name": "Virgin Mojito Mint & Lime Bersoda",
+    "category": "Beverages",
+    "price": 26000,
+    "taste_profile": "Asam Segar Mint Dingin Berkarbonasi",
+    "main_ingredients": "Daun mint segar tumbuk, perasan jeruk nipis limau, sirup gula tebu, air soda sparkling, es kristal",
+    "description": "Kesejukan maksimal dari remasan daun mint dan jeruk nipis berkarbonasi tanpa alkohol."
+  },
+  {
+    "name": "Es Cokelat Belgia Klasik Creamy",
+    "category": "Beverages",
+    "price": 26000,
+    "taste_profile": "Cokelat Pekat Manis Creamy",
+    "main_ingredients": "Bubuk cokelat Belgia murni dark 70%, susu segar kental, krim kocok, taburan cokelat serut",
+    "description": "Kekayaan rasa cokelat pekat asli Belgia yang manis legit dan memanjakan mood."
+  },
+  {
+    "name": "Strawberry Sparkler Fizz Soda",
+    "category": "Beverages",
+    "price": 23000,
+    "taste_profile": "Manis Asam Buah Stroberi Berkarbonasi",
+    "main_ingredients": "Puree stroberi asli dengan bulir buah, soda manis dingin, potongan stroberi segar, es",
+    "description": "Soda buah stroberi merah merona dengan bulir buah asli yang meletup segar di lidah."
+  },
+  {
+    "name": "Cold Brew Lemon Honey Organik",
+    "category": "Beverages",
+    "price": 27000,
+    "taste_profile": "Kopi Lembut Asam Manis Madu",
+    "main_ingredients": "Kopi seduh dingin cold brew 16 jam tanpa ampas, madu hutan murni, perasan lemon segar",
+    "description": "Kopi cold brew rendah asam dipadukan dengan manisnya madu alami dan sentuhan lemon."
+  },
+  {
+    "name": "Teh Manis Melati Dingin Tradisional",
+    "category": "Beverages",
+    "price": 15000,
+    "taste_profile": "Manis Wangi Bunga Melati Dingin",
+    "main_ingredients": "Racikan teh melati daun tubruk wangi sepet legit, gula tebu asli, es batu kristal",
+    "description": "Kesederhanaan teh manis wangi melati otentik penyegar makan besar."
+  },
+  {
+    "name": "Creamy Matcha Green Tea Latte Dingin",
+    "category": "Beverages",
+    "price": 28000,
+    "taste_profile": "Herbal Manis Gurih Susu",
+    "main_ingredients": "Bubuk matcha hijau murni Uji Jepang, susu segar UHT creamy, pemanis alami, es batu",
+    "description": "Matcha hijau aromatik berpadu susu murni lembut yang menenangkan jiwa."
+  },
+  {
+    "name": "Mango Peach Freeze Dingin Segar",
+    "category": "Beverages",
+    "price": 27000,
+    "taste_profile": "Manis Tropis Buah Mangga & Persik",
+    "main_ingredients": "Sari buah mangga harum manis, puree persik peach, selasih, soda dingin, es serut",
+    "description": "Paduan tropis buah mangga dan persik harum manis yang menyegarkan dahaga."
+  },
+  {
+    "name": "Earl Grey Milk Tea Brown Sugar",
+    "category": "Beverages",
+    "price": 25000,
+    "taste_profile": "Aroma Bergamot Wangi Manis Susu",
+    "main_ingredients": "Teh hitam Earl Grey bergamot harum, susu evaporated gurih, sirup brown sugar, es",
+    "description": "Teh wangi bergamot khas Inggris disajikan creamy manis dengan sentuhan gula karamel."
+  },
+  {
+    "name": "Es Americano Arabika Double Shot",
+    "category": "Beverages",
+    "price": 20000,
+    "taste_profile": "Pahit Segar Aromatik Buah Rendah Asam",
+    "main_ingredients": "Double shot espresso arabika gayo aceh, air murni dingin, es batu kristal",
+    "description": "Kopi hitam murni tanpa gula yang bersih, harum, dan memberikan suntikan fokus seketika."
+  },
+  {
+    "name": "Soda Gembira Nostalgia Gaza",
+    "category": "Beverages",
+    "price": 21000,
+    "taste_profile": "Manis Gurih Susu Soda Merah",
+    "main_ingredients": "Sirup rosen frambozen merah manis harum, susu kental manis, air soda berkarbonasi, es",
+    "description": "Minuman klasik nostalgia yang manis gurih dan berkarbonasi ceria."
+  },
+  {
+    "name": "Air Mineral Prima Botol Dingin 600ml",
+    "category": "Beverages",
+    "price": 15000,
+    "taste_profile": "Tawar Murni Segar Sejuk",
+    "main_ingredients": "Air mineral pegunungan alami higienis dan terfilter ganda botol 600ml dingin",
+    "description": "Air mineral kemasan botol dingin pelepas dahaga alami."
+  }
+]
