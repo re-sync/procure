@@ -372,10 +372,28 @@ def generate_dataset(
 
         # If this order is in the linked cohort, create prior interaction events in this session
         if is_linked:
-            # 1. VIEW and ADD_TO_CART for the purchased products before order_time
+            # A realistic customer browses 2-4 other products before viewing & adding the purchased product(s)
+            other_prods = [p for p in store_prods if p["id"] not in {cp["id"] for cp in chosen_products}]
+            num_browse_prods = min(rng.randint(2, 4), len(other_prods))
+            browsed_others = rng.sample(other_prods, k=num_browse_prods) if other_prods else []
+
+            # 1. VIEW events for other browsed products (earlier browsing)
+            for other_p in browsed_others:
+                browse_delay = rng.randint(25, 55)
+                browse_time = order_time - timedelta(minutes=browse_delay, seconds=rng.randint(0, 59))
+                events.append({
+                    "id": str(uuid.uuid4()),
+                    "store_id": store_id,
+                    "product_id": other_p["id"],
+                    "sesi_id": sesi_id,
+                    "jenis": EventType.VIEW.value,
+                    "created_at": browse_time
+                })
+
+            # 2. VIEW for each purchased product
             for prod in chosen_products:
-                view_delay_minutes = rng.randint(10, 40)
-                view_time = order_time - timedelta(minutes=view_delay_minutes, seconds=rng.randint(10, 50))
+                view_delay = rng.randint(10, 24)
+                view_time = order_time - timedelta(minutes=view_delay, seconds=rng.randint(0, 59))
                 events.append({
                     "id": str(uuid.uuid4()),
                     "store_id": store_id,
@@ -385,70 +403,94 @@ def generate_dataset(
                     "created_at": view_time
                 })
 
-                cart_delay_minutes = rng.randint(1, min(9, view_delay_minutes))
-                cart_time = order_time - timedelta(minutes=cart_delay_minutes, seconds=rng.randint(5, 50))
-                events.append({
-                    "id": str(uuid.uuid4()),
-                    "store_id": store_id,
-                    "product_id": prod["id"],
-                    "sesi_id": sesi_id,
-                    "jenis": EventType.ADD_TO_CART.value,
-                    "created_at": cart_time
-                })
+            # 3. ADD_TO_CART for primary purchased product (and occasionally secondary) to maintain ~4:1 VIEW:CART ratio
+            target_carts = max(1, int(num_events / 5.0))
+            cart_delay = rng.randint(1, 9)
+            cart_time = order_time - timedelta(minutes=cart_delay, seconds=rng.randint(0, 59))
+            events.append({
+                "id": str(uuid.uuid4()),
+                "store_id": store_id,
+                "product_id": chosen_products[0]["id"],
+                "sesi_id": sesi_id,
+                "jenis": EventType.ADD_TO_CART.value,
+                "created_at": cart_time
+            })
 
-            # 2. Optionally 1 browsing VIEW of another product
-            other_prods = [p for p in store_prods if p["id"] not in {cp["id"] for cp in chosen_products}]
-            if other_prods and rng.random() < 0.6:
-                other_prod = rng.choice(other_prods)
-                browse_time = order_time - timedelta(minutes=rng.randint(20, 50), seconds=rng.randint(0, 59))
-                events.append({
-                    "id": str(uuid.uuid4()),
-                    "store_id": store_id,
-                    "product_id": other_prod["id"],
-                    "sesi_id": sesi_id,
-                    "jenis": EventType.VIEW.value,
-                    "created_at": browse_time
-                })
+            # If multi-item order, optionally add second product if cart count is below target budget
+            if len(chosen_products) > 1 and rng.random() < 0.25:
+                current_carts = sum(1 for e in events if e["jenis"] == EventType.ADD_TO_CART.value)
+                if current_carts < target_carts:
+                    cart2_delay = rng.randint(1, cart_delay)
+                    cart2_time = order_time - timedelta(minutes=cart2_delay, seconds=rng.randint(0, 59))
+                    events.append({
+                        "id": str(uuid.uuid4()),
+                        "store_id": store_id,
+                        "product_id": chosen_products[1]["id"],
+                        "sesi_id": sesi_id,
+                        "jenis": EventType.ADD_TO_CART.value,
+                        "created_at": cart2_time
+                    })
 
     # Sort orders by created_at
     orders.sort(key=lambda x: x["created_at"])
 
-    # Now adjust events to match requested `num_events`
-    # If events from linked orders already exceed num_events, we trim while maintaining the link rate
-    if len(events) > num_events:
-        # Keep at least 1 event for 75% of orders if possible
-        # Map events by sesi_id
-        session_to_events: Dict[str, List[dict]] = {}
-        for ev in events:
-            session_to_events.setdefault(ev["sesi_id"], []).append(ev)
+    # Map events by sesi_id
+    session_to_events: Dict[str, List[dict]] = {}
+    for ev in events:
+        session_to_events.setdefault(ev["sesi_id"], []).append(ev)
 
+    # Explicitly filter linked orders by session ID to avoid sort-index mismatch
+    linked_orders = [o for o in orders if o["sesi_id"] in session_to_events]
+
+    # Now adjust events to match requested `num_events`
+    # If events from linked orders exceed num_events, trim while maintaining link rate and ~4:1 ratio
+    if len(events) > num_events:
         trimmed_events = []
-        # First ensure each linked order has at least 1 VIEW event
-        for o in orders[:num_linked_orders]:
+        trimmed_ids = set()
+
+        # Priority: Ensure each linked order has at least 1 VIEW event
+        for o in linked_orders:
             if len(trimmed_events) >= num_events:
                 break
             evs = session_to_events.get(o["sesi_id"], [])
             if evs:
                 trimmed_events.append(evs[0])
+                trimmed_ids.add(evs[0]["id"])
 
-        # Fill remaining slots with the remaining events
-        remaining_pool = [e for e in events if e not in trimmed_events]
-        for e in remaining_pool:
+        # Maintain ~4:1 ratio among remaining slots
+        target_carts = max(1, int(num_events / 5.0))
+        current_carts = sum(1 for e in trimmed_events if e["jenis"] == EventType.ADD_TO_CART.value)
+        needed_carts = max(0, target_carts - current_carts)
+
+        remaining_carts = [
+            e for e in events
+            if e["id"] not in trimmed_ids and e["jenis"] == EventType.ADD_TO_CART.value
+        ]
+        for c in remaining_carts[:needed_carts]:
+            if len(trimmed_events) >= num_events:
+                break
+            trimmed_events.append(c)
+            trimmed_ids.add(c["id"])
+
+        remaining_other = [e for e in events if e["id"] not in trimmed_ids]
+        for e in remaining_other:
             if len(trimmed_events) >= num_events:
                 break
             trimmed_events.append(e)
+            trimmed_ids.add(e["id"])
 
         events = trimmed_events
 
     elif len(events) < num_events:
-        # Generate independent visitor browsing sessions (approx 80% VIEW, 20% ADD_TO_CART)
+        # Generate independent visitor browsing sessions targeting ~4:1 VIEW:ADD_TO_CART ratio
+        target_carts = max(1, int(num_events / 5.0))
         while len(events) < num_events:
             browse_sesi_id = str(uuid.uuid4())
             session_time = _sample_timestamp(base_time, rng, max_days_ago=30)
             target_store = store_pizza_gaza["id"] if rng.random() < 0.8 else store_dapur_frozen["id"]
             avail_prods = products_by_store[target_store]
 
-            num_session_prods = rng.randint(1, 3)
+            num_session_prods = rng.randint(2, 5)
             sampled_prods = rng.sample(avail_prods, k=min(num_session_prods, len(avail_prods)))
 
             for p_idx, prod in enumerate(sampled_prods):
@@ -464,17 +506,19 @@ def generate_dataset(
                     "created_at": ev_time
                 })
 
-                # ~20% chance of ADD_TO_CART without purchasing
-                if len(events) < num_events and rng.random() < 0.25:
-                    cart_time = ev_time + timedelta(minutes=1, seconds=rng.randint(10, 40))
-                    events.append({
-                        "id": str(uuid.uuid4()),
-                        "store_id": target_store,
-                        "product_id": prod["id"],
-                        "sesi_id": browse_sesi_id,
-                        "jenis": EventType.ADD_TO_CART.value,
-                        "created_at": cart_time
-                    })
+            # Add an unpurchased cart item if below target_carts
+            current_carts = sum(1 for e in events if e["jenis"] == EventType.ADD_TO_CART.value)
+            if len(events) < num_events and current_carts < target_carts and rng.random() < 0.35:
+                cart_prod = rng.choice(sampled_prods)
+                cart_time = session_time + timedelta(minutes=len(sampled_prods) * 3 + 1, seconds=rng.randint(5, 30))
+                events.append({
+                    "id": str(uuid.uuid4()),
+                    "store_id": target_store,
+                    "product_id": cart_prod["id"],
+                    "sesi_id": browse_sesi_id,
+                    "jenis": EventType.ADD_TO_CART.value,
+                    "created_at": cart_time
+                })
 
     # Sort events by created_at
     events.sort(key=lambda x: x["created_at"])

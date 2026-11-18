@@ -52,6 +52,26 @@ def test_synthetic_data_structure():
     assert "sesi_id" in data["events"][0]
     assert "total_amount" in data["orders"][0]
 
+    views_count = sum(1 for e in data["events"] if e["jenis"] == "VIEW")
+    carts_count = sum(1 for e in data["events"] if e["jenis"] == "ADD_TO_CART")
+    assert carts_count > 0, "Expected at least 1 ADD_TO_CART event"
+    ratio = views_count / carts_count
+    assert 3.0 <= ratio <= 5.0, f"Expected VIEW:ADD_TO_CART ratio between 3.0 and 5.0, got {ratio:.2f}"
+
+
+def test_view_to_cart_ratio():
+    from analytics.scripts.generate_synthetic_data import generate_dataset
+
+    data = generate_dataset(num_orders=300, num_events=1500, seed=42)
+    views_count = sum(1 for e in data["events"] if e["jenis"] == "VIEW")
+    carts_count = sum(1 for e in data["events"] if e["jenis"] == "ADD_TO_CART")
+
+    assert carts_count > 0
+    ratio = views_count / carts_count
+    assert 3.0 <= ratio <= 5.0, (
+        f"Expected VIEW:ADD_TO_CART ratio between 3.0 and 5.0 (~4:1), got {ratio:.2f} ({views_count}:{carts_count})"
+    )
+
 
 def test_synthetic_data_sesi_id_linking():
     from analytics.scripts.generate_synthetic_data import generate_dataset
