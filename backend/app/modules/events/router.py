@@ -27,11 +27,9 @@ def record_event(
     x_session_id: Optional[str] = Header(default=None, alias="X-Session-ID"),
     session: Session = Depends(get_db),
 ) -> EventOut:
-    sesi_id = x_session_id or payload.sesi_id
-    if not sesi_id or not sesi_id.strip():
-        sesi_id = str(uuid.uuid4())
-    else:
-        sesi_id = sesi_id.strip()
+    clean_header = x_session_id.strip() if x_session_id and x_session_id.strip() else None
+    clean_body = payload.sesi_id.strip() if payload.sesi_id and payload.sesi_id.strip() else None
+    sesi_id = clean_header or clean_body or str(uuid.uuid4())
 
     event = log_interaction_event(
         session=session,
