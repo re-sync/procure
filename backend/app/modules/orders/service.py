@@ -61,27 +61,32 @@ def checkout_order(session: Session, payload: OrderCreate, sesi_id: str) -> Orde
             detail="Store not found",
         )
 
+    # Consolidate duplicate product entries in payload
+    consolidated_items: dict[str, int] = {}
+    for item in payload.items:
+        consolidated_items[item.product_id] = consolidated_items.get(item.product_id, 0) + item.quantity
+
     # Validate items and check stock
     validated_items = []
     total_amount = 0
 
-    for item in payload.items:
-        product = session.get(Product, item.product_id)
+    for prod_id, qty in consolidated_items.items():
+        product = session.get(Product, prod_id)
         if not product or product.store_id != store.id or not product.is_active:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Produk tidak valid atau tidak tersedia: {item.product_id}",
+                detail=f"Produk tidak valid atau tidak tersedia: {prod_id}",
             )
 
-        if product.stock < item.quantity:
+        if product.stock < qty:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Stok tidak mencukupi untuk produk: {product.name}",
             )
 
-        subtotal = product.price * item.quantity
+        subtotal = product.price * qty
         total_amount += subtotal
-        validated_items.append((product, item.quantity, subtotal))
+        validated_items.append((product, qty, subtotal))
 
     # Atomically deduct stock and create order
     for product, qty, _ in validated_items:

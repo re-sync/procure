@@ -572,3 +572,48 @@ def test_checkout_validation_failures(client: TestClient, sample_store: Store):
     )
     assert res_neg.status_code == 422
 
+
+def test_checkout_consolidates_duplicate_product_ids_and_checks_stock(
+    client: TestClient,
+    sample_store: Store,
+    sample_product: Product,
+):
+    # sample_product has stock 20
+    # Requesting 15 + 10 = 25 should fail with 400
+    res = client.post(
+        "/api/v1/orders/checkout",
+        json={
+            "store_id": sample_store.id,
+            "customer_name": "Consolidation Test",
+            "customer_phone": "08123456789",
+            "customer_address": "Jl. Kaliurang",
+            "items": [
+                {"product_id": sample_product.id, "quantity": 15},
+                {"product_id": sample_product.id, "quantity": 10},
+            ],
+        },
+    )
+    assert res.status_code == 400
+    assert "stok tidak mencukupi" in res.json()["detail"].lower()
+
+    # Requesting 4 + 4 = 8 should succeed, and deduct 8 from stock
+    initial_stock = sample_product.stock
+    res_ok = client.post(
+        "/api/v1/orders/checkout",
+        json={
+            "store_id": sample_store.id,
+            "customer_name": "Consolidation Test OK",
+            "customer_phone": "08123456789",
+            "customer_address": "Jl. Kaliurang",
+            "items": [
+                {"product_id": sample_product.id, "quantity": 4},
+                {"product_id": sample_product.id, "quantity": 4},
+            ],
+        },
+    )
+    assert res_ok.status_code == 201
+    order_data = res_ok.json()
+    assert order_data["total_amount"] == sample_product.price * 8
+    assert len(order_data["items"]) == 1
+    assert order_data["items"][0]["quantity"] == 8
+
