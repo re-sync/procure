@@ -14,7 +14,6 @@ export default function ProductCard({ product, storeId, onProductClick }) {
   const isOutOfStock =
     (product?.stock !== undefined && product?.stock <= 0) || product?.is_active === false;
 
-  // Non-blocking Event Tracking: VIEW event saat kartu masuk viewport
   useEffect(() => {
     if (!product?.id || !effectiveStoreId || viewLoggedRef.current) return;
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
@@ -30,9 +29,7 @@ export default function ProductCard({ product, storeId, onProductClick }) {
               product_id: product.id,
               jenis: 'VIEW',
             })
-            .catch(() => {
-              // Non-blocking: Abaikan error logging interaction
-            });
+            .catch(() => {});
           observer.disconnect();
         }
       },
@@ -78,7 +75,6 @@ export default function ProductCard({ product, storeId, onProductClick }) {
     );
   };
 
-  // Helper styling badge profil rasa
   const renderTasteBadges = () => {
     if (!product?.taste_profile) return null;
     const tastes = product.taste_profile
@@ -87,14 +83,14 @@ export default function ProductCard({ product, storeId, onProductClick }) {
       .filter(Boolean);
 
     return (
-      <div className="flex flex-wrap gap-1 mt-1.5">
+      <div className="flex flex-wrap gap-1 mt-2">
         {tastes.map((taste, index) => {
           const lower = taste.toLowerCase();
-          let colorClass = 'bg-slate-100 text-slate-700 border-slate-200';
+          let colorClass = 'bg-stone-100 text-stone-700 border-stone-200';
           if (lower.includes('pedas')) {
-            colorClass = 'bg-rose-50 text-rose-700 border-rose-200';
+            colorClass = 'bg-red-50 text-red-700 border-red-200';
           } else if (lower.includes('gurih')) {
-            colorClass = 'bg-amber-50 text-amber-800 border-amber-200';
+            colorClass = 'bg-amber-50 text-amber-900 border-amber-200';
           } else if (lower.includes('manis')) {
             colorClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
           }
@@ -102,7 +98,7 @@ export default function ProductCard({ product, storeId, onProductClick }) {
           return (
             <span
               key={index}
-              className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${colorClass}`}
+              className={`text-[11px] font-medium px-2 py-0.5 rounded border ${colorClass}`}
             >
               {taste}
             </span>
@@ -113,59 +109,55 @@ export default function ProductCard({ product, storeId, onProductClick }) {
   };
 
   return (
-    <div
+    <article
       ref={cardRef}
       onClick={handleCardClick}
-      className={`group bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between cursor-pointer relative ${
-        isOutOfStock ? 'opacity-75' : ''
+      className={`group bg-white rounded-lg border border-stone-200 hover:border-amber-400 overflow-hidden transition-colors flex flex-col justify-between cursor-pointer relative ${
+        isOutOfStock ? 'opacity-70 bg-stone-50' : ''
       }`}
     >
-      {/* Gambar & Label Kategori */}
-      <div className="relative aspect-4/3 w-full bg-slate-100 overflow-hidden">
+      <div className="relative aspect-4/3 w-full bg-stone-100 overflow-hidden">
         {product?.image_url && !imageError ? (
           <img
             src={product.image_url}
             alt={product.name}
             onError={() => setImageError(true)}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-200"
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-linear-to-br from-indigo-50 to-slate-100 text-gray-400 p-4">
-            <ShoppingBag className="w-10 h-10 text-indigo-300 mb-1" />
-            <span className="text-xs text-gray-500 font-medium text-center line-clamp-1">
-              {product?.category || 'Menu Procura'}
+          <div className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-400 p-4">
+            <ShoppingBag className="w-8 h-8 text-stone-400 mb-1" />
+            <span className="text-xs text-stone-600 font-medium text-center line-clamp-1">
+              {product?.category || 'Menu Toko'}
             </span>
           </div>
         )}
 
-        {/* Badge Kategori */}
         {product?.category && (
-          <span className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-xs text-gray-800 text-xs font-semibold px-2 py-0.5 rounded-md shadow-xs border border-gray-200/60">
+          <span className="absolute top-2 left-2 bg-stone-900/80 text-white text-[11px] font-medium px-2 py-0.5 rounded">
             {product.category}
           </span>
         )}
 
-        {/* Overlay jika Stok Habis */}
         {isOutOfStock && (
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center">
-            <span className="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md flex items-center space-x-1">
+          <div className="absolute inset-0 bg-stone-900/50 flex items-center justify-center p-2">
+            <span className="bg-red-700 text-white text-xs font-bold px-2.5 py-1 rounded inline-flex items-center space-x-1">
               <AlertCircle className="w-3.5 h-3.5 mr-1" />
-              Stok Habis
+              Habis Sementara
             </span>
           </div>
         )}
       </div>
 
-      {/* Konten & Deskripsi */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
+      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
         <div>
-          <h3 className="font-bold text-gray-900 group-hover:text-indigo-600 transition text-base line-clamp-2 leading-snug">
+          <h3 className="font-semibold text-stone-900 group-hover:text-amber-700 transition-colors text-sm sm:text-base line-clamp-2 leading-snug">
             {product?.name}
           </h3>
 
           {product?.description && (
-            <p className="text-xs text-gray-500 line-clamp-2 mt-1 leading-relaxed">
+            <p className="text-xs text-stone-600 line-clamp-2 mt-1 leading-relaxed">
               {product.description}
             </p>
           )}
@@ -173,11 +165,10 @@ export default function ProductCard({ product, storeId, onProductClick }) {
           {renderTasteBadges()}
         </div>
 
-        {/* Harga & Tombol Tambah */}
-        <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+        <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
           <div>
-            <span className="text-xs text-gray-400 block font-normal">Harga</span>
-            <span className="text-base font-extrabold text-indigo-700">
+            <span className="text-[11px] text-stone-500 block">Harga</span>
+            <span className="text-sm sm:text-base font-bold text-stone-900">
               {formatRupiah(product?.price)}
             </span>
           </div>
@@ -186,17 +177,17 @@ export default function ProductCard({ product, storeId, onProductClick }) {
             type="button"
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className={`inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition active:scale-95 ${
+            className={`min-h-[38px] min-w-[76px] inline-flex items-center justify-center space-x-1 px-3 py-1.5 rounded text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 ${
               isOutOfStock
-                ? 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200'
-                : 'bg-indigo-600 hover:bg-indigo-700 text-white hover:shadow-indigo-200 cursor-pointer'
+                ? 'bg-stone-200 text-stone-500 cursor-not-allowed'
+                : 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer tap-press'
             }`}
           >
             {!isOutOfStock && <Plus className="w-3.5 h-3.5" />}
-            <span>{isOutOfStock ? 'Stok Habis' : 'Tambah'}</span>
+            <span>{isOutOfStock ? 'Habis' : 'Pesan'}</span>
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

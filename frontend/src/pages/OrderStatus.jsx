@@ -154,26 +154,26 @@ export default function OrderStatus() {
     : '-';
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
       {/* Top Header */}
-      <header className="bg-white border-b border-gray-200 px-4 sm:px-6 py-4 sticky top-0 z-30">
+      <header className="bg-white border-b border-stone-200 px-4 sm:px-6 py-3.5 sticky top-0 z-30">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <Link
             to="/"
-            className="text-gray-500 hover:text-gray-900 flex items-center space-x-2 text-sm font-medium transition"
+            className="text-stone-600 hover:text-stone-900 flex items-center space-x-1.5 text-xs sm:text-sm font-medium transition"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Kembali ke Beranda</span>
             <span className="sm:hidden">Kembali</span>
           </Link>
           <div className="flex items-center space-x-2">
-            <Receipt className="w-4 h-4 text-indigo-600" />
-            <h1 className="text-base font-bold text-gray-900">Rincian & Status Pesanan</h1>
+            <Receipt className="w-4 h-4 text-stone-700" />
+            <h1 className="text-sm sm:text-base font-bold text-stone-900">Rincian & Status Pesanan</h1>
           </div>
           <button
             onClick={fetchOrder}
-            title="Refresh Status"
-            className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition cursor-pointer"
+            title="Perbarui Status"
+            className="p-1.5 text-stone-500 hover:text-stone-800 hover:bg-stone-100 rounded transition cursor-pointer"
           >
             <RotateCw className="w-4 h-4" />
           </button>
@@ -181,30 +181,30 @@ export default function OrderStatus() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 w-full flex-1 space-y-5">
         {/* Kartu Status Utama */}
-        <section className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-100">
+        <section className="bg-white border border-stone-200 rounded-lg p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
             <div>
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                ID Pesanan
+              <span className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider">
+                Nomor Pesanan
               </span>
-              <h2 className="text-lg sm:text-xl font-mono font-black text-gray-900 mt-0.5">
+              <h2 className="text-base sm:text-lg font-mono font-bold text-stone-900 mt-0.5">
                 #{order.id}
               </h2>
-              <p className="text-xs text-gray-500 mt-1">Dipesan pada: {formattedDate}</p>
+              <p className="text-xs text-stone-500 mt-0.5">Waktu pemesanan: {formattedDate}</p>
             </div>
 
             {/* Badge Status */}
             <div className="flex flex-col sm:items-end">
               <span
-                className={`inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-bold shadow-2xs ${statusConfig.badgeClass}`}
+                className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded border text-xs sm:text-sm font-semibold ${statusConfig.badgeClass}`}
               >
                 <span className={`w-2 h-2 rounded-full ${statusConfig.dotClass}`} />
                 {statusConfig.icon}
                 <span>{statusConfig.label}</span>
               </span>
-              <p className="text-[11px] text-gray-500 mt-1.5 sm:text-right max-w-xs">
+              <p className="text-xs text-stone-500 mt-1 sm:text-right max-w-xs">
                 {statusConfig.description}
               </p>
             </div>
@@ -212,17 +212,17 @@ export default function OrderStatus() {
 
           {/* Banner Kontak Seller WhatsApp */}
           {order.whatsapp_redirect_url && (
-            <div className="mt-6 p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start space-x-3">
-                <div className="p-2 bg-emerald-600 text-white rounded-lg shrink-0">
-                  <MessageCircle className="w-5 h-5" />
+            <div className="mt-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start space-x-2.5">
+                <div className="p-2 bg-emerald-700 text-white rounded shrink-0">
+                  <MessageCircle className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-emerald-950">
-                    Konfirmasi Ulang atau Tanya Pesanan
-                  </h4>
+                  <h3 className="text-xs sm:text-sm font-bold text-emerald-950">
+                    Hubungi Penjual via WhatsApp
+                  </h3>
                   <p className="text-xs text-emerald-800 mt-0.5">
-                    Hubungi penjual langsung via WhatsApp jika Anda ingin konfirmasi status atau mengubah catatan.
+                    Kirim pesan atau tanyakan langsung status pengantaran menu Anda kepada penjual.
                   </p>
                 </div>
               </div>
@@ -230,42 +230,42 @@ export default function OrderStatus() {
               <button
                 type="button"
                 onClick={handleWhatsAppClick}
-                className="shrink-0 inline-flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+                className="shrink-0 inline-flex items-center justify-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded text-xs sm:text-sm font-semibold transition cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Hubungi Seller via WhatsApp</span>
+                <span>Buka WhatsApp</span>
               </button>
             </div>
           )}
         </section>
 
         {/* Informasi Pemesan & Alamat */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2 border-b border-gray-100 pb-3">
-              <User className="w-4 h-4 text-indigo-600" />
-              <span>Informasi Pemesan</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <section className="bg-white border border-stone-200 rounded-lg p-4 sm:p-5 space-y-3">
+            <h3 className="text-xs sm:text-sm font-bold text-stone-900 flex items-center space-x-2 border-b border-stone-100 pb-2.5">
+              <User className="w-4 h-4 text-stone-600" />
+              <span>Data Pembeli</span>
             </h3>
 
-            <div className="space-y-3 text-xs sm:text-sm">
+            <div className="space-y-2 text-xs sm:text-sm">
               <div>
-                <span className="text-gray-400 block text-xs">Nama Lengkap</span>
-                <span className="font-semibold text-gray-800">{order.customer_name}</span>
+                <span className="text-stone-500 block text-[11px]">Nama Pembeli</span>
+                <span className="font-semibold text-stone-800">{order.customer_name}</span>
               </div>
 
               <div>
-                <span className="text-gray-400 block text-xs">Nomor WhatsApp</span>
-                <span className="font-semibold text-gray-800 flex items-center space-x-1.5 mt-0.5">
-                  <Phone className="w-3.5 h-3.5 text-gray-400" />
+                <span className="text-stone-500 block text-[11px]">Nomor WhatsApp</span>
+                <span className="font-semibold text-stone-800 flex items-center space-x-1.5 mt-0.5">
+                  <Phone className="w-3.5 h-3.5 text-stone-400" />
                   <span>{order.customer_phone}</span>
                 </span>
               </div>
 
               {order.notes && (
                 <div>
-                  <span className="text-gray-400 block text-xs">Catatan Khusus</span>
-                  <div className="flex items-start space-x-1.5 mt-0.5 text-gray-700 bg-amber-50/60 p-2.5 rounded-lg border border-amber-100 text-xs">
-                    <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                  <span className="text-stone-500 block text-[11px]">Catatan Pesanan</span>
+                  <div className="flex items-start space-x-1.5 mt-0.5 text-stone-800 bg-stone-100 p-2.5 rounded border border-stone-200 text-xs">
+                    <FileText className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" />
                     <span>{order.notes}</span>
                   </div>
                 </div>
@@ -273,53 +273,48 @@ export default function OrderStatus() {
             </div>
           </section>
 
-          <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2 border-b border-gray-100 pb-3">
-              <MapPin className="w-4 h-4 text-indigo-600" />
-              <span>Alamat Pengiriman</span>
+          <section className="bg-white border border-stone-200 rounded-lg p-4 sm:p-5 space-y-3">
+            <h3 className="text-xs sm:text-sm font-bold text-stone-900 flex items-center space-x-2 border-b border-stone-100 pb-2.5">
+              <MapPin className="w-4 h-4 text-stone-600" />
+              <span>Alamat Pengantaran</span>
             </h3>
 
-            <div className="text-xs sm:text-sm text-gray-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-gray-100">
-              <p className="font-medium">{order.customer_address}</p>
-            </div>
-
-            <div className="pt-2 flex items-center space-x-2 text-xs text-gray-400">
-              <Store className="w-3.5 h-3.5" />
-              <span>ID Toko: <span className="font-mono text-gray-600">{order.store_id}</span></span>
+            <div className="text-xs sm:text-sm text-stone-800 leading-relaxed bg-stone-50 p-3 rounded border border-stone-200">
+              <p>{order.customer_address}</p>
             </div>
           </section>
         </div>
 
         {/* Rincian Menu Pesanan */}
-        <section className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-xs">
-          <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2 border-b border-gray-100 pb-4 mb-4">
-            <Receipt className="w-4 h-4 text-indigo-600" />
-            <span>Rincian Menu ({order.items?.length || 0} Item)</span>
+        <section className="bg-white border border-stone-200 rounded-lg p-4 sm:p-5">
+          <h3 className="text-xs sm:text-sm font-bold text-stone-900 flex items-center space-x-2 border-b border-stone-100 pb-3 mb-3">
+            <Receipt className="w-4 h-4 text-stone-600" />
+            <span>Rincian Menu ({order.items?.length || 0} Macam)</span>
           </h3>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left text-xs sm:text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase">
-                  <th className="py-3 px-2">Menu Produk</th>
-                  <th className="py-3 px-2 text-right">Harga Satuan</th>
-                  <th className="py-3 px-2 text-center">Jumlah</th>
-                  <th className="py-3 px-2 text-right">Subtotal</th>
+                <tr className="border-b border-stone-200 text-xs font-semibold text-stone-600">
+                  <th className="py-2.5 px-2">Nama Menu</th>
+                  <th className="py-2.5 px-2 text-right">Harga</th>
+                  <th className="py-2.5 px-2 text-center">Jumlah</th>
+                  <th className="py-2.5 px-2 text-right">Subtotal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-xs sm:text-sm">
+              <tbody className="divide-y divide-stone-100">
                 {(order.items || []).map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/50">
-                    <td className="py-3.5 px-2 font-medium text-gray-900">
+                  <tr key={item.id} className="hover:bg-stone-50">
+                    <td className="py-2.5 px-2 font-medium text-stone-900">
                       {item.product_name}
                     </td>
-                    <td className="py-3.5 px-2 text-right text-gray-600">
+                    <td className="py-2.5 px-2 text-right text-stone-600">
                       {formatRupiah(item.price_at_purchase)}
                     </td>
-                    <td className="py-3.5 px-2 text-center font-bold text-gray-700">
+                    <td className="py-2.5 px-2 text-center font-semibold text-stone-800">
                       x{item.quantity}
                     </td>
-                    <td className="py-3.5 px-2 text-right font-bold text-gray-900">
+                    <td className="py-2.5 px-2 text-right font-bold text-stone-900">
                       {formatRupiah(item.subtotal)}
                     </td>
                   </tr>
@@ -328,23 +323,23 @@ export default function OrderStatus() {
             </table>
           </div>
 
-          {/* Ringkasan Total Akhir */}
-          <div className="border-t border-gray-200 mt-6 pt-4 flex flex-col items-end space-y-2">
-            <div className="flex justify-between sm:w-64 text-xs sm:text-sm text-gray-500">
-              <span>Subtotal Menu:</span>
-              <span className="font-semibold text-gray-700">
+          {/* Ringkasan Total */}
+          <div className="border-t border-stone-200 mt-4 pt-3 flex flex-col items-end space-y-1.5 text-xs sm:text-sm">
+            <div className="flex justify-between sm:w-60 text-stone-600">
+              <span>Subtotal:</span>
+              <span className="font-semibold text-stone-800">
                 {formatRupiah(order.total_amount)}
               </span>
             </div>
 
-            <div className="flex justify-between sm:w-64 text-xs sm:text-sm text-gray-500">
-              <span>Biaya Pengiriman:</span>
-              <span className="font-semibold text-emerald-600">Gratis / Penjual</span>
+            <div className="flex justify-between sm:w-60 text-stone-600">
+              <span>Pengantaran:</span>
+              <span className="font-medium text-emerald-800">Konfirmasi via WA</span>
             </div>
 
-            <div className="flex justify-between sm:w-64 text-sm sm:text-base border-t border-gray-200 pt-2 font-extrabold text-gray-900">
-              <span>Total Akhir:</span>
-              <span className="text-indigo-700 font-black">
+            <div className="flex justify-between sm:w-60 text-sm sm:text-base border-t border-stone-200 pt-2 font-bold text-stone-900">
+              <span>Total Tagihan:</span>
+              <span>
                 {formatRupiah(order.total_amount)}
               </span>
             </div>
@@ -355,9 +350,9 @@ export default function OrderStatus() {
         <div className="flex justify-center pt-2">
           <Link
             to="/"
-            className="inline-flex items-center space-x-2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+            className="inline-flex items-center space-x-1.5 text-xs font-semibold text-amber-800 hover:text-amber-950 hover:underline"
           >
-            <span>Belanja Produk Lainnya di Procura</span>
+            <span>Kembali ke Beranda Toko</span>
             <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
           </Link>
         </div>

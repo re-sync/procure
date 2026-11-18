@@ -113,51 +113,48 @@ export default function PromotionGeneratorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="promo-generator-title">
+      <div className="bg-white rounded-lg border border-stone-200 shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-white">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 bg-indigo-600 text-white rounded-xl shadow-sm">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">Generator Promosi AI</h2>
-              <p className="text-xs text-gray-500">
-                Buat materi copywriting promosi otomatis berbasis katalog produk Anda
-              </p>
-            </div>
+        <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+          <div>
+            <h2 id="promo-generator-title" className="text-base font-bold text-stone-900">
+              Buat Teks Promosi Toko
+            </h2>
+            <p className="text-xs text-stone-600">
+              Tulis caption promosi otomatis untuk status WhatsApp atau Instagram menu Anda
+            </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition"
-            aria-label="Tutup modal"
+            className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded transition cursor-pointer"
+            aria-label="Tutup form promosi"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+        <div className="p-5 overflow-y-auto space-y-4 flex-1">
           {errorMessage && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start space-x-2 text-sm text-red-700">
-              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <div className="p-3 bg-red-50 border border-red-200 rounded flex items-start space-x-2 text-xs text-red-800">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
               <span>{errorMessage}</span>
             </div>
           )}
 
-          <form onSubmit={handleGenerate} className="space-y-4">
-            {/* Target Produk */}
+          <form onSubmit={handleGenerate} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
-                Target Produk
+              <label htmlFor="target-product" className="block text-xs font-semibold text-stone-800 mb-1">
+                Pilih Menu yang Dipromosikan
               </label>
               <select
+                id="target-product"
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition"
               >
-                <option value="">Promosi Toko Secara Umum (Semua Menu)</option>
+                <option value="">Promosikan Seluruh Toko (Semua Menu)</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} — Rp {Number(p.price).toLocaleString('id-ID')}
@@ -166,103 +163,89 @@ export default function PromotionGeneratorModal({
               </select>
             </div>
 
-            {/* Kanal Promosi */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
-                Kanal Media Sosial
+              <label className="block text-xs font-semibold text-stone-800 mb-1">
+                Kanal Publikasi
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setChannel('WHATSAPP_STATUS')}
-                  className={`flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition ${
+                  className={`flex items-center justify-center space-x-2 px-3 py-2 rounded border text-xs sm:text-sm font-medium transition cursor-pointer ${
                     channel === 'WHATSAPP_STATUS'
-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-500/30'
-                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                      ? 'border-emerald-700 bg-emerald-50 text-emerald-900 font-semibold'
+                      : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'
                   }`}
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-600" />
-                  <span>WhatsApp Status</span>
+                  <MessageCircle className="w-4 h-4 text-emerald-700" />
+                  <span>Status WhatsApp</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setChannel('INSTAGRAM_CAPTION')}
-                  className={`flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition ${
+                  className={`flex items-center justify-center space-x-2 px-3 py-2 rounded border text-xs sm:text-sm font-medium transition cursor-pointer ${
                     channel === 'INSTAGRAM_CAPTION'
-                      ? 'border-pink-500 bg-pink-50 text-pink-800 ring-2 ring-pink-500/30'
-                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                      ? 'border-stone-800 bg-stone-100 text-stone-900 font-semibold'
+                      : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'
                   }`}
                 >
-                  <Instagram className="w-4 h-4 text-pink-600" />
-                  <span>Instagram Caption</span>
+                  <Instagram className="w-4 h-4 text-stone-700" />
+                  <span>Caption Instagram</span>
                 </button>
               </div>
             </div>
 
-            {/* Catatan Tambahan */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
-                Catatan Tambahan (Opsional)
+              <label htmlFor="promo-note" className="block text-xs font-semibold text-stone-800 mb-1">
+                Pesan Khusus Tambahan <span className="text-stone-500 font-normal">(opsional)</span>
               </label>
               <input
+                id="promo-note"
                 type="text"
                 value={customNote}
                 onChange={(e) => setCustomNote(e.target.value)}
-                placeholder="Contoh: Diskon 20% khusus hari ini, gratis ongkir, stok terbatas"
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition placeholder:text-gray-400"
+                placeholder="Misal: beli 2 gratis ongkir, stok terbatas hari ini"
+                className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition placeholder:text-stone-400"
               />
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex items-center justify-between pt-1">
               <button
                 type="button"
                 onClick={() => setShowHistory(!showHistory)}
-                className="inline-flex items-center space-x-1.5 text-xs font-semibold text-gray-600 hover:text-indigo-600 py-2 px-2.5 rounded-lg hover:bg-gray-100 transition"
+                className="inline-flex items-center space-x-1.5 text-xs font-medium text-stone-600 hover:text-stone-900 py-1.5 px-2 rounded hover:bg-stone-100 transition cursor-pointer"
               >
-                <History className="w-3.5 h-3.5" />
-                <span>{showHistory ? 'Tutup Riwayat' : `Riwayat Promosi (${history.length})`}</span>
+                <History className="w-3.5 h-3.5 text-stone-500" />
+                <span>{showHistory ? 'Sembunyikan Riwayat' : `Riwayat Promosi (${history.length})`}</span>
               </button>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-medium px-5 py-2.5 rounded-xl shadow-sm text-sm transition"
+                className="inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 disabled:bg-stone-300 text-white font-medium px-4 py-2 rounded text-xs sm:text-sm transition cursor-pointer"
               >
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Sedang Membuat Materi...</span>
+                    <span>Menyusun Teks...</span>
                   </>
                 ) : (
-                  <>
-                    <Sparkles className="w-4 h-4" />
-                    <span>Generate Promosi</span>
-                  </>
+                  <span>Buat Teks Promosi</span>
                 )}
               </button>
             </div>
           </form>
 
-          {/* Generated Result Output */}
+          {/* Output Teks */}
           {generatedText && (
-            <div className="mt-5 pt-4 border-t border-gray-200 space-y-3">
+            <div className="mt-4 pt-3.5 border-t border-stone-200 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-gray-700">
-                  Hasil Teks Promosi (Dapat Diedit)
+                <span className="text-xs font-semibold text-stone-800">
+                  Draf Teks Promosi (Dapat diedit langsung)
                 </span>
                 {source && (
-                  <span
-                    className={`inline-flex items-center space-x-1 text-xs px-2.5 py-1 rounded-full font-medium ${
-                      source === 'GEMINI_LLM'
-                        ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
-                        : 'bg-amber-100 text-amber-800 border border-amber-200'
-                    }`}
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>
-                      {source === 'GEMINI_LLM' ? 'Gemini AI Model' : 'Template Pintar (Fallback)'}
-                    </span>
+                  <span className="text-[11px] text-stone-500">
+                    {source === 'GEMINI_LLM' ? 'Dihasilkan oleh model AI' : 'Dihasilkan dari pola kalimat'}
                   </span>
                 )}
               </div>
@@ -271,24 +254,25 @@ export default function PromotionGeneratorModal({
                 rows={5}
                 value={generatedText}
                 onChange={(e) => setGeneratedText(e.target.value)}
-                className="w-full p-3.5 text-sm bg-gray-50 border border-gray-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-sans leading-relaxed text-gray-800"
+                aria-label="Hasil teks promosi"
+                className="w-full p-3 text-xs sm:text-sm bg-stone-50 border border-stone-300 rounded focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-sans leading-relaxed text-stone-900"
               />
 
-              <div className="flex justify-end space-x-2">
+              <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition"
+                  className="inline-flex items-center space-x-1.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium px-3.5 py-1.5 rounded transition cursor-pointer"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-4 h-4" />
-                      <span>Tersalin ke Clipboard!</span>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Sudah Tersalin</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4" />
-                      <span>Salin Teks</span>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Salin ke WhatsApp</span>
                     </>
                   )}
                 </button>
@@ -296,42 +280,42 @@ export default function PromotionGeneratorModal({
             </div>
           )}
 
-          {/* History Panel */}
+          {/* Riwayat */}
           {showHistory && (
-            <div className="mt-4 pt-4 border-t border-gray-200 space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-700">
-                Riwayat Promosi Sebelumnya
+            <div className="mt-4 pt-3 border-t border-stone-200 space-y-2">
+              <h3 className="text-xs font-semibold text-stone-800">
+                Riwayat Promosi Tersimpan
               </h3>
               {loadingHistory ? (
-                <div className="text-center py-4 text-xs text-gray-500">
+                <div className="text-center py-3 text-xs text-stone-500">
                   <Loader2 className="w-4 h-4 animate-spin inline-block mr-1" />
                   Memuat riwayat...
                 </div>
               ) : history.length === 0 ? (
-                <p className="text-xs text-gray-400 italic">Belum ada riwayat promosi.</p>
+                <p className="text-xs text-stone-500">Belum ada riwayat promosi.</p>
               ) : (
-                <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                   {history.map((item) => (
                     <div
                       key={item.id}
-                      className="p-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-xs space-y-1.5 transition"
+                      className="p-2.5 bg-stone-50 border border-stone-200 rounded text-xs space-y-1"
                     >
-                      <div className="flex items-center justify-between text-gray-500">
-                        <span className="font-semibold text-gray-700">
+                      <div className="flex items-center justify-between text-stone-500">
+                        <span className="font-semibold text-stone-800">
                           {item.channel === 'WHATSAPP_STATUS' ? 'WhatsApp Status' : 'Instagram Caption'}
                         </span>
-                        <span>{new Date(item.created_at).toLocaleDateString('id-ID')}</span>
+                        <span className="text-[11px]">{new Date(item.created_at).toLocaleDateString('id-ID')}</span>
                       </div>
-                      <p className="text-gray-800 line-clamp-2 whitespace-pre-line">
+                      <p className="text-stone-700 line-clamp-2 whitespace-pre-line">
                         {item.generated_text}
                       </p>
-                      <div className="flex justify-end pt-1">
+                      <div className="flex justify-end pt-0.5">
                         <button
                           type="button"
                           onClick={() => handleUseHistoryItem(item)}
-                          className="text-indigo-600 hover:text-indigo-800 font-semibold"
+                          className="text-amber-700 hover:text-amber-900 font-medium"
                         >
-                          Gunakan Teks Ini
+                          Pakai Teks Ini
                         </button>
                       </div>
                     </div>

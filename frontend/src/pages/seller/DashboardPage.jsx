@@ -82,35 +82,35 @@ export default function DashboardPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
       <SellerNavbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
-        {/* Header & Quick Action Buttons */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+        {/* Header Toko */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold text-gray-900">Dashboard {storeName}</h1>
+            <div className="flex items-center space-x-2.5">
+              <h1 className="text-xl sm:text-2xl font-bold text-stone-900">{storeName}</h1>
               {storeSlug && (
-                <span className="text-xs bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-full font-medium">
+                <span className="text-xs bg-stone-200 text-stone-700 px-2 py-0.5 rounded font-mono">
                   /{storeSlug}
                 </span>
               )}
             </div>
-            <p className="text-sm text-gray-500 mt-1">
-              Pantau performa penjualan, tren pesanan, dan buat materi promosi dengan AI.
+            <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
+              Ringkasan penjualan, pesanan masuk, dan pembuatan materi promosi WhatsApp.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => fetchDashboardData()}
               disabled={loading}
-              className="inline-flex items-center space-x-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition"
+              className="inline-flex items-center space-x-1.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs sm:text-sm font-medium px-3 py-2 rounded transition cursor-pointer"
               title="Perbarui Data"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Segarkan</span>
             </button>
 
             {storeSlug && (
@@ -118,47 +118,42 @@ export default function DashboardPage() {
                 to={`/${storeSlug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center space-x-1.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition"
+                className="inline-flex items-center space-x-1.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs sm:text-sm font-medium px-3 py-2 rounded transition"
               >
-                <ExternalLink className="w-4 h-4 text-gray-500" />
-                <span>Lihat Etalase Toko</span>
+                <ExternalLink className="w-3.5 h-3.5 text-stone-500" />
+                <span>Lihat Etalase</span>
               </Link>
             )}
 
             <button
               onClick={() => setPromoModalOpen(true)}
-              className="inline-flex items-center space-x-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition"
+              className="inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded transition cursor-pointer"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>Buat Promosi AI</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Tulis Promosi</span>
             </button>
 
             <Link
               to="/seller/orders"
-              className="inline-flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition"
+              className="inline-flex items-center space-x-1.5 bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded transition"
             >
-              <ShoppingBag className="w-4 h-4" />
-              <span>Kelola Pesanan</span>
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Daftar Pesanan</span>
             </Link>
           </div>
         </div>
 
-        {/* Actionable Business Insight Card */}
+        {/* Insight Ringkas */}
         {summary?.actionable_insight && (
-          <div className="bg-gradient-to-r from-indigo-50 via-purple-50 to-white border border-indigo-200/80 rounded-2xl p-5 shadow-sm flex items-start space-x-4">
-            <div className="p-2.5 bg-indigo-600 text-white rounded-xl shadow-sm flex-shrink-0">
-              <Sparkles className="w-5 h-5" />
+          <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-4 flex items-start space-x-3">
+            <div className="p-2 bg-amber-600 text-white rounded shrink-0 mt-0.5">
+              <Sparkles className="w-4 h-4" />
             </div>
             <div className="flex-1">
-              <div className="flex items-center space-x-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                  Actionable Business Insight
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-800">
-                  AI Powered
-                </span>
-              </div>
-              <p className="text-sm font-medium text-gray-800 mt-1 leading-relaxed">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 block mb-0.5">
+                Catatan Penjualan
+              </span>
+              <p className="text-xs sm:text-sm text-stone-800 leading-relaxed">
                 {summary.actionable_insight}
               </p>
             </div>
@@ -167,141 +162,87 @@ export default function DashboardPage() {
 
         {/* Loading / Error States */}
         {loading && !summary && (
-          <div className="py-20 text-center">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-3" />
-            <p className="text-sm text-gray-500">Memuat metrik analitik toko...</p>
+          <div className="py-16 text-center">
+            <Loader2 className="w-6 h-6 animate-spin text-stone-500 mx-auto mb-2" />
+            <p className="text-xs text-stone-500">Memuat data toko...</p>
           </div>
         )}
 
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+          <div className="p-3.5 bg-red-50 border border-red-200 rounded text-red-800 text-xs sm:text-sm">
             {error}
           </div>
         )}
 
         {summary && (
           <>
-            {/* KPI Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {/* Total Omzet */}
-              <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Total Omzet
-                  </span>
-                  <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
-                    <DollarSign className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <p className="text-2xl font-bold text-gray-900 tracking-tight">
+            {/* Kartu Ringkasan Metrik */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+              <div className="bg-white p-4 rounded-lg border border-stone-200 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-stone-500">Total Omzet</span>
+                <div className="mt-2">
+                  <p className="text-xl sm:text-2xl font-bold text-stone-900">
                     {formatRupiah(summary.total_revenue)}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">Pesanan berstatus valid</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan berhasil</p>
                 </div>
               </div>
 
-              {/* Pesanan Masuk */}
-              <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Pesanan Masuk
-                  </span>
-                  <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                    <ShoppingBag className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <p className="text-2xl font-bold text-gray-900 tracking-tight">
+              <div className="bg-white p-4 rounded-lg border border-stone-200 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-stone-500">Total Pesanan</span>
+                <div className="mt-2">
+                  <p className="text-xl sm:text-2xl font-bold text-stone-900">
                     {summary.total_orders}
                   </p>
-                  <p className="text-xs text-amber-600 font-medium mt-1">
+                  <p className="text-[11px] text-amber-800 font-medium mt-0.5">
                     {summary.pending_orders} menunggu konfirmasi
                   </p>
                 </div>
               </div>
 
-              {/* Pesanan Selesai */}
-              <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Pesanan Selesai
-                  </span>
-                  <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
-                    <CheckCircle className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <p className="text-2xl font-bold text-gray-900 tracking-tight">
+              <div className="bg-white p-4 rounded-lg border border-stone-200 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-stone-500">Pesanan Selesai</span>
+                <div className="mt-2">
+                  <p className="text-xl sm:text-2xl font-bold text-stone-900">
                     {summary.completed_orders}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">Transaksi tuntas</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">Transaksi tuntas</p>
                 </div>
               </div>
 
-              {/* Menu Terlaris */}
-              <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Menu Terlaris
-                  </span>
-                  <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
-                    <Award className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4">
+              <div className="bg-white p-4 rounded-lg border border-stone-200 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-stone-500">Menu Terlaris</span>
+                <div className="mt-2">
                   <p
-                    className="text-base font-bold text-gray-900 truncate"
+                    className="text-sm sm:text-base font-bold text-stone-900 truncate"
                     title={summary.top_selling_product || 'Belum ada'}
                   >
-                    {summary.top_selling_product || 'Belum ada penjualan'}
+                    {summary.top_selling_product || 'Belum ada pesanan'}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">Kuantitas tertinggi</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">Paling sering dipesan</p>
                 </div>
               </div>
 
-              {/* Tingkat Penolakan */}
-              <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm flex flex-col justify-between hover:shadow-md transition">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Tingkat Penolakan
-                  </span>
-                  <div
-                    className={`p-2.5 rounded-xl ${
-                      summary.rejection_rate > 15
-                        ? 'bg-red-50 text-red-600'
-                        : 'bg-gray-50 text-gray-600'
-                    }`}
-                  >
-                    <AlertTriangle className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <p className="text-2xl font-bold text-gray-900 tracking-tight">
+              <div className="bg-white p-4 rounded-lg border border-stone-200 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-stone-500">Tingkat Penolakan</span>
+                <div className="mt-2">
+                  <p className="text-xl sm:text-2xl font-bold text-stone-900">
                     {summary.rejection_rate}%
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">Pesanan ditolak</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan dibatalkan/ditolak</p>
                 </div>
               </div>
             </div>
 
-            {/* Recharts Data Visualizations */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Tren Penjualan 7 Hari */}
-              <div className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
-                      <TrendingUp className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-gray-900">Tren Penjualan 7 Hari</h3>
-                      <p className="text-xs text-gray-500">Omzet harian dari pesanan valid</p>
-                    </div>
-                  </div>
+            {/* Grafik Recharts */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900">Tren Penjualan 7 Hari</h3>
+                  <p className="text-xs text-stone-500">Total nilai pesanan valid per hari</p>
                 </div>
 
-                <div className="h-64 w-full">
+                <div className="h-60 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                       data={formattedSalesTrend}
@@ -309,19 +250,19 @@ export default function DashboardPage() {
                     >
                       <defs>
                         <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.4} />
-                          <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.0} />
+                          <stop offset="5%" stopColor="#d97706" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="#d97706" stopOpacity={0.0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f4" />
                       <XAxis
                         dataKey="displayDate"
-                        tick={{ fontSize: 11, fill: '#64748b' }}
+                        tick={{ fontSize: 11, fill: '#78716c' }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <YAxis
-                        tick={{ fontSize: 11, fill: '#64748b' }}
+                        tick={{ fontSize: 11, fill: '#78716c' }}
                         axisLine={false}
                         tickLine={false}
                         tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : v)}
@@ -329,9 +270,8 @@ export default function DashboardPage() {
                       <Tooltip
                         contentStyle={{
                           backgroundColor: '#ffffff',
-                          borderRadius: '12px',
-                          border: '1px solid #e2e8f0',
-                          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                          borderRadius: '6px',
+                          border: '1px solid #e7e5e4',
                           fontSize: '12px',
                         }}
                         formatter={(val) => [formatRupiah(val), 'Omzet']}
@@ -340,8 +280,8 @@ export default function DashboardPage() {
                       <Area
                         type="monotone"
                         dataKey="sales"
-                        stroke="#4f46e5"
-                        strokeWidth={2.5}
+                        stroke="#d97706"
+                        strokeWidth={2}
                         fillOpacity={1}
                         fill="url(#salesGradient)"
                       />
@@ -350,52 +290,43 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Distribusi Jam Ramai */}
-              <div className="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
-                      <Clock className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-gray-900">Distribusi Jam Ramai</h3>
-                      <p className="text-xs text-gray-500">Frekuensi pesanan masuk per jam (0-23)</p>
-                    </div>
-                  </div>
+              <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900">Distribusi Jam Ramai</h3>
+                  <p className="text-xs text-stone-500">Frekuensi pesanan masuk per jam</p>
                 </div>
 
-                <div className="h-64 w-full">
+                <div className="h-60 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={formattedBusyHours}
                       margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f4" />
                       <XAxis
                         dataKey="displayHour"
                         interval={3}
-                        tick={{ fontSize: 11, fill: '#64748b' }}
+                        tick={{ fontSize: 11, fill: '#78716c' }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <YAxis
                         allowDecimals={false}
-                        tick={{ fontSize: 11, fill: '#64748b' }}
+                        tick={{ fontSize: 11, fill: '#78716c' }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: '#ffffff',
-                          borderRadius: '12px',
-                          border: '1px solid #e2e8f0',
-                          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                          borderRadius: '6px',
+                          border: '1px solid #e7e5e4',
                           fontSize: '12px',
                         }}
                         formatter={(val) => [`${val} Pesanan`, 'Jumlah']}
                         labelFormatter={(label) => `Jam: ${label}`}
                       />
-                      <Bar dataKey="count" fill="#10b981" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="count" fill="#78716c" radius={[3, 3, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -405,7 +336,6 @@ export default function DashboardPage() {
         )}
       </main>
 
-      {/* Promotion Generator Modal */}
       <PromotionGeneratorModal
         isOpen={promoModalOpen}
         onClose={() => setPromoModalOpen(false)}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Store, UserPlus, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -15,8 +15,14 @@ export default function RegisterPage() {
   });
 
   const [error, setError] = useState(null);
-  const { register, loading } = useAuth();
+  const { register, loading, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/seller/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -48,67 +54,71 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-8">
-      <div className="max-w-lg w-full bg-white border border-gray-200 rounded-xl p-8 shadow-sm">
+    <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4 py-8">
+      <div className="max-w-lg w-full bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
         <div className="text-center mb-6">
-          <div className="inline-flex p-3 bg-indigo-50 text-indigo-600 rounded-xl mb-3">
-            <Store className="w-8 h-8" />
+          <div className="inline-flex p-2.5 bg-amber-50 text-amber-700 rounded mb-2">
+            <Store className="w-6 h-6" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Daftar Toko Baru</h2>
-          <p className="text-sm text-gray-500 mt-1">Buka toko online Anda dalam hitungan menit</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Daftarkan Toko Kuliner</h1>
+          <p className="text-xs sm:text-sm text-stone-600 mt-1">Buka etalase digital untuk usaha makanan & minuman Anda</p>
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-sm flex items-start space-x-2">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-800 p-3 rounded text-xs sm:text-sm flex items-start space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap</label>
+              <label htmlFor="reg_name" className="block text-xs font-semibold text-stone-800 mb-1">Nama Pemilik</label>
               <input
+                id="reg_name"
                 type="text"
                 name="full_name"
                 required
                 value={formData.full_name}
                 onChange={handleChange}
-                placeholder="Ahmad Fauzi"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                placeholder="Nama lengkap pemilik"
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Nomor WhatsApp/HP</label>
+              <label htmlFor="reg_phone" className="block text-xs font-semibold text-stone-800 mb-1">Nomor WhatsApp Toko</label>
               <input
+                id="reg_phone"
                 type="tel"
                 name="phone"
                 required
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="081234567890"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Email Toko</label>
+              <label htmlFor="reg_email" className="block text-xs font-semibold text-stone-800 mb-1">Email Akun Toko</label>
               <input
+                id="reg_email"
                 type="email"
                 name="email"
                 required
                 value={formData.email}
                 onChange={handleChange}
-                placeholder="kontak@tokosaya.com"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                placeholder="kontak@tokomu.com"
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Kata Sandi</label>
+              <label htmlFor="reg_pass" className="block text-xs font-semibold text-stone-800 mb-1">Kata Sandi</label>
               <input
+                id="reg_pass"
                 type="password"
                 name="password"
                 required
@@ -116,63 +126,66 @@ export default function RegisterPage() {
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="Minimal 6 karakter"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Nama Toko</label>
+              <label htmlFor="reg_store_name" className="block text-xs font-semibold text-stone-800 mb-1">Nama Usaha / Toko</label>
               <input
+                id="reg_store_name"
                 type="text"
                 name="store_name"
                 required
                 value={formData.store_name}
                 onChange={handleChange}
-                placeholder="Pizza Gaza"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                placeholder="Contoh: Pizza Gaza"
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Slug URL Toko</label>
+              <label htmlFor="reg_slug" className="block text-xs font-semibold text-stone-800 mb-1">Tautan Web (Slug)</label>
               <input
+                id="reg_slug"
                 type="text"
                 name="store_slug"
                 required
                 value={formData.store_slug}
                 onChange={handleChange}
                 placeholder="pizza-gaza"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none font-mono text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">Alamat Fisik Toko (Opsional)</label>
+            <label htmlFor="reg_address" className="block text-xs font-semibold text-stone-800 mb-1">Alamat Dapur / Toko (Opsional)</label>
             <textarea
+              id="reg_address"
               name="address"
               rows={2}
               value={formData.address}
               onChange={handleChange}
-              placeholder="Jl. Merdeka No. 12, Jakarta"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              placeholder="Jalan, kelurahan, kota untuk patokan pembeli"
+              className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg shadow-sm transition disabled:opacity-50 mt-2"
+            className="w-full min-h-[42px] flex items-center justify-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 rounded transition disabled:opacity-50 mt-2 text-sm cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
-            <span>{loading ? 'Mendaftarkan...' : 'Daftar Sekarang'}</span>
+            <span>{loading ? 'Mendaftarkan Toko...' : 'Daftar Toko Sekarang'}</span>
           </button>
         </form>
 
-        <div className="mt-6 text-center text-sm text-gray-500">
+        <div className="mt-5 text-center text-xs text-stone-600">
           Sudah memiliki akun toko?{' '}
-          <Link to="/seller/login" className="text-indigo-600 font-semibold hover:underline">
+          <Link to="/seller/login" className="text-amber-800 font-semibold hover:underline">
             Masuk di sini
           </Link>
         </div>

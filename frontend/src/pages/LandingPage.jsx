@@ -1,77 +1,96 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Store, ShoppingBag, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Store, ShoppingBag, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { useCart } from '../context/CartContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function LandingPage() {
   const { totalCount } = useCart();
+  const { isAuthenticated, seller } = useAuth();
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between">
+    <div className="min-h-screen bg-stone-50 flex flex-col justify-between">
       {/* Navbar */}
-      <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shadow-sm">
+      <header className="bg-white border-b border-stone-200 px-5 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <div className="bg-indigo-600 text-white p-2 rounded-lg font-bold">
+          <div className="bg-amber-600 text-white p-2 rounded">
             <Store className="w-5 h-5" />
           </div>
-          <span className="text-xl font-bold text-gray-900 tracking-tight">Procura</span>
+          <span className="text-xl font-bold text-stone-900 tracking-tight">Procura</span>
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-3">
           <Link
             to="/pizza-gaza"
-            className="flex items-center space-x-1 text-sm font-medium text-gray-700 hover:text-indigo-600 transition"
+            className="flex items-center space-x-1.5 text-xs sm:text-sm font-medium text-stone-700 hover:text-amber-700 transition-colors"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Etalase Demo</span>
             {totalCount > 0 && (
-              <span className="bg-indigo-600 text-white text-xs px-2 py-0.5 rounded-full font-bold ml-1">
+              <span className="bg-stone-900 text-white text-xs px-1.5 py-0.2 rounded-full font-bold ml-0.5">
                 {totalCount}
               </span>
             )}
           </Link>
-          <Link
-            to="/seller/login"
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
-          >
-            Portal Seller
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              to="/seller/dashboard"
+              className="inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded transition"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Dashboard Toko</span>
+            </Link>
+          ) : (
+            <Link
+              to="/seller/login"
+              className="bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded transition"
+            >
+              Masuk Penjual
+            </Link>
+          )}
         </div>
       </header>
 
       {/* Hero Section */}
-      <main className="max-w-4xl mx-auto px-6 py-16 text-center my-auto">
-        <div className="inline-flex items-center space-x-2 bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-6">
-          <ShieldCheck className="w-4 h-4" />
-          <span>Multi-Seller Catalog & Order Management</span>
-        </div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight mb-6">
-          Platform Belanja & Manajemen Toko Terintegrasi
+      <main className="max-w-3xl mx-auto px-5 py-12 sm:py-20 text-center my-auto">
+        <span className="inline-block bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1 rounded text-xs font-semibold uppercase tracking-wider mb-4">
+          Etalase Kuliner & Manajemen Pesanan
+        </span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight mb-4">
+          Etalase Online untuk Usaha Kuliner & Frozen Food
         </h1>
-        <p className="text-lg text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed">
-          Kunjungi etalase toko pedagang favorit atau kelola katalog dan pesanan toko Anda secara
-          real-time dengan rekomendasi cerdas.
+        <p className="text-sm sm:text-base text-stone-600 mb-8 max-w-xl mx-auto leading-relaxed">
+          Permudah pelanggan memilih menu favorit, langsung terhubung ke WhatsApp penjual dengan rincian pesanan yang rapi dan siap antar.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             to="/pizza-gaza"
-            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-semibold shadow transition"
+            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded font-semibold transition"
           >
-            <span>Kunjungi Toko Demo (Pizza Gaza)</span>
+            <span>Buka Toko Contoh (Pizza Gaza)</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link
-            to="/seller/login"
-            className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 px-6 py-3 rounded-lg font-semibold transition"
-          >
-            <span>Masuk sebagai Penjual</span>
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              to="/seller/dashboard"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white hover:bg-stone-100 text-stone-900 border border-stone-300 px-5 py-2.5 rounded font-semibold transition"
+            >
+              <LayoutDashboard className="w-4 h-4 text-stone-700" />
+              <span>Kelola {seller?.store?.name || 'Toko'}</span>
+            </Link>
+          ) : (
+            <Link
+              to="/seller/login"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white hover:bg-stone-100 text-stone-900 border border-stone-300 px-5 py-2.5 rounded font-semibold transition"
+            >
+              <span>Masuk sebagai Penjual</span>
+            </Link>
+          )}
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 py-6 text-center text-sm text-gray-500">
-        &copy; {new Date().getFullYear()} Procura Platform. All rights reserved.
+      <footer className="text-center py-4 border-t border-stone-200 text-xs text-stone-500">
+        Procura &middot; Solusi etalase digital UMKM kuliner
       </footer>
     </div>
   );

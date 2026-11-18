@@ -1,36 +1,37 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Store, ShoppingCart, Search, X } from 'lucide-react';
+import { Store, ShoppingCart, Search, X, LayoutDashboard } from 'lucide-react';
 import { useCart } from '../context/CartContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Navbar({ store = null, onCartClick, searchQuery, onSearchChange }) {
   const { totalCount, totalAmount } = useCart();
+  const { isAuthenticated } = useAuth();
 
   return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm backdrop-blur-md bg-white/95">
+    <header className="bg-white border-b border-stone-200 sticky top-0 z-30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-4">
-          {/* Sisi Kiri: Brand & Toko */}
-          <div className="flex items-center space-x-3 min-w-0">
+        <div className="flex items-center justify-between h-16 gap-3">
+          <div className="flex items-center space-x-2.5 min-w-0">
             <Link
               to="/"
-              className="flex items-center space-x-2 text-indigo-600 hover:text-indigo-700 transition shrink-0"
+              className="flex items-center space-x-2 text-stone-900 hover:text-amber-700 transition-colors shrink-0"
               title="Beranda Procura"
             >
-              <div className="bg-indigo-600 text-white p-2 rounded-lg font-bold shadow-sm">
+              <div className="bg-amber-600 text-white p-2 rounded">
                 <Store className="w-5 h-5" />
               </div>
-              <span className="font-extrabold text-xl tracking-tight text-gray-900 hidden sm:inline">
+              <span className="font-bold text-lg sm:text-xl tracking-tight text-stone-900 hidden sm:inline">
                 Procura
               </span>
             </Link>
 
             {store && (
-              <div className="flex items-center space-x-2 min-w-0 border-l border-gray-200 pl-3">
-                <span className="text-gray-400 font-light">/</span>
+              <div className="flex items-center space-x-2 min-w-0 border-l border-stone-300 pl-2.5">
+                <span className="text-stone-400 font-light">/</span>
                 <Link
                   to={`/${store.slug}`}
-                  className="font-bold text-gray-800 hover:text-indigo-600 transition truncate text-sm sm:text-base"
+                  className="font-semibold text-stone-800 hover:text-amber-700 transition-colors truncate text-sm sm:text-base"
                   title={store.name}
                 >
                   {store.name}
@@ -39,23 +40,24 @@ export default function Navbar({ store = null, onCartClick, searchQuery, onSearc
             )}
           </div>
 
-          {/* Sisi Tengah: Search Bar Ringkas (Opsional jika onSearchChange aktif) */}
           {typeof onSearchChange === 'function' && (
-            <div className="flex-1 max-w-md hidden md:block">
+            <div className="flex-1 max-w-sm hidden md:block">
               <div className="relative">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery || ''}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Cari menu atau bahan..."
-                  className="w-full pl-9 pr-8 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                  placeholder="Cari menu..."
+                  aria-label="Cari menu makanan atau minuman"
+                  className="w-full pl-9 pr-8 py-2 text-sm bg-stone-50 border border-stone-200 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => onSearchChange('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1"
                     title="Hapus pencarian"
+                    aria-label="Hapus kata kunci pencarian"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -64,25 +66,38 @@ export default function Navbar({ store = null, onCartClick, searchQuery, onSearc
             </div>
           )}
 
-          {/* Sisi Kanan: Keranjang Belanja */}
-          <div className="flex items-center space-x-3 shrink-0">
+          <div className="flex items-center space-x-2.5 shrink-0">
+            {isAuthenticated && (
+              <Link
+                to="/seller/dashboard"
+                className="inline-flex items-center space-x-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 px-3 py-2 rounded text-xs font-semibold transition"
+                title="Kembali ke Dashboard Toko"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5 text-stone-700" />
+                <span className="hidden sm:inline">Dashboard Toko</span>
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={onCartClick}
-              aria-label="Keranjang Belanja"
-              className="relative flex items-center space-x-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3.5 py-2 rounded-lg border border-indigo-100 font-medium transition cursor-pointer active:scale-95"
+              aria-label={`Keranjang belanja, ${totalCount} item`}
+              className="min-h-[40px] relative flex items-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white px-3 sm:px-4 py-2 rounded font-medium transition cursor-pointer tap-press"
             >
               <div className="relative">
-                <ShoppingCart className="w-5 h-5 text-indigo-600" />
+                <ShoppingCart className="w-4 h-4 text-white" />
                 {totalCount > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-indigo-600 text-white text-[11px] font-bold rounded-full h-4.5 min-w-[18px] px-1 flex items-center justify-center border-2 border-white shadow-xs animate-in zoom-in-75">
+                  <span
+                    key={totalCount}
+                    className="absolute -top-2.5 -right-2.5 bg-stone-900 text-white text-[11px] font-bold rounded-full h-4.5 min-w-[18px] px-1 flex items-center justify-center border-2 border-white animate-badge-pop"
+                  >
                     {totalCount}
                   </span>
                 )}
               </div>
-              <span className="text-sm font-semibold hidden sm:inline">Keranjang</span>
+              <span className="text-sm font-semibold hidden sm:inline">Pesanan</span>
               {totalAmount > 0 && (
-                <span className="text-xs text-indigo-500 hidden lg:inline font-mono">
+                <span className="text-xs text-amber-100 hidden lg:inline font-mono">
                   (Rp {totalAmount.toLocaleString('id-ID')})
                 </span>
               )}

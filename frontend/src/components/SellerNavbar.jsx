@@ -5,7 +5,7 @@ import {
   LayoutDashboard,
   Package,
   ShoppingBag,
-  Sparkles,
+  BarChart3,
   LogOut,
   ExternalLink,
 } from 'lucide-react';
@@ -22,24 +22,24 @@ export default function SellerNavbar() {
   };
 
   const navItems = [
-    { label: 'Dashboard', path: '/seller/dashboard', icon: LayoutDashboard },
-    { label: 'Produk', path: '/seller/products', icon: Package },
-    { label: 'Pesanan', path: '/seller/orders', icon: ShoppingBag },
-    { label: 'Analitik DS', path: '/seller/analytics', icon: Sparkles },
+    { label: 'Ringkasan', path: '/seller/dashboard', icon: LayoutDashboard },
+    { label: 'Daftar Menu', path: '/seller/products', icon: Package },
+    { label: 'Pesanan Masuk', path: '/seller/orders', icon: ShoppingBag },
+    { label: 'Analisis Penjualan', path: '/seller/analytics', icon: BarChart3 },
   ];
 
   const storeSlug = seller?.store?.slug || 'pizza-gaza';
 
   return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm">
+    <header className="bg-white border-b border-stone-200 sticky top-0 z-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <div className="flex items-center space-x-8">
+          <div className="flex items-center space-x-6 sm:space-x-8">
             <Link to="/seller/dashboard" className="flex items-center space-x-2">
-              <div className="bg-indigo-600 text-white p-1.5 rounded-lg">
+              <div className="bg-amber-600 text-white p-1.5 rounded">
                 <Store className="w-5 h-5" />
               </div>
-              <span className="font-bold text-gray-900 text-lg">Procura Seller</span>
+              <span className="font-bold text-stone-900 text-base sm:text-lg">Procura Toko</span>
             </Link>
 
             <nav className="hidden sm:flex space-x-1">
@@ -50,13 +50,13 @@ export default function SellerNavbar() {
                   <Link
                     key={item.path}
                     to={item.path}
-                    className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition ${
+                    className={`flex items-center space-x-2 px-3 py-2 rounded text-xs sm:text-sm font-medium transition ${
                       isActive
-                        ? 'bg-indigo-50 text-indigo-700'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                        ? 'bg-stone-100 text-stone-900 font-semibold'
+                        : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-4 h-4 text-stone-500" />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -64,30 +64,31 @@ export default function SellerNavbar() {
             </nav>
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
             <Link
               to={`/${storeSlug}`}
               target="_blank"
               rel="noreferrer"
-              className="hidden md:flex items-center space-x-1 text-xs font-medium text-gray-600 hover:text-indigo-600 bg-gray-50 border border-gray-200 px-2.5 py-1.5 rounded-lg transition"
+              className="inline-flex items-center space-x-1 text-xs font-medium text-stone-700 hover:text-stone-900 bg-stone-50 border border-stone-200 px-2.5 py-1.5 rounded transition"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Lihat Etalase Toko</span>
+              <span>Etalase Toko</span>
             </Link>
 
-            <div className="text-right hidden sm:block">
-              <p className="text-sm font-semibold text-gray-900">
-                {seller?.store?.name || seller?.user?.full_name || 'Pedagang'}
+            <div className="text-right hidden sm:block border-l border-stone-200 pl-3">
+              <p className="text-xs sm:text-sm font-semibold text-stone-900">
+                {seller?.store?.name || seller?.user?.full_name || 'Penjual'}
               </p>
-              <p className="text-xs text-gray-500 font-mono">/{storeSlug}</p>
+              <p className="text-[11px] text-stone-500 font-mono">/{storeSlug}</p>
             </div>
 
             <button
               onClick={handleLogout}
-              title="Keluar"
-              className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+              title="Keluar dari akun toko"
+              aria-label="Keluar dari akun toko"
+              className="p-2 text-stone-400 hover:text-red-700 hover:bg-stone-100 rounded transition cursor-pointer"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>

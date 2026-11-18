@@ -160,131 +160,132 @@ export default function ProductsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
       <SellerNavbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-5">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Manajemen Produk</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Kelola katalog, stok, dan harga produk toko {storeName}
+            <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Daftar Menu</h1>
+            <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
+              Kelola menu, ketersediaan stok, dan harga {storeName}
             </p>
           </div>
 
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center space-x-2">
             <button
               onClick={fetchProducts}
               disabled={loading}
-              className="inline-flex items-center space-x-1.5 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-sm font-medium px-3.5 py-2.5 rounded-xl shadow-sm transition"
+              className="inline-flex items-center space-x-1.5 bg-white hover:bg-stone-100 border border-stone-300 text-stone-700 text-xs sm:text-sm font-medium px-3 py-2 rounded transition cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Segarkan</span>
             </button>
 
             <button
               onClick={openCreateModal}
-              className="inline-flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition"
+              className="inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Tambah Produk</span>
+              <span>Tambah Menu</span>
             </button>
           </div>
         </div>
 
         {/* Feedback Messages */}
         {successMessage && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm flex items-center space-x-2">
-            <Check className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded text-xs sm:text-sm flex items-center space-x-2">
+            <Check className="w-4 h-4 text-emerald-700 shrink-0" />
             <span>{successMessage}</span>
           </div>
         )}
 
         {errorMessage && (
-          <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" />
+          <div className="p-3 bg-red-50 border border-red-200 text-red-900 rounded text-xs sm:text-sm flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-red-700 shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Search Bar */}
-        <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm flex items-center justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
+        <div className="bg-white p-3 rounded-lg border border-stone-200 flex items-center justify-between">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari berdasarkan nama, kategori, atau bahan..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              aria-label="Cari menu"
+              className="w-full pl-9 pr-3 py-1.5 border border-stone-300 rounded text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
           </div>
-          <span className="text-xs text-gray-500 font-medium hidden sm:inline">
-            Total {filteredProducts.length} Produk
+          <span className="text-xs text-stone-500 font-medium hidden sm:inline ml-3">
+            Total {filteredProducts.length} Menu
           </span>
         </div>
 
         {/* Products Table / List */}
         {loading && products.length === 0 ? (
-          <div className="py-20 text-center">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-3" />
-            <p className="text-sm text-gray-500">Memuat katalog produk...</p>
+          <div className="py-16 text-center">
+            <Loader2 className="w-6 h-6 animate-spin text-stone-500 mx-auto mb-2" />
+            <p className="text-xs text-stone-500">Memuat katalog menu...</p>
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center shadow-sm">
-            <div className="inline-block p-4 bg-gray-50 text-gray-400 rounded-full mb-3">
-              <Package className="w-8 h-8" />
+          <div className="bg-white border border-stone-200 rounded-lg p-10 text-center">
+            <div className="inline-block p-3 bg-stone-100 text-stone-400 rounded-full mb-2">
+              <Package className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-gray-900 mb-1">Katalog Masih Kosong</h3>
-            <p className="text-sm text-gray-500 max-w-sm mx-auto mb-4">
+            <h2 className="text-sm sm:text-base font-bold text-stone-900 mb-1">Menu masih kosong</h2>
+            <p className="text-xs text-stone-500 max-w-sm mx-auto mb-4">
               {searchQuery
-                ? `Tidak ada produk yang cocok dengan pencarian "${searchQuery}".`
-                : 'Belum ada produk terdaftar pada toko Anda.'}
+                ? `Tidak ada menu yang cocok dengan pencarian "${searchQuery}".`
+                : 'Belum ada menu yang didaftarkan pada etalase toko Anda.'}
             </p>
             <button
               onClick={openCreateModal}
-              className="inline-flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition"
+              className="inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-2 rounded transition cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>Tambah Produk Pertama</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Menu Pertama</span>
             </button>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-gray-600">
-                <thead className="bg-slate-50 border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              <table className="w-full text-left text-xs sm:text-sm text-stone-700">
+                <thead className="bg-stone-50 border-b border-stone-200 text-xs font-semibold text-stone-600">
                   <tr>
-                    <th className="px-5 py-3.5">Produk</th>
-                    <th className="px-5 py-3.5">Kategori</th>
-                    <th className="px-5 py-3.5">Harga</th>
-                    <th className="px-5 py-3.5">Stok</th>
-                    <th className="px-5 py-3.5">Status</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                    <th className="px-4 py-3">Menu</th>
+                    <th className="px-4 py-3">Kategori</th>
+                    <th className="px-4 py-3">Harga</th>
+                    <th className="px-4 py-3">Stok</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-stone-100">
                   {filteredProducts.map((product) => (
-                    <tr key={product.id} className="hover:bg-slate-50/70 transition">
-                      {/* Product Name & Description */}
-                      <td className="px-5 py-4">
-                        <div className="flex items-center space-x-3">
+                    <tr key={product.id} className="hover:bg-stone-50 transition">
+                      {/* Product Name */}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center space-x-2.5">
                           {product.image_url ? (
                             <img
                               src={product.image_url}
                               alt={product.name}
-                              className="w-11 h-11 object-cover rounded-xl border border-gray-200 flex-shrink-0"
+                              className="w-10 h-10 object-cover rounded border border-stone-200 shrink-0"
                             />
                           ) : (
-                            <div className="w-11 h-11 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                              <Package className="w-5 h-5" />
+                            <div className="w-10 h-10 bg-stone-100 text-stone-500 rounded flex items-center justify-center shrink-0">
+                              <Package className="w-4 h-4" />
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="font-bold text-gray-900 truncate">{product.name}</p>
+                            <p className="font-semibold text-stone-900 truncate">{product.name}</p>
                             {product.taste_profile && (
-                              <p className="text-xs text-gray-400 truncate">
+                              <p className="text-[11px] text-stone-500 truncate">
                                 Rasa: {product.taste_profile}
                               </p>
                             )}
@@ -293,67 +294,94 @@ export default function ProductsPage() {
                       </td>
 
                       {/* Category */}
-                      <td className="px-5 py-4 whitespace-nowrap">
-                        <span className="text-xs font-semibold bg-gray-100 text-gray-700 px-2.5 py-1 rounded-md">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="text-xs bg-stone-100 text-stone-800 px-2 py-0.5 rounded border border-stone-200">
                           {product.category}
                         </span>
                       </td>
 
                       {/* Price */}
-                      <td className="px-5 py-4 whitespace-nowrap font-bold text-gray-900">
+                      <td className="px-4 py-3 whitespace-nowrap font-bold text-stone-900">
                         {formatRupiah(product.price)}
                       </td>
 
                       {/* Stock */}
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`text-xs font-semibold px-2.5 py-1 rounded-md ${
+                          className={`text-xs font-medium px-2 py-0.5 rounded ${
                             product.stock > 5
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-emerald-50 text-emerald-800'
                               : product.stock > 0
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-red-50 text-red-700'
+                              ? 'bg-amber-50 text-amber-900'
+                              : 'bg-red-50 text-red-800'
                           }`}
                         >
-                          {product.stock} unit
+                          {product.stock} porsi
                         </span>
                       </td>
 
-                      {/* Status */}
-                      <td className="px-5 py-4 whitespace-nowrap">
-                        {product.is_active ? (
-                          <span className="inline-flex items-center space-x-1 text-xs text-emerald-700 font-medium">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                            <span>Aktif</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center space-x-1 text-xs text-gray-400 font-medium">
-                            <XCircle className="w-4 h-4 text-gray-400" />
-                            <span>Nonaktif</span>
-                          </span>
-                        )}
+                      {/* Status Toggle Button */}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const updated = !product.is_active;
+                              await apiClient.put(`/products/${product.id}`, {
+                                is_active: updated,
+                              });
+                              setProducts((prev) =>
+                                prev.map((p) =>
+                                  p.id === product.id ? { ...p, is_active: updated } : p
+                                )
+                              );
+                              setSuccessMessage(
+                                `Status menu "${product.name}" diubah menjadi: ${
+                                  updated ? 'Tampil' : 'Disembunyikan'
+                                }`
+                              );
+                              setTimeout(() => setSuccessMessage(null), 3000);
+                            } catch (err) {
+                              setErrorMessage('Gagal memperbarui status ketersediaan produk.');
+                            }
+                          }}
+                          className={`inline-flex items-center space-x-1.5 text-xs font-medium px-2.5 py-1 rounded border transition cursor-pointer tap-press-sm ${
+                            product.is_active
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-stone-100 text-stone-600 border-stone-200 hover:bg-stone-200'
+                          }`}
+                          title={`Klik untuk ${product.is_active ? 'sembunyikan' : 'tampilkan'} menu`}
+                          aria-label={`Ubah status ketersediaan ${product.name}`}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full transition-transform duration-150 ${
+                              product.is_active ? 'bg-emerald-600 scale-100' : 'bg-stone-400 scale-90'
+                            }`}
+                          />
+                          <span>{product.is_active ? 'Tampil' : 'Disembunyikan'}</span>
+                        </button>
                       </td>
 
                       {/* Action Buttons */}
-                      <td className="px-5 py-4 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center space-x-2">
+                      <td className="px-4 py-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center space-x-1.5">
                           <button
                             type="button"
                             onClick={() => openPromoForProduct(product.id)}
-                            className="inline-flex items-center space-x-1 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2.5 py-1.5 rounded-lg transition"
-                            title="Buat Materi Promosi AI untuk produk ini"
+                            className="inline-flex items-center space-x-1 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded transition cursor-pointer"
+                            title="Buat teks promosi untuk menu ini"
                           >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span className="hidden md:inline">Promosi AI</span>
+                            <Sparkles className="w-3 h-3 text-amber-700" />
+                            <span className="hidden sm:inline">Promosi</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => openEditModal(product)}
-                            className="inline-flex items-center space-x-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1.5 rounded-lg transition"
-                            title="Edit Produk"
+                            className="inline-flex items-center space-x-1 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 px-2.5 py-1 rounded transition cursor-pointer"
+                            title="Ubah data menu"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3 h-3" />
                             <span>Edit</span>
                           </button>
                         </div>
@@ -369,170 +397,180 @@ export default function ProductsPage() {
 
       {/* Add / Edit Product Modal */}
       {isFormModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
-              <h2 className="text-base font-bold text-gray-900">
-                {editingProduct ? 'Edit Produk' : 'Tambah Produk Baru'}
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="product-form-title">
+          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-stone-200">
+            <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+              <h2 id="product-form-title" className="text-base font-bold text-stone-900">
+                {editingProduct ? 'Ubah Data Menu' : 'Tambah Menu Baru'}
               </h2>
               <button
                 onClick={() => setIsFormModalOpen(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg transition"
+                className="p-1.5 text-stone-400 hover:text-stone-700 rounded transition cursor-pointer"
+                aria-label="Tutup form produk"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleFormSubmit} className="p-6 overflow-y-auto space-y-4">
+            <form onSubmit={handleFormSubmit} className="p-5 overflow-y-auto space-y-3.5 text-left text-xs sm:text-sm">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                  Nama Menu / Produk *
+                <label htmlFor="p_name" className="block text-xs font-semibold text-stone-800 mb-1">
+                  Nama Menu <span className="text-red-600">*</span>
                 </label>
                 <input
+                  id="p_name"
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Contoh: Pizza Rendang Spesial"
-                  className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Contoh: Pizza Daging Asap"
+                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                    Kategori *
+                  <label htmlFor="p_category" className="block text-xs font-semibold text-stone-800 mb-1">
+                    Kategori <span className="text-red-600">*</span>
                   </label>
                   <input
+                    id="p_category"
                     type="text"
                     required
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    placeholder="Contoh: Pizza, Minuman"
-                    className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Pizza, Frozen, Minuman"
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                    Harga (Rp) *
+                  <label htmlFor="p_price" className="block text-xs font-semibold text-stone-800 mb-1">
+                    Harga (Rp) <span className="text-red-600">*</span>
                   </label>
                   <input
+                    id="p_price"
                     type="number"
                     min="1"
                     required
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    placeholder="Contoh: 65000"
-                    className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Contoh: 45000"
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                    Jumlah Stok *
+                  <label htmlFor="p_stock" className="block text-xs font-semibold text-stone-800 mb-1">
+                    Stok Tersedia <span className="text-red-600">*</span>
                   </label>
                   <input
+                    id="p_stock"
                     type="number"
                     min="0"
                     required
                     value={formData.stock}
                     onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                    placeholder="Contoh: 20"
-                    className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Jumlah porsi/stok"
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                    Status Aktif
+                  <label htmlFor="p_active" className="block text-xs font-semibold text-stone-800 mb-1">
+                    Status Menu
                   </label>
                   <select
+                    id="p_active"
                     value={formData.is_active ? 'true' : 'false'}
                     onChange={(e) =>
                       setFormData({ ...formData, is_active: e.target.value === 'true' })
                     }
-                    className="w-full px-3.5 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   >
-                    <option value="true">Aktif (Tampil di Katalog)</option>
-                    <option value="false">Nonaktif (Disembunyikan)</option>
+                    <option value="true">Tampil di Etalase</option>
+                    <option value="false">Sembunyikan Sementara</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
+                <label htmlFor="p_desc" className="block text-xs font-semibold text-stone-800 mb-1">
                   Deskripsi Menu
                 </label>
                 <textarea
+                  id="p_desc"
                   rows={2}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Deskripsi singkat produk"
-                  className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Keterangan porsi, topping, atau cara saji"
+                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
+                  <label htmlFor="p_taste" className="block text-xs font-semibold text-stone-800 mb-1">
                     Profil Rasa
                   </label>
                   <input
+                    id="p_taste"
                     type="text"
                     value={formData.taste_profile}
                     onChange={(e) => setFormData({ ...formData, taste_profile: e.target.value })}
-                    placeholder="Contoh: Gurih, Pedas"
-                    className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Gurih, Pedas, Keju"
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
+                  <label htmlFor="p_ingredients" className="block text-xs font-semibold text-stone-800 mb-1">
                     Bahan Utama
                   </label>
                   <input
+                    id="p_ingredients"
                     type="text"
                     value={formData.main_ingredients}
                     onChange={(e) =>
                       setFormData({ ...formData, main_ingredients: e.target.value })
                     }
-                    placeholder="Contoh: Daging sapi, keju"
-                    className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Daging sapi, keju mozzarella"
+                    className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">
-                  URL Foto Produk
+                <label htmlFor="p_img" className="block text-xs font-semibold text-stone-800 mb-1">
+                  Tautan Foto Menu
                 </label>
                 <input
+                  id="p_img"
                   type="url"
                   value={formData.image_url}
                   onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
                   placeholder="https://..."
-                  className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-gray-100">
+              <div className="flex justify-end space-x-2 pt-3 border-t border-stone-100">
                 <button
                   type="button"
                   onClick={() => setIsFormModalOpen(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition"
+                  className="px-3.5 py-1.5 border border-stone-300 text-stone-700 rounded text-xs sm:text-sm font-medium hover:bg-stone-50 transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-sm font-semibold shadow-sm transition inline-flex items-center space-x-1.5"
+                  className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:bg-stone-300 text-white rounded text-xs sm:text-sm font-semibold transition inline-flex items-center space-x-1.5 cursor-pointer"
                 >
-                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editingProduct ? 'Simpan Perubahan' : 'Tambah Produk'}</span>
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{editingProduct ? 'Simpan Menu' : 'Tambah Menu'}</span>
                 </button>
               </div>
             </form>

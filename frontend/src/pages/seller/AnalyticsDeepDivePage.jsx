@@ -101,58 +101,54 @@ export default function AnalyticsDeepDivePage() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
       <SellerNavbar />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Header & Judul */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-indigo-900 via-indigo-800 to-purple-900 rounded-2xl p-6 md:p-8 text-white shadow-lg">
-          <div className="space-y-2">
-            <div className="inline-flex items-center space-x-2 bg-indigo-500/30 text-indigo-200 text-xs font-semibold px-3 py-1 rounded-full border border-indigo-400/20">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-              <span>Analitik Kecerdasan Buatan (Data Science)</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-              Eksplorasi Analitik Data Science
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Header Toko */}
+        <div className="bg-stone-900 rounded-lg p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+              Analisis Penjualan & Perilaku Menu
             </h1>
-            <p className="text-indigo-200 text-sm md:text-base max-w-2xl">
-              Wawasan cerdas dari AI, analisis keranjang belanja (*Market Basket*), dan pemetaan jam sibuk untuk meningkatkan omzet penjualan {storeName}.
+            <p className="text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
+              Pola menu yang sering dipesan bersamaan, jam tersibuk pesanan, dan akurasi rekomendasi etalase {storeName}.
             </p>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
             <button
               onClick={fetchDeepDiveData}
               disabled={loading}
-              className="inline-flex items-center space-x-2 bg-white/10 hover:bg-white/20 active:bg-white/30 text-white text-sm font-medium px-4 py-2.5 rounded-xl border border-white/20 backdrop-blur-sm transition"
+              className="inline-flex items-center space-x-1.5 bg-stone-800 hover:bg-stone-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded border border-stone-700 transition cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>Segarkan Data</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Segarkan</span>
             </button>
             <Link
               to="/seller/dashboard"
-              className="inline-flex items-center space-x-1 bg-white text-indigo-900 hover:bg-indigo-50 text-sm font-semibold px-4 py-2.5 rounded-xl shadow transition"
+              className="inline-flex items-center space-x-1 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded transition"
             >
-              <span>Dashboard Toko</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Dashboard</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
 
         {/* Loading & Error States */}
         {loading && !deepDiveData && (
-          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-200">
-            <Loader2 className="w-10 h-10 text-indigo-600 animate-spin mb-4" />
-            <p className="text-gray-600 font-medium">Memuat dan menganalisis pola transaksi AI...</p>
+          <div className="flex flex-col items-center justify-center py-16 bg-white rounded-lg border border-stone-200">
+            <Loader2 className="w-6 h-6 text-stone-500 animate-spin mb-2" />
+            <p className="text-xs text-stone-500">Menganalisis data transaksi...</p>
           </div>
         )}
 
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center justify-between">
+          <div className="p-3 bg-red-50 border border-red-200 rounded text-red-900 text-xs sm:text-sm flex items-center justify-between">
             <span>{error}</span>
             <button
               onClick={fetchDeepDiveData}
-              className="font-medium underline hover:text-red-900"
+              className="font-medium underline hover:text-red-950"
             >
               Coba lagi
             </button>
@@ -160,85 +156,67 @@ export default function AnalyticsDeepDivePage() {
         )}
 
         {deepDiveData && (
-          <div className="space-y-8">
-            {/* Bagian 1: Evaluasi & Benchmark Model Rekomendasi */}
-            <section className="bg-white rounded-2xl border border-gray-200 p-6 md:p-8 shadow-sm space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center space-x-2">
-                    <Brain className="w-5 h-5 text-indigo-600" />
-                    <h2 className="text-lg md:text-xl font-bold text-gray-900">
-                      Evaluasi Model Rekomendasi AI (Holdout Precision@K)
-                    </h2>
-                  </div>
-                  <p className="text-xs md:text-sm text-gray-500">
-                    Perbandingan performa prediksi item berikutnya pada pesanan tanpa kebocoran data (*no data leakage*).
+          <div className="space-y-6">
+            {/* Bagian 1: Evaluasi Model Rekomendasi */}
+            <section className="bg-white rounded-lg border border-stone-200 p-4 sm:p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-stone-900">
+                    Akurasi Rekomendasi Menu Etalase
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Hasil uji ketepatan saran menu pendamping pada keranjang belanja pembeli.
                   </p>
                 </div>
 
-                <div className="inline-flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-3 py-1.5 rounded-lg">
-                  <Award className="w-4 h-4 text-emerald-600" />
-                  <span className="font-semibold">Model Terbaik: {bestModel?.model_name || 'Cosine Similarity'}</span>
+                <div className="text-xs bg-stone-100 text-stone-800 px-2.5 py-1 rounded border border-stone-200">
+                  Model Pilihan: <strong className="text-stone-900">{bestModel?.model_name || 'Cosine Similarity'}</strong>
                 </div>
               </div>
 
               {/* Grid Kartu Model */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 {recommendationMetrics.map((model) => {
                   const isTop = model.model_name === bestModel?.model_name;
                   return (
                     <div
                       key={model.model_name}
-                      className={`relative rounded-xl p-5 border transition ${
+                      className={`rounded-lg p-4 border transition ${
                         isTop
-                          ? 'border-indigo-500 bg-gradient-to-br from-indigo-50/60 to-purple-50/40 ring-2 ring-indigo-500/20'
-                          : 'border-gray-200 bg-white hover:border-gray-300'
+                          ? 'border-amber-500 bg-amber-50/40'
+                          : 'border-stone-200 bg-white'
                       }`}
                     >
-                      {isTop && (
-                        <div className="absolute top-3 right-3 flex items-center space-x-1 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
-                          <Award className="w-3 h-3 text-yellow-300" />
-                          <span>MODEL TERBAIK</span>
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xs sm:text-sm font-bold text-stone-900">
+                          {model.model_name}
+                        </h3>
+                        {isTop && (
+                          <span className="text-[10px] font-bold text-amber-900 bg-amber-200 px-1.5 py-0.2 rounded">
+                            TERBAIK
+                          </span>
+                        )}
+                      </div>
 
-                      <h3 className="text-sm font-bold text-gray-900 mb-3 pr-20">
-                        {model.model_name}
-                      </h3>
-
-                      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-gray-100">
-                        <div className="space-y-0.5">
-                          <p className="text-[11px] text-gray-500 font-medium">Precision@2</p>
-                          <p className="text-base font-extrabold text-gray-900">
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100">
+                        <div>
+                          <p className="text-[10px] text-stone-500">Precision@2</p>
+                          <p className="text-sm font-bold text-stone-900">
                             {formatPercentage(model.precision_at_2)}
                           </p>
                         </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[11px] text-gray-500 font-medium">Precision@4</p>
-                          <p className="text-base font-extrabold text-gray-900">
+                        <div>
+                          <p className="text-[10px] text-stone-500">Precision@4</p>
+                          <p className="text-sm font-bold text-stone-900">
                             {formatPercentage(model.precision_at_4)}
                           </p>
                         </div>
-                        <div className="space-y-0.5">
-                          <p className="text-[11px] text-gray-500 font-medium">Hit Rate</p>
-                          <p className={`text-base font-extrabold ${isTop ? 'text-indigo-600' : 'text-gray-900'}`}>
+                        <div>
+                          <p className="text-[10px] text-stone-500">Hit Rate</p>
+                          <p className={`text-sm font-bold ${isTop ? 'text-amber-800' : 'text-stone-900'}`}>
                             {formatPercentage(model.hit_rate)}
                           </p>
                         </div>
-                      </div>
-
-                      <div className="mt-4 text-xs text-gray-500">
-                        {model.model_name.includes('Cosine') && (
-                          <span className="text-indigo-700 font-medium">
-                            ✨ Personalisasi berbasis profil rasa, bahan, dan riwayat interaksi.
-                          </span>
-                        )}
-                        {model.model_name.includes('SVD') && (
-                          <span>Dekomposisi matriks kolaboratif preferensi laten pelanggan.</span>
-                        )}
-                        {model.model_name.includes('Popularitas') && (
-                          <span>Rekomendasi umum berdasarkan total frekuensi menu terlaris.</span>
-                        )}
                       </div>
                     </div>
                   );

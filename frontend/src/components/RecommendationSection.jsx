@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Plus, ShoppingBag } from 'lucide-react';
+import { Plus, ShoppingBag } from 'lucide-react';
 import apiClient from '../api/client.js';
 import { useCart } from '../context/CartContext.jsx';
 import { formatRupiah } from '../utils/format.js';
@@ -31,7 +31,6 @@ export default function RecommendationSection({ storeId }) {
         }
       })
       .catch(() => {
-        // Silent fail: Sembunyikan section secara elegan bila gagal
         if (isMounted) setRecommendations([]);
       })
       .finally(() => {
@@ -43,47 +42,61 @@ export default function RecommendationSection({ storeId }) {
     };
   }, [storeId]);
 
-  // Jika loading atau tidak ada rekomendasi, sembunyikan section
-  if (loading || recommendations.length === 0) {
+  if (loading) {
+    return (
+      <div className="mb-8 rounded-lg bg-stone-100/80 border border-stone-200 p-4 sm:p-5 skeleton-pulse">
+        <div className="h-5 w-44 bg-stone-200 rounded mb-2" />
+        <div className="h-3 w-64 bg-stone-200 rounded mb-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="bg-white rounded-lg border border-stone-200 p-3 h-48 flex flex-col justify-between">
+              <div className="aspect-4/3 w-full bg-stone-200 rounded mb-2" />
+              <div className="h-4 w-3/4 bg-stone-200 rounded" />
+              <div className="h-4 w-1/2 bg-stone-200 rounded" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (recommendations.length === 0) {
     return null;
   }
 
-  // Deskripsi ramah konsumen berdasarkan strategi rekomendasi AI
   const getStrategyDescription = (strategyKey) => {
     switch (strategyKey) {
       case 'ITEM_BASED_COSINE':
-        return 'Dipilih berdasarkan keselarasan profil rasa & menu favorit pelanggan';
+        return 'Pilihan lauk dan menu pendamping yang cocok dengan selera pesanan.';
       case 'TRUNCATED_SVD':
-        return 'Disesuaikan dengan pola selera & pesanan pelanggan Procura';
+        return 'Menu yang paling cocok dipadukan menurut kebiasaan pembeli.';
       case 'POPULARITY_FALLBACK':
       default:
-        return 'Menu terpopuler dan paling sering dipesan minggu ini';
+        return 'Menu paling laris dan cepat habis minggu ini.';
     }
   };
 
   return (
-    <section className="mb-10 rounded-2xl bg-gradient-to-r from-amber-50/70 via-indigo-50/50 to-purple-50/60 border border-amber-200/60 p-5 sm:p-6 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+    <section className="mb-8 rounded-lg bg-stone-100/80 border border-stone-200 p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4">
         <div>
-          <div className="inline-flex items-center space-x-1.5 bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-xs mb-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>✨ Rekomendasi Spesial Untuk Anda</span>
-          </div>
-          <p className="text-xs text-gray-600 sm:text-sm font-medium">
+          <h2 className="text-base sm:text-lg font-bold text-stone-900">
+            Saran Menu Pendamping
+          </h2>
+          <p className="text-xs text-stone-600 mt-0.5">
             {getStrategyDescription(strategy)}
           </p>
         </div>
       </div>
 
-      {/* Grid Rekomendasi */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {recommendations.map((item) => (
           <div
             key={item.id}
-            className="bg-white rounded-xl border border-amber-100/80 p-3.5 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+            className="bg-white rounded-lg border border-stone-200 p-3 flex flex-col justify-between"
           >
             <div>
-              <div className="relative aspect-4/3 w-full bg-slate-100 rounded-lg overflow-hidden mb-3">
+              <div className="relative aspect-4/3 w-full bg-stone-100 rounded overflow-hidden mb-2.5">
                 {item.image_url ? (
                   <img
                     src={item.image_url}
@@ -95,30 +108,30 @@ export default function RecommendationSection({ storeId }) {
                     }}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-indigo-50/60 text-indigo-400">
-                    <ShoppingBag className="w-8 h-8" />
+                  <div className="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400">
+                    <ShoppingBag className="w-6 h-6" />
                   </div>
                 )}
                 {item.category && (
-                  <span className="absolute top-2 left-2 bg-white/90 text-gray-800 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-xs">
+                  <span className="absolute top-2 left-2 bg-stone-900/80 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">
                     {item.category}
                   </span>
                 )}
               </div>
 
-              <h4 className="font-bold text-gray-900 text-sm line-clamp-1 mb-1" title={item.name}>
+              <h3 className="font-semibold text-stone-900 text-sm line-clamp-1 mb-1" title={item.name}>
                 {item.name}
-              </h4>
+              </h3>
 
               {item.taste_profile && (
-                <p className="text-[11px] text-amber-700 bg-amber-50 inline-block px-1.5 py-0.5 rounded border border-amber-200/50 mb-2">
+                <p className="text-[11px] text-amber-900 bg-amber-50 inline-block px-1.5 py-0.5 rounded border border-amber-200 mb-2">
                   {item.taste_profile}
                 </p>
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
-              <span className="font-bold text-indigo-600 text-sm">
+            <div className="flex items-center justify-between pt-2.5 border-t border-stone-100 mt-1">
+              <span className="font-bold text-stone-900 text-sm">
                 {formatRupiah(item.price)}
               </span>
 
@@ -136,10 +149,10 @@ export default function RecommendationSection({ storeId }) {
                     storeId
                   )
                 }
-                className="inline-flex items-center space-x-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xs transition active:scale-95 cursor-pointer"
+                className="min-h-[36px] inline-flex items-center space-x-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium px-3 py-1.5 rounded transition focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer tap-press-sm"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Tambah</span>
+                <span>Pesan</span>
               </button>
             </div>
           </div>

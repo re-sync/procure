@@ -10,9 +10,12 @@ import {
   ShieldCheck,
   AlertCircle,
   ArrowRight,
+  Eye,
+  LayoutDashboard,
 } from 'lucide-react';
 import apiClient from '../api/client.js';
 import { useCart } from '../context/CartContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { formatRupiah, filterProducts } from '../utils/format.js';
 import Navbar from '../components/Navbar.jsx';
 import ProductCard from '../components/ProductCard.jsx';
@@ -23,6 +26,8 @@ import CheckoutModal from '../components/CheckoutModal.jsx';
 export default function StoreCatalog() {
   const { slug } = useParams();
   const { totalCount, totalAmount } = useCart();
+  const { isAuthenticated, seller } = useAuth();
+  const isOwner = isAuthenticated && seller?.store?.slug === slug;
 
   // State Data
   const [store, setStore] = useState(null);
@@ -119,28 +124,28 @@ export default function StoreCatalog() {
   // 1. Loading Skeleton State
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col">
+      <div className="min-h-screen bg-stone-50 flex flex-col">
         <Navbar onCartClick={() => setIsCartOpen(true)} />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1 animate-pulse">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1">
           {/* Header Skeleton */}
-          <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-xs border border-gray-200 mb-8">
+          <div className="bg-white rounded-lg p-6 sm:p-8 border border-stone-200 mb-8 skeleton-pulse">
             <div className="flex items-center space-x-4 mb-4">
-              <div className="w-16 h-16 bg-gray-200 rounded-xl" />
+              <div className="w-16 h-16 bg-stone-200 rounded" />
               <div className="space-y-2">
-                <div className="h-6 w-48 bg-gray-200 rounded" />
-                <div className="h-4 w-32 bg-gray-200 rounded" />
+                <div className="h-6 w-48 bg-stone-200 rounded" />
+                <div className="h-4 w-32 bg-stone-200 rounded" />
               </div>
             </div>
-            <div className="h-4 w-3/4 bg-gray-200 rounded" />
+            <div className="h-4 w-3/4 bg-stone-200 rounded" />
           </div>
 
           {/* Grid Skeleton */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="bg-white rounded-xl border border-gray-200 h-72 p-4">
-                <div className="h-36 bg-gray-200 rounded-lg mb-4" />
-                <div className="h-4 w-3/4 bg-gray-200 rounded mb-2" />
-                <div className="h-4 w-1/2 bg-gray-200 rounded" />
+              <div key={i} className="bg-white rounded-lg border border-stone-200 h-72 p-4 skeleton-pulse">
+                <div className="h-36 bg-stone-200 rounded mb-4" />
+                <div className="h-4 w-3/4 bg-stone-200 rounded mb-2" />
+                <div className="h-4 w-1/2 bg-stone-200 rounded" />
               </div>
             ))}
           </div>
@@ -176,7 +181,26 @@ export default function StoreCatalog() {
 
   // 3. Etalase Toko Sukses Dimuat
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
+      {/* Banner Pratinjau Toko khusus Pemilik */}
+      {isOwner && (
+        <div className="bg-amber-700 text-white px-4 py-2 text-xs font-medium sticky top-0 z-40 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Eye className="w-4 h-4 shrink-0" />
+            <span>
+              <strong>Pratinjau Toko:</strong> Anda sedang melihat etalase {store?.name} sebagai pembeli.
+            </span>
+          </div>
+          <Link
+            to="/seller/dashboard"
+            className="inline-flex items-center space-x-1.5 bg-white text-stone-900 hover:bg-stone-100 px-2.5 py-1 rounded font-semibold text-xs transition shrink-0 ml-2"
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            <span>Kembali ke Dashboard</span>
+          </Link>
+        </div>
+      )}
+
       {/* Navbar Konsumen */}
       <Navbar
         store={store}
@@ -185,55 +209,54 @@ export default function StoreCatalog() {
         onSearchChange={setSearchQuery}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1">
-        {/* Header Profil Toko */}
-        <section className="bg-white rounded-2xl p-6 sm:p-8 shadow-xs border border-gray-200 mb-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-start space-x-4">
-              <div className="p-3.5 bg-indigo-600 text-white rounded-2xl shadow-md shrink-0">
-                <Store className="w-8 h-8 sm:w-10 sm:h-10" />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1">
+        {/* Profil Toko */}
+        <section className="bg-white rounded-lg p-5 sm:p-6 border border-stone-200 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start space-x-3.5">
+              <div className="p-3 bg-amber-600 text-white rounded shrink-0">
+                <Store className="w-6 h-6 sm:w-8 sm:h-8" />
               </div>
 
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                  <h1 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
                     {store.name}
                   </h1>
-                  <span className="inline-flex items-center space-x-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2 py-0.5 rounded-full">
-                    <ShieldCheck className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center space-x-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium px-2 py-0.5 rounded">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Terverifikasi</span>
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-gray-500 font-mono mb-2">
+                <p className="text-xs text-stone-500 font-mono mb-1.5">
                   procura.id/{store.slug}
                 </p>
 
                 {store.address && (
-                  <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-gray-600 mb-1">
-                    <MapPin className="w-4 h-4 text-gray-400 shrink-0" />
+                  <div className="flex items-center space-x-1.5 text-xs text-stone-600 mb-1">
+                    <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                     <span>{store.address}</span>
                   </div>
                 )}
 
-                <p className="text-xs text-gray-500 mt-2 max-w-xl">
-                  Selamat datang di etalase resmi {store.name}. Pilih menu favorit Anda dan nikmati
-                  kemudahan pemesanan langsung terintegrasi.
+                <p className="text-xs text-stone-600 mt-1 max-w-xl">
+                  Etalase resmi {store.name}. Pilih menu yang ingin dipesan, lalu selesaikan pemesanan langsung via WhatsApp.
                 </p>
               </div>
             </div>
 
-            {/* Aksi Kontak / WhatsApp */}
+            {/* Hubungi Penjual */}
             {formattedWhatsAppUrl && (
-              <div className="shrink-0 flex items-center space-x-3">
+              <div className="shrink-0 flex items-center">
                 <a
                   href={formattedWhatsAppUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-xs transition"
+                  className="inline-flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded text-xs sm:text-sm font-semibold transition"
                 >
                   <Phone className="w-4 h-4" />
-                  <span>Chat WhatsApp</span>
+                  <span>Chat Penjual</span>
                 </a>
               </div>
             )}
@@ -243,38 +266,36 @@ export default function StoreCatalog() {
         {/* AI Recommendations Section */}
         {store.id && <RecommendationSection storeId={store.id} />}
 
-        {/* Toolbar Pencarian & Filter Kategori */}
-        <div className="mb-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            {/* Input Pencarian Mobile / Secondary */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        {/* Toolbar & Filter Kategori */}
+        <div className="mb-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari menu, rasa, atau bahan..."
-                className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs transition"
+                placeholder="Cari nama menu..."
+                aria-label="Cari menu toko"
+                className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-stone-200 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1"
                   title="Hapus pencarian"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Total Menu Count */}
-            <div className="text-xs text-gray-500 font-medium">
-              Menampilkan <span className="font-bold text-gray-800">{filteredProducts.length}</span>{' '}
-              menu
+            <div className="text-xs text-stone-600">
+              Menampilkan <span className="font-semibold text-stone-900">{filteredProducts.length}</span> menu
             </div>
           </div>
 
-          {/* Tab Kategori Menu */}
+          {/* Tab Kategori */}
           <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
             {categories.map((cat) => {
               const isActive = selectedCategory.toLowerCase() === cat.toLowerCase();
@@ -282,10 +303,10 @@ export default function StoreCatalog() {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition cursor-pointer tap-press-sm ${
                     isActive
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
                   }`}
                 >
                   {cat}
@@ -295,19 +316,19 @@ export default function StoreCatalog() {
           </div>
         </div>
 
-        {/* Grid Katalog Produk */}
+        {/* Grid Produk */}
         {filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center my-6 shadow-2xs">
-            <div className="w-16 h-16 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Search className="w-8 h-8" />
+          <div className="bg-white rounded-lg border border-stone-200 p-8 text-center my-4">
+            <div className="w-12 h-12 bg-stone-100 text-stone-400 rounded-full flex items-center justify-center mx-auto mb-3">
+              <Search className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-gray-800 mb-1">
-              Tidak ada menu yang sesuai
-            </h3>
-            <p className="text-sm text-gray-500 max-w-sm mx-auto mb-6">
+            <h2 className="text-base font-bold text-stone-900 mb-1">
+              Menu belum ditemukan
+            </h2>
+            <p className="text-xs text-stone-600 max-w-sm mx-auto mb-4">
               {searchQuery
-                ? `Tidak ditemukan menu yang cocok dengan kata kunci "${searchQuery}".`
-                : 'Belum ada menu yang tersedia untuk kategori ini.'}
+                ? `Tidak ada menu yang cocok dengan kata kunci "${searchQuery}".`
+                : 'Belum ada menu di kategori ini.'}
             </p>
             {(searchQuery || selectedCategory !== 'Semua') && (
               <button
@@ -315,14 +336,14 @@ export default function StoreCatalog() {
                   setSearchQuery('');
                   setSelectedCategory('Semua');
                 }}
-                className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs px-4 py-2 rounded-lg border border-indigo-200 transition cursor-pointer"
+                className="bg-stone-100 hover:bg-stone-200 text-stone-800 font-medium text-xs px-3.5 py-1.5 rounded border border-stone-300 transition cursor-pointer"
               >
-                Reset Filter & Pencarian
+                Tampilkan Semua Menu
               </button>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -334,22 +355,22 @@ export default function StoreCatalog() {
         )}
       </main>
 
-      {/* Floating Cart Button (Sticky di Mobile/Desktop saat ada item) */}
+      {/* Floating Cart Button Mobile */}
       {totalCount > 0 && (
-        <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-5 right-5 z-40">
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
-            className="flex items-center space-x-3 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3.5 rounded-2xl shadow-xl hover:shadow-indigo-300 font-bold transition active:scale-95 cursor-pointer border border-indigo-500"
+            className="flex items-center space-x-2.5 bg-amber-600 hover:bg-amber-700 text-white px-4 py-3 rounded-lg shadow-lg font-semibold transition active:scale-98 cursor-pointer"
           >
             <div className="relative">
               <ShoppingCart className="w-5 h-5" />
-              <span className="absolute -top-2.5 -right-2.5 bg-amber-400 text-slate-900 text-[10px] font-black rounded-full h-4.5 w-4.5 flex items-center justify-center border-2 border-indigo-600 shadow-xs">
+              <span className="absolute -top-2.5 -right-2.5 bg-stone-900 text-white text-[11px] font-bold rounded-full h-4.5 min-w-[18px] px-1 flex items-center justify-center border-2 border-white">
                 {totalCount}
               </span>
             </div>
-            <span className="text-sm hidden sm:inline">Lihat Keranjang</span>
-            <span className="text-xs bg-indigo-800/80 px-2 py-1 rounded-lg font-mono">
+            <span className="text-xs sm:text-sm">Keranjang</span>
+            <span className="text-xs bg-amber-800 px-2 py-0.5 rounded font-mono">
               {formatRupiah(totalAmount)}
             </span>
           </button>

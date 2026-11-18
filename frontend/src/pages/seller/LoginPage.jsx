@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Store, LogIn, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -7,8 +7,14 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
-  const { login, loading } = useAuth();
+  const { login, loading, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/seller/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,61 +29,63 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl p-8 shadow-sm">
+    <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
         <div className="text-center mb-6">
-          <div className="inline-flex p-3 bg-indigo-50 text-indigo-600 rounded-xl mb-3">
-            <Store className="w-8 h-8" />
+          <div className="inline-flex p-2.5 bg-amber-50 text-amber-700 rounded mb-2">
+            <Store className="w-6 h-6" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">Masuk ke Portal Penjual</h2>
-          <p className="text-sm text-gray-500 mt-1">Kelola toko dan pantau pesanan Anda</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Masuk Akun Toko</h1>
+          <p className="text-xs sm:text-sm text-stone-600 mt-1">Masuk untuk mengelola menu dan pesanan pelanggan</p>
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-sm flex items-start space-x-2">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-800 p-3 rounded text-xs sm:text-sm flex items-start space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email Toko</label>
+            <label htmlFor="login-email" className="block text-xs font-semibold text-stone-800 mb-1">Email Toko</label>
             <input
+              id="login-email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="penjual@toko.com"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              placeholder="nama@tokomu.com"
+              className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Kata Sandi</label>
+            <label htmlFor="login-pass" className="block text-xs font-semibold text-stone-800 mb-1">Kata Sandi</label>
             <input
+              id="login-pass"
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg shadow-sm transition disabled:opacity-50"
+            className="w-full min-h-[42px] flex items-center justify-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 rounded transition disabled:opacity-50 text-sm cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
-            <span>{loading ? 'Memproses...' : 'Masuk'}</span>
+            <span>{loading ? 'Memeriksa Akun...' : 'Masuk ke Dashboard'}</span>
           </button>
         </form>
 
-        <div className="mt-6 text-center text-sm text-gray-500">
-          Belum punya akun penjual?{' '}
-          <Link to="/seller/register" className="text-indigo-600 font-semibold hover:underline">
+        <div className="mt-5 text-center text-xs text-stone-600">
+          Belum mendaftarkan toko Anda?{' '}
+          <Link to="/seller/register" className="text-amber-800 font-semibold hover:underline">
             Daftar Toko Baru
           </Link>
         </div>

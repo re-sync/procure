@@ -1,3 +1,132 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer utilities {
+  /* Micro-interaction & 60fps Composite Transitions */
+  .tap-press {
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
+    will-change: transform;
+  }
+  .tap-press:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .tap-press-sm {
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
+    will-change: transform;
+  }
+  .tap-press-sm:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  /* Badge Pop Effect for Cart Badge */
+  @keyframes badge-pop {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.6;
+    }
+    50% {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .animate-badge-pop {
+    animation: badge-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform, opacity;
+  }
+
+  /* Fast Natural Modal Transition */
+  @keyframes modal-fade-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .animate-modal-in {
+    animation: modal-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform, opacity;
+  }
+
+  /* Drawer Slide In */
+  @keyframes drawer-slide-in {
+    0% {
+      transform: translateX(100%);
+      opacity: 0.8;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  .animate-drawer-in {
+    animation: drawer-slide-in 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform;
+  }
+
+  /* Opacity-only Skeleton Pulse (60fps composite without heavy paints) */
+  @keyframes skeleton-fade {
+    0%, 100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+
+  .skeleton-pulse {
+    animation: skeleton-fade 1.4s ease-in-out infinite;
+    will-change: opacity;
+  }
+}
+
+/* Accessibility: WCAG / prefers-reduced-motion Tier 1 & 2 Handling */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .tap-press,
+  .tap-press-sm {
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+
+  .animate-badge-pop {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .animate-modal-in {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .animate-drawer-in {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .skeleton-pulse {
+    animation: none !important;
+    opacity: 0.65 !important;
+  }
+}
+
