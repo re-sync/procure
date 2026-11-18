@@ -208,6 +208,10 @@ def test_seller_cannot_modify_other_store_product(client: TestClient):
     res_tamper = client.put(f"/api/v1/products/{store_b_product_id}", json=payload, headers=headers_a)
     assert res_tamper.status_code in (403, 404)
 
+    # Seller A attempts to read Seller B's product individually
+    res_read = client.get(f"/api/v1/products/{store_b_product_id}", headers=headers_a)
+    assert res_read.status_code in (403, 404)
+
     # Verify Seller B's product remains unchanged
     res_verify = client.get(f"/api/v1/products/{store_b_product_id}", headers=headers_b)
     assert res_verify.status_code == 200
