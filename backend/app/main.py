@@ -4,6 +4,7 @@ from app.config import get_settings
 from app.modules.auth.router import router as auth_router
 from app.modules.stores.router import router as stores_router
 from app.modules.products.router import router as products_router
+from app.modules.events.router import router as events_router
 
 settings = get_settings()
 
@@ -27,6 +28,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(stores_router, prefix="/api/v1/stores", tags=["stores"])
 app.include_router(products_router, prefix="/api/v1", tags=["products"])
+app.include_router(events_router, prefix="/api/v1/events", tags=["events"])
 
 
 @app.get("/api/v1/health", tags=["Health"])

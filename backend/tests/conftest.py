@@ -16,6 +16,8 @@ if str(backend_dir) not in sys.path:
 
 from app.main import app
 from app.database import get_db
+from app.models.entities import User, Store, Product
+from app.models.enums import UserRole
 
 
 @pytest.fixture(name="session")
@@ -40,3 +42,54 @@ def client_fixture(session: Session) -> Generator[TestClient, None, None]:
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(name="sample_seller")
+def sample_seller_fixture(session: Session) -> User:
+    user = User(
+        email="test_seller@procura.test",
+        password_hash="hashed_pw_test",
+        full_name="Test Seller",
+        phone="081234567890",
+        role=UserRole.SELLER,
+    )
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
+
+
+@pytest.fixture(name="sample_store")
+def sample_store_fixture(session: Session, sample_seller: User) -> Store:
+    store = Store(
+        user_id=sample_seller.id,
+        name="Toko Test Procura",
+        slug="toko-test-procura",
+        phone="081234567890",
+        address="Jl. Malioboro No. 1, Yogyakarta",
+    )
+    session.add(store)
+    session.commit()
+    session.refresh(store)
+    return store
+
+
+@pytest.fixture(name="sample_product")
+def sample_product_fixture(session: Session, sample_store: Store) -> Product:
+    product = Product(
+        store_id=sample_store.id,
+        name="Produk Test Kopi Susu",
+        description="Kopi susu enak dan segar",
+        price=18000,
+        stock=20,
+        category="Minuman",
+        taste_profile="Manis, Creamy",
+        main_ingredients="Kopi robusta, susu segar, gula aren",
+        image_url="https://images.unsplash.com/photo-1541167760496-1628856ab772",
+        is_active=True,
+    )
+    session.add(product)
+    session.commit()
+    session.refresh(product)
+    return product
+
