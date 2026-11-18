@@ -1,3 +1,8 @@
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, Dict
+import joblib
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
@@ -6,13 +11,57 @@ from app.modules.stores.router import router as stores_router
 from app.modules.products.router import router as products_router
 from app.modules.events.router import router as events_router
 from app.modules.orders.router import router as orders_router
+from app.modules.recommendations.router import router as recommendations_router
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Load ML artifacts for recommendations if available
+    artifacts: Dict[str, Any] = {
+        "cosine_similarity": None,
+        "svd_model": None,
+    }
+    artifacts_dir = Path(__file__).resolve().parent / "artifacts"
+    cosine_file = artifacts_dir / "cosine_similarity.joblib"
+    svd_file = artifacts_dir / "svd_model.joblib"
+
+    if cosine_file.exists():
+        try:
+            artifacts["cosine_similarity"] = joblib.load(cosine_file)
+            logger.info("Loaded recommendation artifact: %s", cosine_file)
+        except Exception as e:
+            logger.warning("Failed to load cosine_similarity artifact: %s", e)
+    else:
+        logger.info(
+            "Cosine similarity artifact not found at %s. Graceful popularity fallback enabled.",
+            cosine_file,
+        )
+
+    if svd_file.exists():
+        try:
+            artifacts["svd_model"] = joblib.load(svd_file)
+            logger.info("Loaded recommendation artifact: %s", svd_file)
+        except Exception as e:
+            logger.warning("Failed to load svd_model artifact: %s", e)
+    else:
+        logger.info(
+            "SVD model artifact not found at %s. Graceful popularity fallback enabled.",
+            svd_file,
+        )
+
+    app.state.rec_artifacts = artifacts
+    yield
+    artifacts.clear()
+
 
 app = FastAPI(
     title="Procura API",
     description="Multi-Seller Catalog and Order Management Backend",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # CORS middleware allowing localhost and Vercel domains
@@ -31,6 +80,7 @@ app.include_router(stores_router, prefix="/api/v1/stores", tags=["stores"])
 app.include_router(products_router, prefix="/api/v1", tags=["products"])
 app.include_router(events_router, prefix="/api/v1/events", tags=["events"])
 app.include_router(orders_router, prefix="/api/v1/orders", tags=["orders"])
+app.include_router(recommendations_router, prefix="/api/v1/recommendations", tags=["recommendations"])
 
 
 @app.get("/api/v1/health", tags=["Health"])
