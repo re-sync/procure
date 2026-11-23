@@ -650,9 +650,9 @@ export default function ProductsPage() {
                   <input
                     id="p_img"
                     type="text"
-                    value={formData.image_url}
+                    value={formData.image_url?.startsWith('/uploads/') ? '' : formData.image_url}
                     onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                    placeholder="https://... atau /uploads/products/..."
+                    placeholder="https://... (misal link Google Drive / penyimpanan cloud)"
                     className="w-full px-3 py-1.5 text-xs border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
