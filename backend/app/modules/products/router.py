@@ -1,5 +1,7 @@
+from pathlib import Path
 from typing import Optional
-from fastapi import APIRouter, Depends, status
+import uuid
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlmodel import Session
 
 from app.database import get_db
@@ -75,6 +77,41 @@ def list_seller_products(
         items=[ProductOut.model_validate(p) for p in products],
         total=len(products),
     )
+
+
+@router.post(
+    "/products/upload-image",
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload product image for the authenticated seller",
+)
+async def upload_product_image(
+    file: UploadFile = File(...),
+    current_seller: CurrentSeller = Depends(get_current_seller),
+) -> dict:
+    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    if file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Format file harus JPG, PNG, atau WEBP.",
+        )
+
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ukuran file maksimal 5MB.",
+        )
+
+    ext = Path(file.filename or "image.jpg").suffix.lower() or ".jpg"
+    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+        ext = ".jpg"
+
+    upload_dir = Path(__file__).resolve().parents[3] / "uploads" / "products"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"{uuid.uuid4().hex}{ext}"
+    (upload_dir / filename).write_bytes(content)
+
+    return {"image_url": f"/uploads/products/{filename}"}
 
 
 @router.post(

@@ -12,6 +12,7 @@ import {
   X,
   CheckCircle2,
   XCircle,
+  Upload,
 } from 'lucide-react';
 import SellerNavbar from '../../components/SellerNavbar.jsx';
 import PromotionGeneratorModal from '../../components/PromotionGeneratorModal.jsx';
@@ -50,6 +51,8 @@ export default function ProductsPage() {
     image_url: '',
     is_active: true,
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const fetchProducts = async () => {
     setLoading(true);
@@ -106,6 +109,28 @@ export default function ProductsPage() {
   const openPromoForProduct = (productId) => {
     setPromoTargetProductId(productId);
     setPromoModalOpen(true);
+  };
+
+  const handleImageUpload = async (file) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFormError('Format gambar harus JPG, PNG, atau WEBP.');
+      return;
+    }
+    setUploadingImage(true);
+    setFormError('');
+    try {
+      const payload = new FormData();
+      payload.append('file', file);
+      const res = await apiClient.post('/products/upload-image', payload, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setFormData((prev) => ({ ...prev, image_url: res.data.image_url }));
+    } catch (err) {
+      setFormError(err.response?.data?.detail || 'Gagal mengunggah gambar.');
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleFormSubmit = async (e) => {
@@ -543,17 +568,91 @@ export default function ProductsPage() {
               </div>
 
               <div>
-                <label htmlFor="p_img" className="block text-xs font-semibold text-stone-800 mb-1">
-                  Tautan Foto Menu
+                <label className="block text-xs font-semibold text-stone-800 mb-1">
+                  Foto Menu
                 </label>
-                <input
-                  id="p_img"
-                  type="url"
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDragging(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleImageUpload(file);
+                  }}
+                  className={`relative border-2 border-dashed rounded-lg p-3 text-center transition ${
+                    isDragging
+                      ? 'border-amber-500 bg-amber-50'
+                      : 'border-stone-300 hover:border-amber-400 bg-stone-50/50'
+                  }`}
+                >
+                  <input
+                    id="p_img_file"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleImageUpload(file);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  {uploadingImage ? (
+                    <div className="flex items-center justify-center space-x-2 py-2 text-xs text-amber-700">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Mengunggah foto...</span>
+                    </div>
+                  ) : formData.image_url ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={formData.image_url}
+                          alt="Preview"
+                          className="w-10 h-10 rounded object-cover border border-stone-200 shrink-0"
+                        />
+                        <span className="text-xs text-stone-600 truncate">
+                          {formData.image_url}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setFormData({ ...formData, image_url: '' });
+                        }}
+                        className="relative z-10 text-xs text-red-600 hover:text-red-700 font-medium px-2 py-1 rounded hover:bg-red-50"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center py-1.5 text-stone-500">
+                      <Upload className="w-5 h-5 mb-1 text-stone-400" />
+                      <p className="text-xs font-medium text-stone-700">
+                        Seret & lepas foto ke sini, atau klik untuk pilih file
+                      </p>
+                      <p className="text-[11px] text-stone-400 mt-0.5">
+                        JPG, PNG, WEBP (Maks. 5MB)
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-2">
+                  <label htmlFor="p_img" className="block text-[11px] text-stone-500 mb-1">
+                    Atau masukkan tautan gambar (opsional)
+                  </label>
+                  <input
+                    id="p_img"
+                    type="text"
+                    value={formData.image_url}
+                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                    placeholder="https://... atau /uploads/products/..."
+                    className="w-full px-3 py-1.5 text-xs border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end space-x-2 pt-3 border-t border-stone-100">
