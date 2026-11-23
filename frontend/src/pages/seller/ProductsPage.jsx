@@ -122,7 +122,9 @@ export default function ProductsPage() {
     try {
       const payload = new FormData();
       payload.append('file', file);
-      const res = await apiClient.post('/products/upload-image', payload);
+      const res = await apiClient.post('/products/upload-image', payload, {
+        timeout: 15000,
+      });
       setFormData((prev) => ({ ...prev, image_url: res.data.image_url }));
     } catch (err) {
       setFormError(err.response?.data?.detail || 'Gagal mengunggah gambar.');
