@@ -340,3 +340,33 @@ def test_seller_endpoints_require_auth(client: TestClient):
     assert client.get("/api/v1/products/some-id").status_code == 401
     assert client.put("/api/v1/products/some-id", json={}).status_code == 401
     assert client.delete("/api/v1/products/some-id").status_code == 401
+
+
+def test_upload_product_image_compresses_and_resizes_to_webp(client: TestClient, seller_token: str):
+    import io
+    from pathlib import Path
+    from PIL import Image
+
+    headers = {"Authorization": f"Bearer {seller_token}"}
+
+    img_bytes = io.BytesIO()
+    Image.new("RGB", (2000, 2000), color="red").save(img_bytes, format="PNG")
+    img_bytes.seek(0)
+
+    res = client.post(
+        "/api/v1/products/upload-image",
+        files={"file": ("big_pizza.png", img_bytes, "image/png")},
+        headers=headers,
+    )
+    assert res.status_code == 201
+    image_url = res.json()["image_url"]
+    assert image_url.startswith("/uploads/products/")
+    assert image_url.endswith(".webp")
+
+    saved_path = Path(__file__).resolve().parents[1] / image_url.lstrip("/")
+    assert saved_path.exists()
+    with Image.open(saved_path) as out_img:
+        assert out_img.format == "WEBP"
+        assert max(out_img.size) <= 1200
+
+    saved_path.unlink(missing_ok=True)

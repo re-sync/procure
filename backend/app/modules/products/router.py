@@ -1,7 +1,9 @@
+import io
 from pathlib import Path
 from typing import Optional
 import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from PIL import Image, ImageOps
 from sqlmodel import Session
 
 from app.database import get_db
@@ -102,14 +104,22 @@ async def upload_product_image(
             detail="Ukuran file maksimal 5MB.",
         )
 
-    ext = Path(file.filename or "image.jpg").suffix.lower() or ".jpg"
-    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
-        ext = ".jpg"
+    try:
+        with Image.open(io.BytesIO(content)) as img:
+            img = ImageOps.exif_transpose(img)
+            if img.mode not in ("RGB", "RGBA"):
+                img = img.convert("RGB")
+            img.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
 
-    upload_dir = Path(__file__).resolve().parents[3] / "uploads" / "products"
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid.uuid4().hex}{ext}"
-    (upload_dir / filename).write_bytes(content)
+            upload_dir = Path(__file__).resolve().parents[3] / "uploads" / "products"
+            upload_dir.mkdir(parents=True, exist_ok=True)
+            filename = f"{uuid.uuid4().hex}.webp"
+            img.save(upload_dir / filename, format="WEBP", quality=80, method=6)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File gambar tidak valid atau rusak.",
+        )
 
     return {"image_url": f"/uploads/products/{filename}"}
 
