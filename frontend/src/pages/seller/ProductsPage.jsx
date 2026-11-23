@@ -122,12 +122,19 @@ export default function ProductsPage() {
     try {
       const payload = new FormData();
       payload.append('file', file);
-      const res = await apiClient.post('/products/upload-image', payload, {
-        timeout: 15000,
+      const token = window.localStorage.getItem('procura_token');
+      const res = await fetch('/api/v1/products/upload-image', {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: payload,
       });
-      setFormData((prev) => ({ ...prev, image_url: res.data.image_url }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || `Gagal mengunggah gambar (${res.status}).`);
+      }
+      setFormData((prev) => ({ ...prev, image_url: data.image_url }));
     } catch (err) {
-      setFormError(err.response?.data?.detail || 'Gagal mengunggah gambar.');
+      setFormError(err.message || 'Gagal mengunggah gambar.');
     } finally {
       setUploadingImage(false);
     }
