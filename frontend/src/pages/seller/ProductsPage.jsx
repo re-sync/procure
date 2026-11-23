@@ -614,21 +614,11 @@ export default function ProductsPage() {
                     </div>
                   ) : formData.image_url ? (
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={formData.image_url}
-                          alt="Preview"
-                          className="w-10 h-10 rounded object-cover border border-stone-200 shrink-0"
-                        />
-                        <div className="text-left min-w-0">
-                          <p className="text-xs font-medium text-emerald-700">
-                            Foto siap digunakan (WebP)
-                          </p>
-                          <p className="text-[11px] text-stone-500 truncate">
-                            {formData.image_url}
-                          </p>
-                        </div>
-                      </div>
+                      <img
+                        src={formData.image_url}
+                        alt="Preview"
+                        className="w-12 h-12 rounded object-cover border border-stone-200 shrink-0"
+                      />
                       <button
                         type="button"
                         onClick={(e) => {
