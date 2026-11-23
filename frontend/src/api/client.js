@@ -1,8 +1,13 @@
 import axios from 'axios';
 import { getOrCreateSessionId } from '../utils/session.js';
 
-const baseURL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL)
-  || '/api/v1';
+const envBaseURL = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_BASE_URL : '';
+const baseURL =
+  typeof window !== 'undefined' &&
+  window.location.hostname === '127.0.0.1' &&
+  envBaseURL?.includes('localhost')
+    ? '/api/v1'
+    : envBaseURL || '/api/v1';
 
 export const apiClient = axios.create({
   baseURL,
