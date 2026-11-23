@@ -29,8 +29,20 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
+      <header className="bg-white border-b border-stone-200 px-4 sm:px-6 py-3 flex items-center justify-between">
+        <Link to="/" className="flex items-center space-x-2 text-stone-900 font-bold text-sm">
+          <span className="p-1.5 bg-amber-600 text-white rounded">
+            <Store className="w-4 h-4" />
+          </span>
+          <span>Procura</span>
+        </Link>
+        <Link to="/" className="text-xs font-medium text-stone-600 hover:text-stone-900">
+          ← Kembali ke Beranda
+        </Link>
+      </header>
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
         <div className="text-center mb-6">
           <div className="inline-flex p-2.5 bg-amber-50 text-amber-700 rounded mb-2">
             <Store className="w-6 h-6" />
@@ -88,6 +100,7 @@ export default function LoginPage() {
           <Link to="/seller/register" className="text-amber-800 font-semibold hover:underline">
             Daftar Toko Baru
           </Link>
+        </div>
         </div>
       </div>
     </div>
