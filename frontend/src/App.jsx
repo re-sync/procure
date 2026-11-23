@@ -2,11 +2,11 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 
-import LandingPage from './pages/LandingPage.jsx';
-import StoreCatalog from './pages/StoreCatalog.jsx';
-import OrderStatusPage from './pages/OrderStatusPage.jsx';
-import LoginPage from './pages/seller/LoginPage.jsx';
-import RegisterPage from './pages/seller/RegisterPage.jsx';
+const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
+const StoreCatalog = lazy(() => import('./pages/StoreCatalog.jsx'));
+const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage.jsx'));
+const LoginPage = lazy(() => import('./pages/seller/LoginPage.jsx'));
+const RegisterPage = lazy(() => import('./pages/seller/RegisterPage.jsx'));
 
 const DashboardPage = lazy(() => import('./pages/seller/DashboardPage.jsx'));
 const ProductsPage = lazy(() => import('./pages/seller/ProductsPage.jsx'));
