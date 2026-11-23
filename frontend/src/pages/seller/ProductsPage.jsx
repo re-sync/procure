@@ -34,6 +34,7 @@ export default function ProductsPage() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   // Promo Generator Modal State
   const [promoModalOpen, setPromoModalOpen] = useState(false);
@@ -665,6 +666,11 @@ export default function ProductsPage() {
                     className="w-full px-3 py-1.5 text-xs border border-stone-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
+                {formError && (
+                  <p className="mt-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
+                    {formError}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end space-x-2 pt-3 border-t border-stone-100">
