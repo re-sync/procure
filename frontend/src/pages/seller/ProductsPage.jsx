@@ -122,9 +122,7 @@ export default function ProductsPage() {
     try {
       const payload = new FormData();
       payload.append('file', file);
-      const res = await apiClient.post('/products/upload-image', payload, {
-        headers: { 'Content-Type': undefined },
-      });
+      const res = await apiClient.post('/products/upload-image', payload);
       setFormData((prev) => ({ ...prev, image_url: res.data.image_url }));
     } catch (err) {
       setFormError(err.response?.data?.detail || 'Gagal mengunggah gambar.');
@@ -612,9 +610,14 @@ export default function ProductsPage() {
                           alt="Preview"
                           className="w-10 h-10 rounded object-cover border border-stone-200 shrink-0"
                         />
-                        <span className="text-xs text-stone-600 truncate">
-                          {formData.image_url}
-                        </span>
+                        <div className="text-left min-w-0">
+                          <p className="text-xs font-medium text-emerald-700">
+                            Foto siap digunakan (WebP)
+                          </p>
+                          <p className="text-[11px] text-stone-500 truncate">
+                            {formData.image_url}
+                          </p>
+                        </div>
                       </div>
                       <button
                         type="button"

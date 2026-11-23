@@ -13,6 +13,10 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   (config) => {
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
+
     // Inject Session ID Header
     const sessionId = getOrCreateSessionId();
     if (sessionId) {
