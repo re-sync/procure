@@ -1,35 +1,79 @@
-import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import React, { Suspense, lazy } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext.jsx';
 
 import LandingPage from './pages/LandingPage.jsx';
 import StoreCatalog from './pages/StoreCatalog.jsx';
 import OrderStatusPage from './pages/OrderStatusPage.jsx';
 import LoginPage from './pages/seller/LoginPage.jsx';
 import RegisterPage from './pages/seller/RegisterPage.jsx';
-import DashboardPage from './pages/seller/DashboardPage.jsx';
-import ProductsPage from './pages/seller/ProductsPage.jsx';
-import OrdersPage from './pages/seller/OrdersPage.jsx';
-import AnalyticsDeepDivePage from './pages/seller/AnalyticsDeepDivePage.jsx';
+
+const DashboardPage = lazy(() => import('./pages/seller/DashboardPage.jsx'));
+const ProductsPage = lazy(() => import('./pages/seller/ProductsPage.jsx'));
+const OrdersPage = lazy(() => import('./pages/seller/OrdersPage.jsx'));
+const AnalyticsDeepDivePage = lazy(() => import('./pages/seller/AnalyticsDeepDivePage.jsx'));
+
+function ProtectedRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return null;
+  return isAuthenticated ? children : <Navigate to="/seller/login" replace />;
+}
 
 export default function App() {
   return (
-    <Routes>
-      {/* Landing Page */}
-      <Route path="/" element={<LandingPage />} />
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-stone-50 text-sm text-stone-500">
+          Memuat halaman...
+        </div>
+      }
+    >
+      <Routes>
+        {/* Landing Page */}
+        <Route path="/" element={<LandingPage />} />
 
-      {/* Seller Portal */}
-      <Route path="/seller/login" element={<LoginPage />} />
-      <Route path="/seller/register" element={<RegisterPage />} />
-      <Route path="/seller/dashboard" element={<DashboardPage />} />
-      <Route path="/seller/products" element={<ProductsPage />} />
-      <Route path="/seller/orders" element={<OrdersPage />} />
-      <Route path="/seller/analytics" element={<AnalyticsDeepDivePage />} />
+        {/* Seller Portal */}
+        <Route path="/seller/login" element={<LoginPage />} />
+        <Route path="/seller/register" element={<RegisterPage />} />
+        <Route
+          path="/seller/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/seller/products"
+          element={
+            <ProtectedRoute>
+              <ProductsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/seller/orders"
+          element={
+            <ProtectedRoute>
+              <OrdersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/seller/analytics"
+          element={
+            <ProtectedRoute>
+              <AnalyticsDeepDivePage />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* Order Status Tracking */}
-      <Route path="/order/:orderId" element={<OrderStatusPage />} />
+        {/* Order Status Tracking */}
+        <Route path="/order/:orderId" element={<OrderStatusPage />} />
 
-      {/* Storefront Page (Slug-based) */}
-      <Route path="/:slug" element={<StoreCatalog />} />
-    </Routes>
+        {/* Storefront Page (Slug-based) */}
+        <Route path="/:slug" element={<StoreCatalog />} />
+      </Routes>
+    </Suspense>
   );
 }

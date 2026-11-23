@@ -4,7 +4,7 @@ import { getOrCreateSessionId } from '../utils/session.js';
 const envBaseURL = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_BASE_URL : '';
 const baseURL =
   typeof window !== 'undefined' &&
-  window.location.hostname === '127.0.0.1' &&
+  window.location?.hostname === '127.0.0.1' &&
   envBaseURL?.includes('localhost')
     ? '/api/v1'
     : envBaseURL || '/api/v1';
