@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
-  X,
   Sparkles,
   Copy,
   Check,
@@ -8,11 +7,11 @@ import {
   History,
   MessageCircle,
   Instagram,
-  AlertCircle,
   Loader2,
 } from 'lucide-react';
-import apiClient from '../api/client.js';
-import { useAuth } from '../context/AuthContext.jsx';
+import { usePromotionGenerator } from '../../hooks/usePromotionGenerator.js';
+import AlertBanner from '../atoms/AlertBanner.jsx';
+import ModalShell from '../molecules/ModalShell.jsx';
 
 export default function PromotionGeneratorModal({
   isOpen,
@@ -20,128 +19,40 @@ export default function PromotionGeneratorModal({
   initialProductId = '',
   products = [],
 }) {
-  const { seller } = useAuth();
-  const storeId = seller?.store?.id;
-
-  const [productId, setProductId] = useState(initialProductId || '');
-  const [channel, setChannel] = useState('WHATSAPP_STATUS');
-  const [customNote, setCustomNote] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [generatedText, setGeneratedText] = useState('');
-  const [source, setSource] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
-
-  // History state
-  const [history, setHistory] = useState([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
-
-  // Sync initialProductId when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setProductId(initialProductId || '');
-      setCopied(false);
-      setErrorMessage(null);
-      fetchHistory();
-    }
-  }, [isOpen, initialProductId]);
-
-  const fetchHistory = async () => {
-    try {
-      setLoadingHistory(true);
-      const res = await apiClient.get('/promotions');
-      setHistory(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      console.warn('Gagal memuat riwayat promosi:', err);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
-
-  if (!isOpen) return null;
-
-  const handleGenerate = async (e) => {
-    e.preventDefault();
-    if (!storeId) {
-      setErrorMessage('Informasi toko tidak ditemukan. Silakan login ulang.');
-      return;
-    }
-
-    setLoading(true);
-    setErrorMessage(null);
-    setCopied(false);
-
-    try {
-      const payload = {
-        store_id: storeId,
-        product_id: productId || null,
-        channel,
-        custom_note: customNote.trim() || null,
-      };
-
-      const res = await apiClient.post('/promotions/generate', payload);
-      setGeneratedText(res.data.generated_text || '');
-      setSource(res.data.source || 'GEMINI_LLM');
-      // Refresh history
-      fetchHistory();
-    } catch (err) {
-      const detail =
-        err.response?.data?.detail || 'Terjadi kesalahan saat memproses generator promosi AI.';
-      setErrorMessage(detail);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCopy = async () => {
-    if (!generatedText) return;
-    try {
-      await navigator.clipboard.writeText(generatedText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch (err) {
-      console.error('Gagal menyalin:', err);
-    }
-  };
-
-  const handleUseHistoryItem = (item) => {
-    setGeneratedText(item.generated_text);
-    setChannel(item.channel);
-    setSource(null);
-    setShowHistory(false);
-  };
+  const {
+    productId,
+    setProductId,
+    channel,
+    setChannel,
+    customNote,
+    setCustomNote,
+    loading,
+    generatedText,
+    source,
+    copied,
+    errorMessage,
+    history,
+    loadingHistory,
+    showHistory,
+    setShowHistory,
+    handleGenerate,
+    handleCopy,
+    handleUseHistoryItem,
+  } = usePromotionGenerator({ isOpen, initialProductId });
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="promo-generator-title">
-      <div className="bg-white rounded-lg border border-stone-200 shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
-          <div>
-            <h2 id="promo-generator-title" className="text-base font-bold text-stone-900">
-              Buat Teks Promosi Toko
-            </h2>
-            <p className="text-xs text-stone-600">
-              Tulis caption promosi otomatis untuk status WhatsApp atau Instagram menu Anda
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded transition cursor-pointer"
-            aria-label="Tutup form promosi"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content Body */}
-        <div className="p-5 overflow-y-auto space-y-4 flex-1">
-          {errorMessage && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded flex items-start space-x-2 text-xs text-red-800">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="promo-generator-title"
+      title="Buat Teks Promosi Toko"
+      subtitle="Tulis caption promosi otomatis untuk status WhatsApp atau Instagram menu Anda"
+      maxWidthClass="max-w-2xl"
+      disabled={loading}
+      closeAriaLabel="Tutup form promosi"
+    >
+      <div className="p-5 overflow-y-auto space-y-4 flex-1">
+        <AlertBanner variant="error">{errorMessage}</AlertBanner>
 
           <form onSubmit={handleGenerate} className="space-y-3.5">
             <div>
@@ -325,7 +236,6 @@ export default function PromotionGeneratorModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </ModalShell>
   );
 }

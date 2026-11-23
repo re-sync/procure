@@ -3,6 +3,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Header, status
 from sqlmodel import Session
 
+from app.common.rate_limit import rate_limit
 from app.database import get_db
 from app.dependencies import CurrentSeller, get_current_seller
 from app.models.entities import Store
@@ -31,6 +32,7 @@ router = APIRouter()
     response_model=OrderOut,
     status_code=status.HTTP_201_CREATED,
     summary="Guest checkout order",
+    dependencies=[Depends(rate_limit("orders_checkout", max_requests=20, window_seconds=60))],
 )
 def checkout(
     payload: OrderCreate,

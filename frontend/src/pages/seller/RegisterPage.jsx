@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Store, UserPlus, AlertCircle } from 'lucide-react';
+import AlertBanner from '../../components/atoms/AlertBanner.jsx';
+import FormField from '../../components/molecules/FormField.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 export default function RegisterPage() {
@@ -54,20 +56,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
-      <header className="bg-white border-b border-stone-200 px-4 sm:px-6 py-3 flex items-center justify-between">
-        <Link to="/" className="flex items-center space-x-2 text-stone-900 font-bold text-sm">
-          <span className="p-1.5 bg-amber-600 text-white rounded">
-            <Store className="w-4 h-4" />
-          </span>
-          <span>Procura</span>
-        </Link>
-        <Link to="/" className="text-xs font-medium text-stone-600 hover:text-stone-900">
-          ← Kembali ke Beranda
-        </Link>
-      </header>
-      <div className="flex-1 flex items-center justify-center p-4 py-8">
-        <div className="max-w-lg w-full bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
+    <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4 py-8">
+      <div className="max-w-lg w-full bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
         <div className="text-center mb-6">
           <div className="inline-flex p-2.5 bg-amber-50 text-amber-700 rounded mb-2">
             <Store className="w-6 h-6" />
@@ -85,105 +75,85 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="reg_name" className="block text-xs font-semibold text-stone-800 mb-1">Nama Pemilik</label>
-              <input
-                id="reg_name"
-                type="text"
-                name="full_name"
-                required
-                value={formData.full_name}
-                onChange={handleChange}
-                placeholder="Nama lengkap pemilik"
-                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="reg_phone" className="block text-xs font-semibold text-stone-800 mb-1">Nomor WhatsApp Toko</label>
-              <input
-                id="reg_phone"
-                type="tel"
-                name="phone"
-                required
-                value={formData.phone}
-                onChange={handleChange}
-                placeholder="081234567890"
-                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="reg_email" className="block text-xs font-semibold text-stone-800 mb-1">Email Akun Toko</label>
-              <input
-                id="reg_email"
-                type="email"
-                name="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="kontak@tokomu.com"
-                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="reg_pass" className="block text-xs font-semibold text-stone-800 mb-1">Kata Sandi</label>
-              <input
-                id="reg_pass"
-                type="password"
-                name="password"
-                required
-                minLength={6}
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Minimal 6 karakter"
-                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="reg_store_name" className="block text-xs font-semibold text-stone-800 mb-1">Nama Usaha / Toko</label>
-              <input
-                id="reg_store_name"
-                type="text"
-                name="store_name"
-                required
-                value={formData.store_name}
-                onChange={handleChange}
-                placeholder="Contoh: Pizza Gaza"
-                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="reg_slug" className="block text-xs font-semibold text-stone-800 mb-1">Tautan Web (Slug)</label>
-              <input
-                id="reg_slug"
-                type="text"
-                name="store_slug"
-                required
-                value={formData.store_slug}
-                onChange={handleChange}
-                placeholder="pizza-gaza"
-                className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none font-mono text-xs"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="reg_address" className="block text-xs font-semibold text-stone-800 mb-1">Alamat Dapur / Toko (Opsional)</label>
-            <textarea
-              id="reg_address"
-              name="address"
-              rows={2}
-              value={formData.address}
+            <FormField
+              id="reg_name"
+              label="Nama Pemilik"
+              type="text"
+              name="full_name"
+              required
+              value={formData.full_name}
               onChange={handleChange}
-              placeholder="Jalan, kelurahan, kota untuk patokan pembeli"
-              className="w-full px-3 py-2 border border-stone-300 rounded text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"
+              placeholder="Nama lengkap pemilik"
+            />
+            <FormField
+              id="reg_phone"
+              label="Nomor WhatsApp Toko"
+              type="tel"
+              name="phone"
+              required
+              value={formData.phone}
+              onChange={handleChange}
+              placeholder="081234567890"
             />
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField
+              id="reg_email"
+              label="Email Akun Toko"
+              type="email"
+              name="email"
+              required
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="kontak@tokomu.com"
+            />
+            <FormField
+              id="reg_pass"
+              label="Kata Sandi"
+              type="password"
+              name="password"
+              required
+              minLength={6}
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Minimal 6 karakter"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField
+              id="reg_store_name"
+              label="Nama Usaha / Toko"
+              type="text"
+              name="store_name"
+              required
+              value={formData.store_name}
+              onChange={handleChange}
+              placeholder="Contoh: Pizza Gaza"
+            />
+            <FormField
+              id="reg_slug"
+              label="Tautan Web (Slug)"
+              type="text"
+              name="store_slug"
+              required
+              value={formData.store_slug}
+              onChange={handleChange}
+              placeholder="pizza-gaza"
+            />
+          </div>
+
+          <FormField
+            id="reg_address"
+            label="Alamat Dapur / Toko (Opsional)"
+            as="textarea"
+            name="address"
+            rows={2}
+            value={formData.address}
+            onChange={handleChange}
+            placeholder="Jalan, kelurahan, kota untuk patokan pembeli"
+          />
 
           <button
             type="submit"
@@ -200,7 +170,6 @@ export default function RegisterPage() {
           <Link to="/seller/login" className="text-amber-800 font-semibold hover:underline">
             Masuk di sini
           </Link>
-        </div>
         </div>
       </div>
     </div>

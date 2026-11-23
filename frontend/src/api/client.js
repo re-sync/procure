@@ -45,4 +45,26 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const reqUrl = error?.config?.url || '';
+    const isAuthAttempt = reqUrl.includes('/auth/login') || reqUrl.includes('/auth/register');
+
+    if (status === 401 && !isAuthAttempt && typeof window !== 'undefined') {
+      try {
+        window.localStorage?.removeItem('procura_token');
+      } catch {
+        // ignore storage errors
+      }
+      if (window.location && window.location.pathname !== '/seller/login') {
+        window.location.href = '/seller/login';
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default apiClient;

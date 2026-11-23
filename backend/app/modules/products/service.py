@@ -1,8 +1,8 @@
 from typing import Optional
 from fastapi import HTTPException, status
-from sqlmodel import Session, or_, select
+from sqlmodel import Session, delete, or_, select, update
 
-from app.models.entities import Product, Store
+from app.models.entities import EventInteraksi, OrderItem, Product, Promotion, Store
 from app.modules.products.schemas import ProductCreate, ProductUpdate
 
 
@@ -129,5 +129,18 @@ def delete_product(session: Session, store_id: str, product_id: str) -> None:
             detail="Product not found",
         )
 
+    has_order_history = session.exec(
+        select(OrderItem.id).where(OrderItem.product_id == product_id).limit(1)
+    ).first()
+    if has_order_history:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Menu tidak dapat dihapus karena sudah memiliki riwayat pesanan. Nonaktifkan saja agar tidak tampil di etalase.",
+        )
+
+    session.exec(delete(EventInteraksi).where(EventInteraksi.product_id == product_id))
+    session.exec(
+        update(Promotion).where(Promotion.product_id == product_id).values(product_id=None)
+    )
     session.delete(product)
     session.commit()

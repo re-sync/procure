@@ -370,3 +370,81 @@ def test_upload_product_image_compresses_and_resizes_to_webp(client: TestClient,
         assert max(out_img.size) <= 1200
 
     saved_path.unlink(missing_ok=True)
+
+
+def test_delete_product_with_events_and_promotions_succeeds(
+    client: TestClient,
+    session,
+    sample_store,
+    sample_product,
+    seller_token: str,
+):
+    from app.models.entities import EventInteraksi, Promotion
+    from app.models.enums import EventType, PromoChannel
+
+    session.add(
+        EventInteraksi(
+            store_id=sample_store.id,
+            product_id=sample_product.id,
+            sesi_id="sesi-del-1",
+            jenis=EventType.VIEW,
+        )
+    )
+    session.add(
+        Promotion(
+            store_id=sample_store.id,
+            product_id=sample_product.id,
+            channel=PromoChannel.WHATSAPP_STATUS,
+            generated_text="Promo test",
+        )
+    )
+    session.commit()
+
+    res = client.delete(
+        f"/api/v1/products/{sample_product.id}",
+        headers={"Authorization": f"Bearer {seller_token}"},
+    )
+    assert res.status_code == 200
+    assert client.get(
+        f"/api/v1/products/{sample_product.id}",
+        headers={"Authorization": f"Bearer {seller_token}"},
+    ).status_code == 404
+
+
+def test_delete_product_with_order_history_returns_409(
+    client: TestClient,
+    session,
+    sample_store,
+    sample_product,
+    seller_token: str,
+):
+    from app.models.entities import Order, OrderItem
+
+    order = Order(
+        store_id=sample_store.id,
+        sesi_id="sesi-ord-del",
+        customer_name="Pembeli",
+        customer_phone="08123456789",
+        customer_address="Jl. Test",
+        total_amount=sample_product.price,
+    )
+    session.add(order)
+    session.flush()
+    session.add(
+        OrderItem(
+            order_id=order.id,
+            product_id=sample_product.id,
+            product_name=sample_product.name,
+            price_at_purchase=sample_product.price,
+            quantity=1,
+            subtotal=sample_product.price,
+        )
+    )
+    session.commit()
+
+    res = client.delete(
+        f"/api/v1/products/{sample_product.id}",
+        headers={"Authorization": f"Bearer {seller_token}"},
+    )
+    assert res.status_code == 409
+    assert "riwayat pesanan" in res.json()["detail"].lower()

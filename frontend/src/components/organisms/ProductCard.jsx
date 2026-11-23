@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus, ShoppingBag, AlertCircle } from 'lucide-react';
-import { useCart } from '../context/CartContext.jsx';
-import { formatRupiah } from '../utils/format.js';
-import apiClient from '../api/client.js';
+import { useCart } from '../../context/CartContext.jsx';
+import { formatRupiah } from '../../utils/format.js';
+import apiClient from '../../api/client.js';
 
 export default function ProductCard({ product, storeId, onProductClick }) {
   const { addToCart } = useCart();
@@ -116,7 +116,7 @@ export default function ProductCard({ product, storeId, onProductClick }) {
         isOutOfStock ? 'opacity-70 bg-stone-50' : ''
       }`}
     >
-      <div className="relative aspect-4/3 w-full bg-stone-100 overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-stone-100 overflow-hidden">
         {product?.image_url && !imageError ? (
           <img
             src={product.image_url}

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Store, ShoppingCart, Search, X, LayoutDashboard } from 'lucide-react';
-import { useCart } from '../context/CartContext.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { Store, ShoppingCart, LayoutDashboard } from 'lucide-react';
+import { useCart } from '../../context/CartContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import SearchInput from '../molecules/SearchInput.jsx';
 
 export default function Navbar({ store = null, onCartClick, searchQuery, onSearchChange }) {
   const { totalCount, totalAmount } = useCart();
@@ -42,27 +43,13 @@ export default function Navbar({ store = null, onCartClick, searchQuery, onSearc
 
           {typeof onSearchChange === 'function' && (
             <div className="flex-1 max-w-sm hidden md:block">
-              <div className="relative">
-                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery || ''}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Cari menu..."
-                  aria-label="Cari menu makanan atau minuman"
-                  className="w-full pl-9 pr-8 py-2 text-sm bg-stone-50 border border-stone-200 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => onSearchChange('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1"
-                    title="Hapus pencarian"
-                    aria-label="Hapus kata kunci pencarian"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
+              <SearchInput
+                value={searchQuery}
+                onChange={onSearchChange}
+                placeholder="Cari menu..."
+                ariaLabel="Cari menu makanan atau minuman"
+                clearAriaLabel="Hapus kata kunci pencarian"
+              />
             </div>
           )}
 

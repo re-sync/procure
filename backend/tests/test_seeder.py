@@ -152,3 +152,16 @@ def test_database_seeder_execution(session: Session):
     assert len(db_orders) == 20
     assert len(db_items) == len(dataset["order_items"])
     assert len(db_events) == 80
+
+
+def test_seed_store_3months_idempotent_and_realistic(session: Session, sample_store: Store):
+    from scripts.seed_realistic_3months import seed_store_3months
+
+    first = seed_store_3months(session=session, store=sample_store, num_orders=60, days_back=90)
+    assert first["products_added"] == 8
+    assert first["orders_added"] == 60
+    assert first["events_added"] > 100
+
+    # Second run without force is idempotent
+    second = seed_store_3months(session=session, store=sample_store, num_orders=60, days_back=90)
+    assert second["orders_added"] == 0

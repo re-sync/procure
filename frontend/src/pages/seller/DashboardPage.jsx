@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DollarSign,
@@ -26,10 +26,10 @@ import {
   Tooltip,
 } from 'recharts';
 
-import SellerNavbar from '../../components/SellerNavbar.jsx';
-import PromotionGeneratorModal from '../../components/PromotionGeneratorModal.jsx';
+import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
+import PromotionGeneratorModal from '../../components/organisms/PromotionGeneratorModal.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import apiClient from '../../api/client.js';
+import { useSellerDashboard } from '../../hooks/useSellerDashboard.js';
 import { formatRupiah } from '../../utils/format.js';
 
 export default function DashboardPage() {
@@ -37,49 +37,16 @@ export default function DashboardPage() {
   const storeName = seller?.store?.name || 'Toko Anda';
   const storeSlug = seller?.store?.slug || '';
 
-  const [summary, setSummary] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const {
+    summary,
+    products,
+    loading,
+    error,
+    formattedSalesTrend,
+    formattedBusyHours,
+    fetchDashboardData,
+  } = useSellerDashboard();
   const [promoModalOpen, setPromoModalOpen] = useState(false);
-
-  const fetchDashboardData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [summaryRes, productsRes] = await Promise.all([
-        apiClient.get('/analytics/seller/summary'),
-        apiClient.get('/products').catch(() => ({ data: { items: [] } })),
-      ]);
-      setSummary(summaryRes.data);
-      setProducts(productsRes.data?.items || []);
-    } catch (err) {
-      console.error('Gagal memuat analitik dashboard:', err);
-      setError('Gagal memuat data analitik toko. Silakan periksa koneksi atau coba lagi.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  // Format 7-day trend date label (e.g. "18/11")
-  const formattedSalesTrend = (summary?.sales_trend_7d || []).map((item) => {
-    const parts = item.date.split('-');
-    const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : item.date;
-    return {
-      ...item,
-      displayDate: label,
-    };
-  });
-
-  // Format busy hours label (e.g. "14:00")
-  const formattedBusyHours = (summary?.busy_hours_distribution || []).map((item) => ({
-    ...item,
-    displayHour: `${String(item.hour).padStart(2, '0')}:00`,
-  }));
 
   return (
     <div className="min-h-screen bg-stone-50 flex flex-col">

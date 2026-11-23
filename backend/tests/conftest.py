@@ -15,9 +15,17 @@ if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
 from app.main import app
+from app.common.rate_limit import reset_rate_limits
 from app.database import get_db
 from app.models.entities import User, Store, Product
 from app.models.enums import UserRole
+
+
+@pytest.fixture(autouse=True)
+def clear_rate_limits_between_tests():
+    reset_rate_limits()
+    yield
+    reset_rate_limits()
 
 
 @pytest.fixture(name="session")

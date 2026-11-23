@@ -2,6 +2,7 @@ import re
 import urllib.parse
 from typing import List, Optional
 from fastapi import HTTPException, status
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
 
 from app.models.entities import Order, OrderItem, Product, Store
@@ -142,7 +143,9 @@ def update_order_status(
     - Validates status transition workflow.
     - Restores inventory when order is rejected (DITOLAK).
     """
-    order = session.exec(select(Order).where(Order.id == order_id)).first()
+    order = session.exec(
+        select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+    ).first()
     if not order:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -186,7 +189,9 @@ def get_order_by_id(
     store_id: Optional[str] = None,
 ) -> Order:
     """Fetch order by ID with optional tenant store check."""
-    order = session.exec(select(Order).where(Order.id == order_id)).first()
+    order = session.exec(
+        select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+    ).first()
     if not order:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -210,6 +215,7 @@ def list_seller_orders(
     """List orders for a seller store ordered by created_at DESC."""
     statement = (
         select(Order)
+        .options(selectinload(Order.items))
         .where(Order.store_id == store_id)
         .order_by(Order.created_at.desc())
     )

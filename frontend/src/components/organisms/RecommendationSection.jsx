@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, ShoppingBag } from 'lucide-react';
-import apiClient from '../api/client.js';
-import { useCart } from '../context/CartContext.jsx';
-import { formatRupiah } from '../utils/format.js';
+import apiClient from '../../api/client.js';
+import { useCart } from '../../context/CartContext.jsx';
+import { formatRupiah } from '../../utils/format.js';
 
 export default function RecommendationSection({ storeId }) {
   const { addToCart } = useCart();
@@ -50,7 +50,7 @@ export default function RecommendationSection({ storeId }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="bg-white rounded-lg border border-stone-200 p-3 h-48 flex flex-col justify-between">
-              <div className="aspect-4/3 w-full bg-stone-200 rounded mb-2" />
+              <div className="aspect-[4/3] w-full bg-stone-200 rounded mb-2" />
               <div className="h-4 w-3/4 bg-stone-200 rounded" />
               <div className="h-4 w-1/2 bg-stone-200 rounded" />
             </div>
@@ -96,7 +96,7 @@ export default function RecommendationSection({ storeId }) {
             className="bg-white rounded-lg border border-stone-200 p-3 flex flex-col justify-between"
           >
             <div>
-              <div className="relative aspect-4/3 w-full bg-stone-100 rounded overflow-hidden mb-2.5">
+              <div className="relative aspect-[4/3] w-full bg-stone-100 rounded overflow-hidden mb-2.5">
                 {item.image_url ? (
                   <img
                     src={item.image_url}

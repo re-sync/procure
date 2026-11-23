@@ -1,11 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Store, ShoppingBag, ArrowRight, LayoutDashboard } from 'lucide-react';
-import { useCart } from '../context/CartContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function LandingPage() {
-  const { totalCount } = useCart();
   const { isAuthenticated, seller } = useAuth();
 
   return (
@@ -25,11 +23,6 @@ export default function LandingPage() {
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Etalase Demo</span>
-            {totalCount > 0 && (
-              <span className="bg-stone-900 text-white text-xs px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-                {totalCount}
-              </span>
-            )}
           </Link>
           {isAuthenticated ? (
             <Link

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
+import ErrorBoundary from './components/atoms/ErrorBoundary.js';
 
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
 const StoreCatalog = lazy(() => import('./pages/StoreCatalog.jsx'));
@@ -21,14 +22,15 @@ function ProtectedRoute({ children }) {
 
 export default function App() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-stone-50 text-sm text-stone-500">
-          Memuat halaman...
-        </div>
-      }
-    >
-      <Routes>
+    <ErrorBoundary>
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-stone-50 text-sm text-stone-500">
+            Memuat halaman...
+          </div>
+        }
+      >
+        <Routes>
         {/* Landing Page */}
         <Route path="/" element={<LandingPage />} />
 
@@ -73,7 +75,8 @@ export default function App() {
 
         {/* Storefront Page (Slug-based) */}
         <Route path="/:slug" element={<StoreCatalog />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }

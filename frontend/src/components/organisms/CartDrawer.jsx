@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
-import { useCart } from '../context/CartContext.jsx';
-import { formatRupiah } from '../utils/format.js';
+import { useCart } from '../../context/CartContext.jsx';
+import { formatRupiah } from '../../utils/format.js';
 
 export default function CartDrawer({ isOpen, onClose, onCheckoutClick }) {
   const { items, totalCount, totalAmount, updateQuantity, removeFromCart, clearCart } = useCart();

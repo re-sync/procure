@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from PIL import Image, ImageOps
 from sqlmodel import Session
 
+from app.common.storage import upload_product_image_bytes
 from app.database import get_db
 from app.dependencies import CurrentSeller, get_current_seller
 from app.modules.products.schemas import (
@@ -111,17 +112,18 @@ async def upload_product_image(
                 img = img.convert("RGB")
             img.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
 
-            upload_dir = Path(__file__).resolve().parents[3] / "uploads" / "products"
-            upload_dir.mkdir(parents=True, exist_ok=True)
-            filename = f"{uuid.uuid4().hex}.webp"
-            img.save(upload_dir / filename, format="WEBP", quality=80, method=4)
+            buf = io.BytesIO()
+            img.save(buf, format="WEBP", quality=80, method=4)
+            webp_bytes = buf.getvalue()
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="File gambar tidak valid atau rusak.",
         )
 
-    return {"image_url": f"/uploads/products/{filename}"}
+    filename = f"{uuid.uuid4().hex}.webp"
+    image_url = upload_product_image_bytes(webp_bytes, filename, content_type="image/webp")
+    return {"image_url": image_url}
 
 
 @router.post(

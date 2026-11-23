@@ -2,6 +2,7 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
+from app.common.rate_limit import rate_limit
 from app.database import get_db
 from app.dependencies import CurrentSeller, get_current_seller
 from app.modules.promotions.schemas import (
@@ -22,6 +23,7 @@ router = APIRouter()
     response_model=PromoGenerateResponse,
     status_code=status.HTTP_200_OK,
     summary="Generate marketing copy using Gemini API with catalog validation and rule-based fallback",
+    dependencies=[Depends(rate_limit("promotions_generate", max_requests=15, window_seconds=60))],
 )
 def generate_promo(
     req: PromoGenerateRequest,

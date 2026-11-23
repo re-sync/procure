@@ -55,3 +55,6 @@ dist-ssr/
 *.sqlite
 *.sqlite3
 
+# Local uploaded images
+backend/uploads/
+
