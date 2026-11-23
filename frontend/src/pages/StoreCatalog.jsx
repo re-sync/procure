@@ -14,7 +14,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import apiClient from '../api/client.js';
-import { useCart } from '../context/CartContext.jsx';
+import { useCart, CartProvider } from '../context/CartContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatRupiah, filterProducts } from '../utils/format.js';
 import Navbar from '../components/Navbar.jsx';
@@ -23,7 +23,7 @@ import RecommendationSection from '../components/RecommendationSection.jsx';
 import CartDrawer from '../components/CartDrawer.jsx';
 import CheckoutModal from '../components/CheckoutModal.jsx';
 
-export default function StoreCatalog() {
+function StoreCatalogContent() {
   const { slug } = useParams();
   const { totalCount, totalAmount } = useCart();
   const { isAuthenticated, seller } = useAuth();
@@ -392,5 +392,13 @@ export default function StoreCatalog() {
         storeName={store?.name}
       />
     </div>
+  );
+}
+
+export default function StoreCatalog() {
+  return (
+    <CartProvider>
+      <StoreCatalogContent />
+    </CartProvider>
   );
 }
