@@ -114,7 +114,7 @@ async def upload_product_image(
             upload_dir = Path(__file__).resolve().parents[3] / "uploads" / "products"
             upload_dir.mkdir(parents=True, exist_ok=True)
             filename = f"{uuid.uuid4().hex}.webp"
-            img.save(upload_dir / filename, format="WEBP", quality=80, method=6)
+            img.save(upload_dir / filename, format="WEBP", quality=80, method=4)
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

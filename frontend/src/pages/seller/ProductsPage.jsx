@@ -123,7 +123,7 @@ export default function ProductsPage() {
       const payload = new FormData();
       payload.append('file', file);
       const res = await apiClient.post('/products/upload-image', payload, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: { 'Content-Type': undefined },
       });
       setFormData((prev) => ({ ...prev, image_url: res.data.image_url }));
     } catch (err) {
