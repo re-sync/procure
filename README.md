@@ -4,7 +4,7 @@
 
 **Platform Etalase Digital Multi-Seller, Rekomendasi Menu Cerdas, dan Manajemen Pesanan Terintegrasi WhatsApp untuk UMKM Kuliner**
 
-*Capstone Project Asah 2026 — Tim A26-CS051 (Mitra: UMKM Pizza Gaza Yogyakarta)*
+*Capstone Project Asah 2026 — Tim A26-CS051 (Studi Kasus: UMKM Kuliner Pizza Gaza)*
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## 📌 Ringkasan Masalah & Solusi
 
-Banyak pelaku UMKM kuliner lokal seperti **Pizza Gaza Yogyakarta** menghadapi kendala biaya komisi tinggi pada platform pesan-antar makanan online (*food delivery apps*) yang mencapai 20–30%, keterbatasan pencatatan pesanan manual via obrolan WhatsApp, ketiadaan personalisasi rekomendasi menu bagi konsumen, dan sulitnya merangkai copywriting promosi yang persuasif secara konsisten.
+Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi kendala biaya komisi tinggi pada platform pesan-antar makanan online (*food delivery apps*) yang mencapai 20–30%, keterbatasan pencatatan pesanan manual via obrolan WhatsApp, ketiadaan personalisasi rekomendasi menu bagi konsumen, dan sulitnya merangkai copywriting promosi yang persuasif secara konsisten.
 
 **Procura** hadir sebagai solusi web monorepo modular berkinerja tinggi yang menyediakan:
 1. **Etalase Digital Tanpa Potongan Komisi**: Konsumen dapat menelusuri menu, memfilter kategori, mencari rasa spesifik, dan memesan langsung via hand-off WhatsApp terstruktur.
@@ -38,10 +38,10 @@ Banyak pelaku UMKM kuliner lokal seperti **Pizza Gaza Yogyakarta** menghadapi ke
 
 | Lapisan Sistem | Teknologi / Pustaka | Peran & Alasan Pemilihan |
 | :--- | :--- | :--- |
-| **Frontend SPA** | React 18, Vite, Tailwind CSS, Recharts, Lucide Icons | Antarmuka responsif ramah seluler, rendering visual grafik performan, interaksi 60 FPS, dan navigasi instan tanpa reload. |
-| **Backend API** | FastAPI (Python 3.12), SQLModel, Pydantic v2 | Arsitektur monolith modular, validasi skema otomatis, dokumentasi OpenAPI/Swagger bawaan, dan latensi rendah. |
+| **Frontend SPA** | React 18, Vite, Tailwind CSS, Recharts, Lucide Icons | Arsitektur Atomic Design (`atoms`, `molecules`, `organisms`) + custom hooks, antarmuka responsif ramah seluler, interaksi 60 FPS, dan navigasi instan. |
+| **Backend API** | FastAPI (Python 3.12), SQLModel, Pydantic v2, Alembic | Arsitektur monolith modular, migrasi skema Alembic, rate limiting, structured JSON logging, dan dokumentasi OpenAPI/Swagger bawaan. |
 | **Keamanan & Auth** | Native Bcrypt, PyJWT (HS256) | Hashing sandi terproteksi dan otentikasi token JWT berbasis klaim peran (*role-based seller access*). |
-| **Basis Data** | PostgreSQL (Supabase) / SQLite (Dev & Test) | Skema relasional ACID 7 tabel dengan pengindeksan performa tinggi pada `sesi_id`, `store_id`, dan `created_at`. |
+| **Basis Data & Storage** | PostgreSQL (Supabase) / SQLite (Dev & Test), Supabase Storage | Skema relasional ACID dengan pengindeksan performa tinggi (`sesi_id`, `store_id`, `created_at`) serta upload gambar menu ke Supabase Storage dengan fallback lokal. |
 | **Rekomendasi AI** | Scikit-learn (TF-IDF, Cosine Similarity, TruncatedSVD), Pandas, Joblib | Model inferensi offline berbasis matriks atribut menu dan interaksi keranjang, dimuat saat startup via lifespan FastAPI. |
 | **AI Copywriter** | Google Gemini API (`google-genai` gemini-2.5-flash) | Penyusunan draf copywriting persuasif terpandu prompt engineering (few-shot) dengan rule-based catalog fallback. |
 | **Analitik & Evaluasi** | Market Basket Analysis, Holdout Evaluator | Perhitungan metrik evaluasi `Precision@K` (K=2, K=4), `Hit Rate`, matriks jam ramai, dan pasangan menu favorit. |
@@ -68,7 +68,7 @@ Banyak pelaku UMKM kuliner lokal seperti **Pizza Gaza Yogyakarta** menghadapi ke
 - **Alur Kerja Status Pesanan & Stock Rollback**:
   - Konfirmasi pesanan (`DIKONFIRMASI`) dan penyelesaian (`SELESAI`).
   - **Auto-Restorasi Stok**: Jika pesanan ditolak (`DITOLAK`), sistem secara otomatis mengembalikan (*rollback*) kuantitas stok produk ke basis data.
-- **Pengelolaan Katalog Produk**: Tambah menu baru, edit harga, sesuaikan stok, dan aktifkan/nonaktifkan status tayang produk.
+- **Pengelolaan Katalog Produk**: Tambah menu baru, edit harga, sesuaikan stok, lihat detail, serta aktifkan/nonaktifkan status tayang produk (menu yang sudah memiliki riwayat pesanan dilindungi dari penghapusan permanen demi integritas data).
 - **Metrik Bisnis Akurat**: Total omzet bersih dan produk terlaris dihitung murni dari pesanan valid (pesanan berstatus `DITOLAK` otomatis dikecualikan).
 - **Grafik Tren Penjualan & Jam Sibuk**: Visualisasi tren penjualan 7 hari terakhir dan pola jam ramai pemesanan menggunakan Recharts.
 
@@ -77,10 +77,10 @@ Banyak pelaku UMKM kuliner lokal seperti **Pizza Gaza Yogyakarta** menghadapi ke
 - **Validasi Katalog Riil**: Hasil keluaran teks diverifikasi wajib mencantumkan nama menu dan harga sesuai data katalog toko.
 - **Graceful Fallback**: Jika kuota API habis (Error 429) atau API key tidak diatur, sistem otomatis beralih ke mesin pembuat promosi berbasis aturan (*rule-based fallback*) tanpa menimbulkan error HTTP 500.
 
-### 5. Analitik Mendalam & Data Science (Integrated)
-- **Heatmap Hari & Jam Transaksi**: Visualisasi matriks 7 hari x 5 blok waktu operasional untuk memetakan puncak pesanan.
-- **Market Basket Analysis (Ko-okurensi Produk)**: Menampilkan pasangan menu yang paling sering dibeli bersamaan dalam satu pesanan untuk rekomendasi strategi *bundling/combo package*.
-- **Evaluasi Model Rekomendasi**: Panel komparasi skor `Precision@2`, `Precision@4`, dan `Hit Rate` antara model Popularitas, TruncatedSVD, dan Cosine Similarity.
+### 5. Analitik Mendalam & Insight-First Data Science
+- **Ringkasan Insight Otomatis**: Kartu insight bahasa natural untuk pelaku UMKM (*Waktu Paling Ramai*, *Peluang Paket Combo* terbaik, dan *Efek Saran Menu AI*).
+- **Market Basket Analysis (Ko-okurensi Produk)**: Tabel berpaginasi (*5 pasangan per halaman*) yang menampilkan menu yang paling sering dibeli bersamaan lengkap dengan tombol **Salin Promo WA** satu klik.
+- **Heatmap & Evaluasi Model Rekomendasi**: Visualisasi pola transaksi 7 hari x blok waktu serta komparasi skor `Precision@2`, `Precision@4`, dan `Hit Rate` antara model Popularitas, TruncatedSVD, dan Cosine Similarity.
 
 ---
 
@@ -100,10 +100,12 @@ procura/
 │   └── README.md                   # Dokumentasi metodologi data science
 │
 ├── backend/                        # Layanan Backend FastAPI & AI Service
+│   ├── alembic/                    # Skrip migrasi skema database Alembic
+│   ├── alembic.ini                 # Konfigurasi migrasi Alembic
 │   ├── app/
 │   │   ├── artifacts/              # Artefak model terlatih (.joblib)
-│   │   ├── common/                 # Konfigurasi, database engine, auth & utils
-│   │   ├── db/                     # Inisialisasi skema 7 tabel SQLModel
+│   │   ├── common/                 # Logging JSON, rate limit, security & storage
+│   │   ├── models/                 # Definisi entitas SQLModel & enum status
 │   │   ├── modules/                # Modul modular monolith
 │   │   │   ├── analytics/          # Layanan KPI, grafik tren & deep-dive DS
 │   │   │   ├── auth/               # Registrasi & Login seller JWT
@@ -112,34 +114,49 @@ procura/
 │   │   │   ├── products/           # Manajemen katalog produk multi-seller
 │   │   │   ├── promotions/         # Integrasi Google Gemini & fallback promosi
 │   │   │   └── recommendations/    # Mesin inferensi rekomendasi menu
-│   │   └── main.py                 # Entrypoint FastAPI, CORS & lifespan loader
-│   ├── tests/                      # Rangkaian pengujian otomatis pytest (93 tests)
+│   │   ├── config.py               # Konfigurasi environment & CORS
+│   │   ├── database.py             # Engine SQLModel & session dependency
+│   │   └── main.py                 # Entrypoint FastAPI, error handler & lifespan
+│   ├── scripts/                    # Skrip utilitas database & seeding
+│   │   ├── init_db.py              # Inisialisasi tabel database
+│   │   └── seed_realistic_3months.py # Seeder data realistis 3 bulan untuk demo
+│   ├── tests/                      # Rangkaian pengujian otomatis pytest (102 tests)
 │   │   ├── conftest.py             # Fixture SQLite in-memory, client & auth
 │   │   ├── test_analytics.py       # Uji KPI analitik & isolasi omzet
 │   │   ├── test_analytics_deepdive.py # Uji endpoint deep-dive analitik
 │   │   ├── test_auth.py            # Uji otentikasi seller JWT
-│   │   ├── test_catalog.py         # Uji CRUD produk & filter etalase
 │   │   ├── test_e2e_scenarios.py   # Uji 11 skenario validasi inti Capstone
 │   │   ├── test_events.py          # Uji tracking interaksi sesi
+│   │   ├── test_health.py          # Uji health check endpoint
+│   │   ├── test_migrations.py      # Uji migrasi Alembic
+│   │   ├── test_models.py          # Uji integritas model & enum
 │   │   ├── test_orders.py          # Uji checkout atomik & rollback stok
+│   │   ├── test_products.py        # Uji CRUD produk, proteksi delete & filter
 │   │   ├── test_promotions.py      # Uji promosi Gemini & validator katalog
-│   │   └── test_recommendations.py # Uji rekomendasi personal & fallback
+│   │   ├── test_recommendations.py # Uji rekomendasi personal & fallback
+│   │   ├── test_refactoring_backend.py # Uji storage, rate limit & global handler
+│   │   └── test_seeder.py          # Uji idempotensi seeder 3 bulan
 │   ├── .env.example                # Template variabel lingkungan backend
 │   └── requirements.txt            # Daftar pustaka Python backend
 │
 ├── frontend/                       # Antarmuka Pengguna SPA (React + Vite)
 │   ├── src/
-│   │   ├── api/                    # Konfigurasi Axios & interseptor token/session
-│   │   ├── components/             # Komponen UI (Navbar, ProductCard, Drawer, Modals)
+│   │   ├── api/                    # Konfigurasi Axios & interseptor 401/session
+│   │   ├── components/             # Pragmatic Atomic Design UI
+│   │   │   ├── atoms/              # AlertBanner, Badge, Button, ErrorBoundary
+│   │   │   ├── molecules/          # ConfirmModal, ModalShell, Pagination, dll.
+│   │   │   └── organisms/          # CartDrawer, CheckoutModal, Navbar, Modals
 │   │   ├── context/                # Global State (AuthContext, CartContext)
+│   │   ├── hooks/                  # Custom hooks logika halaman & modal
 │   │   ├── pages/                  # Halaman etalase konsumen & portal seller
 │   │   │   ├── seller/             # Dashboard, Pesanan, Produk, Analitik DS
-│   │   │   ├── OrderStatus.jsx     # Halaman pelacakan status pesanan publik
+│   │   │   ├── LandingPage.jsx     # Halaman landing utama
+│   │   │   ├── OrderStatusPage.jsx # Halaman pelacakan status pesanan publik
 │   │   │   └── StoreCatalog.jsx    # Halaman etalase katalog menu toko
 │   │   ├── utils/                  # Utilitas format Rupiah, session UUID & validasi
 │   │   ├── App.jsx                 # Konfigurasi routing React Router
 │   │   └── main.jsx                # Entrypoint ReactDOM
-│   ├── tests/                      # Pengujian unit & integrasi frontend (55 tests)
+│   ├── tests/                      # Pengujian unit & integrasi frontend (59 tests)
 │   ├── package.json                # Dependensi JavaScript & skrip build
 │   ├── tailwind.config.js          # Konfigurasi tema Tailwind CSS
 │   └── vite.config.js              # Konfigurasi bundler Vite
@@ -197,23 +214,28 @@ cd procure
    JWT_ALGORITHM=HS256
    ACCESS_TOKEN_EXPIRE_MINUTES=1440
    GEMINI_API_KEY=your-gemini-api-key-here # Biarkan kosong jika ingin menggunakan rule-based fallback
+   # Opsional: Supabase Storage untuk gambar menu (jika kosong otomatis disimpan di backend/uploads/products/)
+   SUPABASE_URL=
+   SUPABASE_SERVICE_ROLE_KEY=
+   SUPABASE_STORAGE_BUCKET=products
    ```
 
-4. **Inisialisasi Skema Tabel & Seeding Data**:
+4. **Migrasi Skema Tabel & Seeding Data**:
    ```bash
-   # Inisialisasi tabel SQLModel
-   python backend/app/db/init_db.py
+   # Jalankan migrasi skema database via Alembic dari folder backend/
+   cd backend && ../.venv/bin/alembic upgrade head
 
-   # Seeding 106 menu Pizza Gaza, 300 transaksi, dan 1500 log event interaksi
+   # (Opsional) Isi data realistis selama 3 bulan untuk simulasi analitik
+   cd backend && ../.venv/bin/python scripts/seed_realistic_3months.py
+
+   # Atau jalankan seeding dataset Pizza Gaza & latih model rekomendasi
    python analytics/scripts/seed_database.py
-
-   # Latih model rekomendasi (Cosine Similarity & TruncatedSVD)
    python analytics/scripts/train_models.py
    ```
 
 5. **Jalankan Server Backend FastAPI**:
    ```bash
-   uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
+   cd backend && ../.venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
    ```
    *Layanan backend akan aktif pada `http://localhost:8000`.*
    *Dokumentasi interaktif Swagger UI tersedia di `http://localhost:8000/docs`.*
@@ -299,10 +321,10 @@ Procura mengadopsi standar rekayasa perangkat lunak ketat berbasis **Test-Driven
 
 | Komponen Pengujian | Framework / Runner | Total Test | Status Kelulusan | Waktu Eksekusi |
 | :--- | :--- | :---: | :---: | :---: |
-| **Skenario Validasi E2E** | `pytest` (FastAPI TestClient) | **11** | **100% Lulus (11/11)** | 5.86s |
-| **Backend Integration & Unit Tests** | `pytest` + `pytest-asyncio` | **93** | **100% Lulus (93/93)** | 14.56s |
-| **Frontend Unit & Component Tests** | Built-in Node Test Runner (`node --test`) | **55** | **100% Lulus (55/55)** | 201ms |
-| **Frontend Production Build** | Vite Bundler (`npm run build`) | **1 build** | **Sukses (0 error)** | 4.66s |
+| **Skenario Validasi E2E** | `pytest` (FastAPI TestClient) | **11** | **100% Lulus (11/11)** | — |
+| **Backend Integration & Unit Tests** | `pytest` + `pytest-asyncio` | **102** | **100% Lulus (102/102)** | 13.70s |
+| **Frontend Unit & Component Tests** | Built-in Node Test Runner (`node --test`) | **59** | **100% Lulus (59/59)** | — |
+| **Frontend Production Build** | Vite Bundler (`npm run build`) | **1 build** | **Sukses (0 error)** | 3.38s |
 
 ### Menjalankan Pengujian Otomatis
 
@@ -369,7 +391,7 @@ Proyek ini dilisensikan di bawah naungan **[MIT License](LICENSE)**. Kode sumber
 - **Data Scientist**: Sintesis Dataset Transaksi, Evaluasi Metrik Precision@K, Analisis Pola Keranjang, dan Visualisasi Analitik.
 
 ### Ucapan Terima Kasih & Mitra
-- **UMKM Pizza Gaza Yogyakarta**: Atas ketersediaan data menu otentik dan studi kasus alur operasional bisnis UMKM.
+- **UMKM Pizza Gaza**: Atas ketersediaan data menu otentik dan studi kasus alur operasional bisnis UMKM.
 - **Mentor & Tim Program Asah 2026**: Atas bimbingan teknis dan rubrik evaluasi Capstone Project.
 
 ---
