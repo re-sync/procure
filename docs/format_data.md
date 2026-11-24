@@ -1,6 +1,6 @@
 # Format Data Pesanan dan Interaksi: Procura (Tim A26-CS051)
 
-Versi 1.0, November 2026. Disusun oleh tim Data Science.
+Versi 1.0, November 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Dokumen ini mencatat format data yang dipakai di kode. Sumber acuannya `backend/app/models/entities.py`, `backend/app/models/enums.py`, dan `analytics/data/synthetic_dataset.json`. Bila kode dan dokumen ini berbeda, kode yang berlaku.
 
