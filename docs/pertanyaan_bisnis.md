@@ -1,8 +1,10 @@
 # Pertanyaan Bisnis dan Peran Data: Procura (Tim A26-CS051)
 
-> Status: usulan untuk ditinjau tim. Tanggung jawab: tim Data Science (deliverable minggu 1, tenggat 26 Nov 2026).
-> Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data, definisi omzet, dan zona waktu. Analisis di dokumen ini memakai JSON tersebut; seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`) tetap ada untuk demo tampilan dan tidak dipakai pada angka di sini. Semua angka profil dihitung dari JSON.
-> Seluruh data adalah data dummy/sintetis, bukan data operasional nyata Pizza Gaza.
+Versi 1.0, November 2026. Disusun oleh tim Data Science.
+
+Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`) dipakai untuk demo tampilan dan tidak dipakai pada angka di dokumen ini. Semua angka profil dihitung dari JSON.
+
+Seluruh data adalah data dummy/sintetis, bukan data operasional nyata Pizza Gaza.
 
 ## 1. Masalah UMKM dan peran data
 
@@ -30,7 +32,7 @@ Batas klaim: hasil menggambarkan pola pada data dummy dan bersifat asosiatif. Ti
 
 | # | Pertanyaan | Keputusan seller | Cakupan yang dijawab | Keterbatasan pada data ini |
 |---|---|---|---|---|
-| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet, jumlah pesanan, dan selisih 7 hari terhadap 7 hari sebelumnya (data: 69 vs 58 pesanan). Filter 30 hari sama dengan seluruh data, dan filter 90 hari tidak memberi informasi tambahan | Tidak ada pembanding 30 hari. Lihat bagian 7, butir 1 (masalah tanggal) |
+| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet, jumlah pesanan, dan selisih 7 hari terhadap 7 hari sebelumnya (data: 69 vs 58 pesanan). Filter 30 hari sama dengan seluruh data, dan filter 90 hari tidak memberi informasi tambahan | Tidak ada pembanding 30 hari. Lihat juga bagian 6 tentang tanggal data |
 | Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Peringkat menu dan kontribusi per kategori (filter kategori). Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil |
 | Q3 | Pada blok waktu dan hari apa pesanan paling ramai? | Jam operasional, persiapan stok, waktu unggah promosi | Pesanan per blok waktu (Pagi 06-11, Siang 11-15, Sore 15-18, Malam 18-23, Dini hari) dan per hari. Pizza Gaza: Malam 97, Siang 65, Sore 40, Pagi 30, Dini hari 6 | Pola dibentuk generator (bobot jam 12-14 dan 18-21). Selisih antar-hari kecil dan tidak boleh dibaca sebagai tren nyata |
 | Q4 | Berapa persen pesanan ditolak? | Mengecek stok dan kapasitas | Tingkat penolakan keseluruhan per toko dan periode (total 16 dari 300 = 5,3%) | Hanya tingkat penolakan. Alasan penolakan tidak dicatat, dan jumlah per jam atau menu terlalu kecil (Dapur Frozen hanya 2 pesanan ditolak) |
@@ -43,8 +45,8 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Indikator | Definisi | Sumber |
 |---|---|---|
 | Jumlah pesanan | Semua pesanan toko pada periode | `orders.created_at` |
-| Pesanan valid | Pesanan yang statusnya bukan DITOLAK (sama dengan `service.py` saat ini) | `orders.status` |
-| Omzet | Jumlah `total_amount` pesanan valid (lihat usulan perubahan di bawah) | `orders` |
+| Pesanan valid | Pesanan yang statusnya bukan DITOLAK | `orders.status` |
+| Omzet | Jumlah `total_amount` pesanan valid | `orders` |
 | Tingkat penolakan | `DITOLAK` / semua pesanan periode | `orders.status` |
 | Menu terlaris | Total `quantity` pada pesanan valid | `order_items` |
 | Kontribusi kategori | `subtotal` pesanan valid per `products.category` / total | `order_items`, `products` |
@@ -52,26 +54,12 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Pasangan menu | Jumlah pesanan yang memuat kedua menu; support, confidence, lift | `order_items` per `order_id` |
 | Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko; rasio = pembelian / `VIEW` | `order_items`, `event_interaksi`, `products.is_active` |
 
-### Usulan perubahan definisi omzet (belum berlaku)
-Tim DS mengusulkan omzet, menu terlaris, dan kontribusi kategori hanya menghitung pesanan berstatus SELESAI, karena pesanan yang baru dikonfirmasi belum tentu terkirim.
+Nama kategori mengikuti dataset JSON (`Pizza`, `Pasta`, `Frozen Food`, `Beverages`, `Calzone`, `Sides`).
 
-| Definisi | Pesanan | Omzet pada `synthetic_dataset.json` |
-|---|---|---|
-| Berlaku saat ini (bukan DITOLAK) | 284 | Rp48.424.000 |
-| Usulan (hanya SELESAI) | 198 | Rp34.359.000 (turun 29%) |
-
-Pada data ini status SELESAI tersebar merata antara pesanan lama dan baru. Berkas yang perlu disesuaikan bila usulan disetujui, lewat PR terpisah:
-- `backend/app/modules/analytics/service.py` dan deskripsi di `schemas.py`;
-- tes di `backend/tests/test_analytics.py` dan `backend/tests/test_e2e_scenarios.py`;
-- skenario 10 di `docs/test_reports/scenario_matrix.md`;
-- kalimat omzet pada `README.md` (bagian Metrik Bisnis Akurat).
-
-Sampai usulan disetujui dan kodenya berubah, definisi "pesanan valid" yang berlaku.
-
-## 5. Satu saran tindak lanjut per toko (aturan usulan)
-Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Ambang final ditetapkan setelah dasbor diuji pada data ini.
+## 5. Satu saran tindak lanjut per toko
+Aturan dicek berurutan dan yang pertama terpenuhi dipakai.
 1. Ada pasangan menu yang muncul ≥ 3 kali (Q5): *"Tawarkan paket combo X + Y."*
-2. Blok waktu terbanyak jelas melebihi rata-rata blok (Q3): *"Unggah promosi menjelang blok ramai."*
+2. Blok dengan pesanan terbanyak memuat ≥ 35% dari seluruh pesanan periode (Q3): *"Unggah promosi menjelang blok ramai."*
 3. Ada produk berkinerja rendah (Q6): *"Promosikan atau perbaiki tampilan produk Z."*
 4. Riwayat tidak cukup: tampilkan *"Data belum tersedia"* tanpa saran.
 
@@ -80,8 +68,4 @@ Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Ambang final ditetapk
 - Data dummy: pola jam ramai dan ko-okurensi dibentuk generator, sehingga mencerminkan aturan generator dan bukan perilaku pelanggan nyata. Hal ini ditulis di laporan dan di UI ("data simulasi").
 - Alasan penolakan, data biaya atau laba, dan pelanggan berulang tidak tersedia (tiap pesanan punya `sesi_id` unik). Penyebab penolakan, profit, dan loyalitas pelanggan berada di luar cakupan.
 - Penjualan antar-produk nyaris merata, sehingga insight yang muncul cenderung datar. Ini keterbatasan data dummy, bukan temuan bisnis.
-
-## 7. Catatan yang perlu diputuskan atau ditinjau tim
-1. Filter periode bergantung pada waktu sekarang. Service analitik menghitung mundur dari waktu saat ini, sedangkan tanggal data tetap (19 Okt sampai 18 Nov) dan `seed_database.py` tidak menggesernya. Dari kode, filter 7 hari hanya mencakup data 17 sampai 18 Nov (per 24 Nov sudah hampir kosong), dan filter 30 hari akan kosong sekitar 18 Des, saat demo dan pengumpulan final. Perlu diputuskan: periode dihitung mundur dari pesanan terakhir toko, atau tanggal data digeser saat seeding. Ini dari membaca kode dan belum diuji.
-2. Definisi omzet: apakah usulan di bagian 4 (hanya pesanan SELESAI) disetujui? Bila ya, perubahannya dikerjakan lewat PR kode terpisah. Bila tidak, definisi saat ini (bukan DITOLAK) tetap berlaku. Pada data ini 37 pesanan MENUNGGU_KONFIRMASI (12% dari 300) ikut terhitung dalam definisi saat ini.
-3. Nama kategori pada analisis mengikuti dataset JSON (`Beverages`, `Sides`, dan seterusnya). Contoh `Minuman` di `analytics/README.md` hanya ilustrasi.
+- Tanggal data tetap (19 Okt sampai 18 Nov 2026), sedangkan filter periode pada `service.py` menghitung mundur dari waktu saat ini. Semakin jauh tanggal pemakaian dari 18 Nov, semakin sedikit pesanan yang masuk filter pendek (7 dan 30 hari).
