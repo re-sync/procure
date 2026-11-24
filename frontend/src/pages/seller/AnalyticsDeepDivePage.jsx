@@ -48,6 +48,8 @@ export default function AnalyticsDeepDivePage() {
 
   const {
     deepDiveData,
+    days,
+    setDays,
     loading,
     error,
     copiedKey,
@@ -83,10 +85,22 @@ export default function AnalyticsDeepDivePage() {
             </p>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter periode analisis"
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+              className="min-h-[44px] sm:min-h-0 bg-stone-800 text-white border border-stone-700 text-xs sm:text-sm font-medium px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+            >
+              <option value="">Semua Waktu</option>
+              <option value="7">7 Hari Terakhir</option>
+              <option value="30">30 Hari Terakhir</option>
+              <option value="90">90 Hari Terakhir</option>
+            </select>
+
             <button
               type="button"
-              onClick={fetchDeepDiveData}
+              onClick={() => fetchDeepDiveData(days)}
               disabled={loading}
               className="min-h-[44px] sm:min-h-0 inline-flex items-center space-x-1.5 bg-stone-800 hover:bg-stone-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded border border-stone-700 transition cursor-pointer tap-press-sm"
             >

@@ -8,16 +8,18 @@ import {
 
 export function useAnalyticsDeepDive(storeName, pageSize = 3) {
   const [deepDiveData, setDeepDiveData] = useState(null);
+  const [days, setDays] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [copiedKey, setCopiedKey] = useState(null);
   const [basketPage, setBasketPage] = useState(1);
 
-  const fetchDeepDiveData = async () => {
+  const fetchDeepDiveData = async (selectedDays = days) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get('/analytics/seller/deep-dive');
+      const params = selectedDays ? { days: Number(selectedDays) } : {};
+      const response = await apiClient.get('/analytics/seller/deep-dive', { params });
       setDeepDiveData(response.data);
       setBasketPage(1);
     } catch (err) {
@@ -29,8 +31,8 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
   };
 
   useEffect(() => {
-    fetchDeepDiveData();
-  }, []);
+    fetchDeepDiveData(days);
+  }, [days]);
 
   const handleCopyBundle = (item, key) => {
     const text = generateBundlePromoDraft(item, 10, storeName);
@@ -82,6 +84,8 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
 
   return {
     deepDiveData,
+    days,
+    setDays,
     loading,
     error,
     copiedKey,

@@ -310,3 +310,44 @@ def test_deep_dive_cooccurrence_and_heatmap_isolation(
         assert 0.0 <= m["precision_at_2"] <= 1.0
         assert 0.0 <= m["precision_at_4"] <= 1.0
         assert 0.0 <= m["hit_rate"] <= 1.0
+
+
+def test_deep_dive_days_filter(
+    client: TestClient, session: Session, deepdive_setup: dict
+):
+    from datetime import timedelta
+
+    store_a = deepdive_setup["store_a"]
+    p1 = deepdive_setup["prod1"]
+    p2 = deepdive_setup["prod2"]
+    now = datetime.now(timezone.utc)
+
+    old_order = Order(
+        store_id=store_a.id,
+        sesi_id=str(uuid.uuid4()),
+        customer_name="Lama",
+        customer_phone="081111111119",
+        customer_address="Jl. Lama",
+        total_amount=50000,
+        status=OrderStatus.SELESAI,
+        created_at=now - timedelta(days=45),
+    )
+    session.add(old_order)
+    session.commit()
+    session.refresh(old_order)
+
+    session.add(OrderItem(order_id=old_order.id, product_id=p1.id, product_name=p1.name, price_at_purchase=25000, quantity=1, subtotal=25000))
+    session.add(OrderItem(order_id=old_order.id, product_id=p2.id, product_name=p2.name, price_at_purchase=25000, quantity=1, subtotal=25000))
+    session.commit()
+
+    headers = {"Authorization": f"Bearer {deepdive_setup['token_a']}"}
+
+    res_7 = client.get("/api/v1/analytics/seller/deep-dive?days=7", headers=headers)
+    assert res_7.status_code == 200
+    assert res_7.json()["basket_cooccurrence"] == []
+    assert sum(c["order_count"] for c in res_7.json()["heatmap"]) == 0
+
+    res_90 = client.get("/api/v1/analytics/seller/deep-dive?days=90", headers=headers)
+    assert res_90.status_code == 200
+    assert len(res_90.json()["basket_cooccurrence"]) == 1
+    assert sum(c["order_count"] for c in res_90.json()["heatmap"]) == 1

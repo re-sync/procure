@@ -35,17 +35,27 @@ def _get_time_slot(hour: int) -> str:
     return "Dini Hari"
 
 
-def get_seller_summary(session: Session, store_id: str) -> SellerSummaryResponse:
+def get_seller_summary(
+    session: Session, store_id: str, days: Optional[int] = None
+) -> SellerSummaryResponse:
     """
     Agregasi data analitik performa toko seller:
-    1. Isolasi ketat berbasis store_id.
+    1. Isolasi ketat berbasis store_id (+ filter periode opsional dalam hari).
     2. Total omzet dihitung HANYA dari pesanan valid (status bukan DITOLAK).
     3. Distribusi jam ramai transaksi (0-23).
-    4. Tren omzet dan jumlah pesanan 7 hari terakhir.
+    4. Tren omzet dan jumlah pesanan (default 7 hari, atau sesuai filter days).
     5. Menu terlaris dan insight bisnis kontekstual.
     """
-    # 1. Ambil seluruh pesanan untuk toko ini
+    cutoff = (
+        datetime.now(timezone.utc) - timedelta(days=days)
+        if days is not None
+        else None
+    )
+
+    # 1. Ambil pesanan untuk toko ini (opsional terfilter periode)
     orders_stmt = select(Order).where(Order.store_id == store_id)
+    if cutoff is not None:
+        orders_stmt = orders_stmt.where(Order.created_at >= cutoff)
     all_orders: List[Order] = list(session.exec(orders_stmt).all())
 
     total_orders = len(all_orders)
@@ -70,10 +80,11 @@ def get_seller_summary(session: Session, store_id: str) -> SellerSummaryResponse
         BusyHourItem(hour=h, count=hour_counts[h]) for h in range(24)
     ]
 
-    # 4. Tren 7 hari penjualan (rolling 7 days: hari ini dan 6 hari ke belakang)
+    # 4. Tren penjualan harian (default 7 hari, atau sesuai filter days)
+    trend_days = days if days is not None else 7
     today = datetime.now(timezone.utc).date()
-    dates_7d = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(6, -1, -1)]
-    daily_stats = {d: {"sales": 0, "orders_count": 0} for d in dates_7d}
+    dates_trend = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(trend_days - 1, -1, -1)]
+    daily_stats = {d: {"sales": 0, "orders_count": 0} for d in dates_trend}
 
     for o in valid_orders:
         d_str = o.created_at.strftime("%Y-%m-%d")
@@ -87,7 +98,7 @@ def get_seller_summary(session: Session, store_id: str) -> SellerSummaryResponse
             sales=daily_stats[d]["sales"],
             orders_count=daily_stats[d]["orders_count"],
         )
-        for d in dates_7d
+        for d in dates_trend
     ]
 
     # 5. Menu terlaris (agregasi order_items pada pesanan valid milik store ini)
@@ -96,9 +107,10 @@ def get_seller_summary(session: Session, store_id: str) -> SellerSummaryResponse
         .join(Order, OrderItem.order_id == Order.id)
         .where(Order.store_id == store_id)
         .where(Order.status != OrderStatus.DITOLAK)
-        .group_by(OrderItem.product_name)
-        .order_by(func.sum(OrderItem.quantity).desc())
     )
+    if cutoff is not None:
+        item_stmt = item_stmt.where(Order.created_at >= cutoff)
+    item_stmt = item_stmt.group_by(OrderItem.product_name).order_by(func.sum(OrderItem.quantity).desc())
     top_row = session.exec(item_stmt).first()
     top_selling_product: Optional[str] = top_row[0] if top_row else None
 
@@ -142,13 +154,21 @@ def get_seller_summary(session: Session, store_id: str) -> SellerSummaryResponse
     )
 
 
-def get_seller_deep_dive(session: Session, store_id: str) -> SellerDeepDiveResponse:
+def get_seller_deep_dive(
+    session: Session, store_id: str, days: Optional[int] = None
+) -> SellerDeepDiveResponse:
     """
     Eksplorasi Analitik Lanjutan (Data Science Deep-Dive) untuk Penjual:
     1. Market Basket Analysis: Pasangan menu yang sering dibeli bersamaan pada pesanan valid.
     2. Heatmap Aktivitas Pesanan: Sebaran hari (Senin-Minggu) x blok waktu (Pagi/Siang/Sore/Malam/Dini Hari).
     3. Evaluasi Model Rekomendasi: Benchmark Precision@K dan Hit Rate dari model AI.
     """
+    cutoff = (
+        datetime.now(timezone.utc) - timedelta(days=days)
+        if days is not None
+        else None
+    )
+
     # 1. Market Basket Analysis (Co-occurrence)
     # Ambil semua order_items dari pesanan yang tidak ditolak milik toko ini
     items_stmt = (
@@ -157,6 +177,8 @@ def get_seller_deep_dive(session: Session, store_id: str) -> SellerDeepDiveRespo
         .where(Order.store_id == store_id)
         .where(Order.status != OrderStatus.DITOLAK)
     )
+    if cutoff is not None:
+        items_stmt = items_stmt.where(Order.created_at >= cutoff)
     order_items_rows = session.exec(items_stmt).all()
 
     items_by_order: Dict[str, Dict[str, str]] = defaultdict(dict)
@@ -207,6 +229,8 @@ def get_seller_deep_dive(session: Session, store_id: str) -> SellerDeepDiveRespo
         .where(Order.store_id == store_id)
         .where(Order.status != OrderStatus.DITOLAK)
     )
+    if cutoff is not None:
+        orders_stmt = orders_stmt.where(Order.created_at >= cutoff)
     order_dates = session.exec(orders_stmt).all()
 
     for dt in order_dates:

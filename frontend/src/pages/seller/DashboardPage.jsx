@@ -40,6 +40,8 @@ export default function DashboardPage() {
   const {
     summary,
     products,
+    days,
+    setDays,
     loading,
     error,
     formattedSalesTrend,
@@ -70,8 +72,20 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter periode ringkasan"
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+              className="bg-white text-stone-700 border border-stone-300 text-xs sm:text-sm font-medium px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+            >
+              <option value="">Semua Waktu</option>
+              <option value="7">7 Hari Terakhir</option>
+              <option value="30">30 Hari Terakhir</option>
+              <option value="90">90 Hari Terakhir</option>
+            </select>
+
             <button
-              onClick={() => fetchDashboardData()}
+              onClick={() => fetchDashboardData(days)}
               disabled={loading}
               className="inline-flex items-center space-x-1.5 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs sm:text-sm font-medium px-3 py-2 rounded transition cursor-pointer"
               title="Perbarui Data"
@@ -205,7 +219,9 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
                 <div>
-                  <h3 className="text-sm font-bold text-stone-900">Tren Penjualan 7 Hari</h3>
+                  <h3 className="text-sm font-bold text-stone-900">
+                    Tren Penjualan {days ? `${days} Hari` : '7 Hari'}
+                  </h3>
                   <p className="text-xs text-stone-500">Total nilai pesanan valid per hari</p>
                 </div>
 

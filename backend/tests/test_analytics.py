@@ -410,3 +410,50 @@ def test_seller_summary_busy_hours_and_sales_trend(
     assert today_entry["sales"] == 75000
     assert today_entry["orders_count"] == 1
     assert "Puncak pesanan" in data["actionable_insight"]
+
+
+def test_seller_summary_days_filter(
+    client: TestClient, session: Session, seller_store_setup: dict
+):
+    from datetime import timedelta
+
+    store = seller_store_setup["store"]
+    now = datetime.now(timezone.utc)
+
+    recent_order = Order(
+        store_id=store.id,
+        sesi_id=str(uuid.uuid4()),
+        customer_name="Baru",
+        customer_phone="081234567890",
+        customer_address="Jl. Baru",
+        total_amount=50000,
+        status=OrderStatus.SELESAI,
+        created_at=now - timedelta(days=2),
+    )
+    old_order = Order(
+        store_id=store.id,
+        sesi_id=str(uuid.uuid4()),
+        customer_name="Lama",
+        customer_phone="081234567891",
+        customer_address="Jl. Lama",
+        total_amount=100000,
+        status=OrderStatus.SELESAI,
+        created_at=now - timedelta(days=20),
+    )
+    session.add(recent_order)
+    session.add(old_order)
+    session.commit()
+
+    headers = seller_store_setup["headers"]
+
+    res_7 = client.get("/api/v1/analytics/seller/summary?days=7", headers=headers)
+    assert res_7.status_code == 200
+    assert res_7.json()["total_revenue"] == 50000
+    assert res_7.json()["total_orders"] == 1
+    assert len(res_7.json()["sales_trend_7d"]) == 7
+
+    res_30 = client.get("/api/v1/analytics/seller/summary?days=30", headers=headers)
+    assert res_30.status_code == 200
+    assert res_30.json()["total_revenue"] == 150000
+    assert res_30.json()["total_orders"] == 2
+    assert len(res_30.json()["sales_trend_7d"]) == 30

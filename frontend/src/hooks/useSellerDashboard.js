@@ -4,15 +4,17 @@ import apiClient from '../api/client.js';
 export function useSellerDashboard() {
   const [summary, setSummary] = useState(null);
   const [products, setProducts] = useState([]);
+  const [days, setDays] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (selectedDays = days) => {
     setLoading(true);
     setError(null);
     try {
+      const params = selectedDays ? { days: Number(selectedDays) } : {};
       const [summaryRes, productsRes] = await Promise.all([
-        apiClient.get('/analytics/seller/summary'),
+        apiClient.get('/analytics/seller/summary', { params }),
         apiClient.get('/products').catch(() => ({ data: { items: [] } })),
       ]);
       setSummary(summaryRes.data);
@@ -26,8 +28,8 @@ export function useSellerDashboard() {
   };
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    fetchDashboardData(days);
+  }, [days]);
 
   const formattedSalesTrend = useMemo(
     () =>
@@ -53,6 +55,8 @@ export function useSellerDashboard() {
   return {
     summary,
     products,
+    days,
+    setDays,
     loading,
     error,
     formattedSalesTrend,
