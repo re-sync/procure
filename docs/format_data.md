@@ -91,6 +91,6 @@ Endpoint analitik memerlukan login seller dan hanya mengembalikan data toko sell
 4. Mengevaluasi model: `python analytics/scripts/evaluate_precision.py`.
 
 ## 6. Selisih yang perlu diselaraskan
-1. Kamus data di `analytics/README.md` menulis nilai kanal promosi `WHATSAPP` dan `INSTAGRAM`, sedangkan kode memakai `WHATSAPP_STATUS` dan `INSTAGRAM_CAPTION` (`enums.py`).
-2. Skema `SellerSummaryResponse` menjelaskan `total_revenue` sebagai omzet pesanan bukan DITOLAK. Definisi omzet yang diusulkan di `docs/pertanyaan_bisnis.md` hanya menghitung pesanan SELESAI, sehingga deskripsi dan perhitungan akan disesuaikan.
+1. Kamus data di `analytics/README.md` menulis nilai kanal promosi `WHATSAPP` dan `INSTAGRAM`, sedangkan kode memakai `WHATSAPP_STATUS` dan `INSTAGRAM_CAPTION` (`enums.py`). Usulan: kamus data di README mengikuti `enums.py`.
+2. `total_revenue` pada `SellerSummaryResponse` saat ini adalah omzet pesanan yang bukan DITOLAK (`service.py`), dan definisi itulah yang berlaku. Tim DS mengusulkan perubahan menjadi pesanan SELESAI saja; usulan, dampak, dan berkas yang terdampak ada di `docs/pertanyaan_bisnis.md`, bagian 4. Sebelum usulan disetujui dan kodenya berubah, kode yang berlaku.
 3. Tanggal data tetap (19 Okt sampai 18 Nov 2026), sedangkan parameter `days` menghitung mundur dari waktu sekarang. Rincian dan usulan ada di `docs/pertanyaan_bisnis.md`, bagian 7.
