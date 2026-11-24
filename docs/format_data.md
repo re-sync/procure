@@ -1,8 +1,10 @@
 # Format Data Pesanan dan Interaksi: Procura (Tim A26-CS051)
 
-> Status: usulan untuk dikonfirmasi lintas jalur (Full Stack, AI Engineer, Data Science). Tanggung jawab: tim Data Science (deliverable minggu 1).
-> Dokumen ini mencatat format yang sudah dipakai di kode, bukan format baru. Sumber acuannya `backend/app/models/entities.py`, `backend/app/models/enums.py`, dan `analytics/data/synthetic_dataset.json`. Bila kode dan dokumen ini berbeda, kode yang berlaku.
-> Seluruh data pada dataset adalah data dummy/sintetis, bukan data operasional nyata Pizza Gaza.
+Versi 1.0, November 2026. Disusun oleh tim Data Science.
+
+Dokumen ini mencatat format data yang dipakai di kode. Sumber acuannya `backend/app/models/entities.py`, `backend/app/models/enums.py`, dan `analytics/data/synthetic_dataset.json`. Bila kode dan dokumen ini berbeda, kode yang berlaku.
+
+Seluruh data pada dataset adalah data dummy/sintetis, bukan data operasional nyata Pizza Gaza.
 
 ## 1. Aturan umum
 | Aspek | Format |
@@ -90,7 +92,7 @@ Endpoint analitik memerlukan login seller dan hanya mengembalikan data toko sell
 3. Melatih model: `python analytics/scripts/train_models.py`.
 4. Mengevaluasi model: `python analytics/scripts/evaluate_precision.py`.
 
-## 6. Selisih yang perlu diselaraskan
-1. Kamus data di `analytics/README.md` menulis nilai kanal promosi `WHATSAPP` dan `INSTAGRAM`, sedangkan kode memakai `WHATSAPP_STATUS` dan `INSTAGRAM_CAPTION` (`enums.py`). Usulan: kamus data di README mengikuti `enums.py`.
-2. `total_revenue` pada `SellerSummaryResponse` saat ini adalah omzet pesanan yang bukan DITOLAK (`service.py`), dan definisi itulah yang berlaku. Tim DS mengusulkan perubahan menjadi pesanan SELESAI saja; usulan, dampak, dan berkas yang terdampak ada di `docs/pertanyaan_bisnis.md`, bagian 4. Sebelum usulan disetujui dan kodenya berubah, kode yang berlaku.
-3. Tanggal data tetap (19 Okt sampai 18 Nov 2026), sedangkan parameter `days` menghitung mundur dari waktu sekarang. Rincian dan usulan ada di `docs/pertanyaan_bisnis.md`, bagian 7.
+## 6. Catatan penggunaan
+- Nilai enum kanal promosi mengikuti `enums.py`: `WHATSAPP_STATUS` dan `INSTAGRAM_CAPTION`.
+- `total_revenue` pada `SellerSummaryResponse` adalah omzet pesanan yang bukan DITOLAK (`service.py`). Definisi indikator lengkap ada di `docs/pertanyaan_bisnis.md`, bagian 4.
+- Tanggal data tetap (19 Okt sampai 18 Nov 2026), sedangkan parameter `days` menghitung mundur dari waktu sekarang. Keterbatasannya dijelaskan di `docs/pertanyaan_bisnis.md`, bagian 6.
