@@ -1,7 +1,7 @@
 # Pertanyaan Bisnis dan Peran Data: Procura (Tim A26-CS051)
 
 > Status: usulan untuk ditinjau tim. Tanggung jawab: tim Data Science (deliverable minggu 1, tenggat 26 Nov 2026).
-> Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data, definisi omzet, dan zona waktu. Seeder 3 bulan tidak dipakai. Semua angka profil dihitung dari JSON tersebut.
+> Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data, definisi omzet, dan zona waktu. Analisis di dokumen ini memakai JSON tersebut; seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`) tetap ada untuk demo tampilan dan tidak dipakai pada angka di sini. Semua angka profil dihitung dari JSON.
 > Seluruh data adalah data dummy/sintetis, bukan data operasional nyata Pizza Gaza.
 
 ## 1. Masalah UMKM dan peran data
@@ -43,14 +43,30 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Indikator | Definisi | Sumber |
 |---|---|---|
 | Jumlah pesanan | Semua pesanan toko pada periode | `orders.created_at` |
-| Pesanan selesai | Pesanan berstatus SELESAI. MENUNGGU_KONFIRMASI, DIKONFIRMASI, dan DITOLAK tidak termasuk | `orders.status` |
-| Omzet | Jumlah `total_amount` pesanan selesai | `orders` |
+| Pesanan valid | Pesanan yang statusnya bukan DITOLAK (sama dengan `service.py` saat ini) | `orders.status` |
+| Omzet | Jumlah `total_amount` pesanan valid (lihat usulan perubahan di bawah) | `orders` |
 | Tingkat penolakan | `DITOLAK` / semua pesanan periode | `orders.status` |
-| Menu terlaris | Total `quantity` pada pesanan selesai | `order_items` |
-| Kontribusi kategori | `subtotal` pesanan selesai per `products.category` / total | `order_items`, `products` |
+| Menu terlaris | Total `quantity` pada pesanan valid | `order_items` |
+| Kontribusi kategori | `subtotal` pesanan valid per `products.category` / total | `order_items`, `products` |
 | Blok waktu | Pesanan per blok, memakai jam dari `created_at` (UTC, sesuai kamus data di `analytics/README.md`) | `orders.created_at` |
 | Pasangan menu | Jumlah pesanan yang memuat kedua menu; support, confidence, lift | `order_items` per `order_id` |
 | Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko; rasio = pembelian / `VIEW` | `order_items`, `event_interaksi`, `products.is_active` |
+
+### Usulan perubahan definisi omzet (belum berlaku)
+Tim DS mengusulkan omzet, menu terlaris, dan kontribusi kategori hanya menghitung pesanan berstatus SELESAI, karena pesanan yang baru dikonfirmasi belum tentu terkirim.
+
+| Definisi | Pesanan | Omzet pada `synthetic_dataset.json` |
+|---|---|---|
+| Berlaku saat ini (bukan DITOLAK) | 284 | Rp48.424.000 |
+| Usulan (hanya SELESAI) | 198 | Rp34.359.000 (turun 29%) |
+
+Pada data ini status SELESAI tersebar merata antara pesanan lama dan baru. Berkas yang perlu disesuaikan bila usulan disetujui, lewat PR terpisah:
+- `backend/app/modules/analytics/service.py` dan deskripsi di `schemas.py`;
+- tes di `backend/tests/test_analytics.py` dan `backend/tests/test_e2e_scenarios.py`;
+- skenario 10 di `docs/test_reports/scenario_matrix.md`;
+- kalimat omzet pada `README.md` (bagian Metrik Bisnis Akurat).
+
+Sampai usulan disetujui dan kodenya berubah, definisi "pesanan valid" yang berlaku.
 
 ## 5. Satu saran tindak lanjut per toko (aturan usulan)
 Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Ambang final ditetapkan setelah dasbor diuji pada data ini.
@@ -67,5 +83,5 @@ Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Ambang final ditetapk
 
 ## 7. Catatan yang perlu diputuskan atau ditinjau tim
 1. Filter periode bergantung pada waktu sekarang. Service analitik menghitung mundur dari waktu saat ini, sedangkan tanggal data tetap (19 Okt sampai 18 Nov) dan `seed_database.py` tidak menggesernya. Dari kode, filter 7 hari hanya mencakup data 17 sampai 18 Nov (per 24 Nov sudah hampir kosong), dan filter 30 hari akan kosong sekitar 18 Des, saat demo dan pengumpulan final. Perlu diputuskan: periode dihitung mundur dari pesanan terakhir toko, atau tanggal data digeser saat seeding. Ini dari membaca kode dan belum diuji.
-2. Omzet hanya menghitung pesanan berstatus SELESAI. Pesanan MENUNGGU_KONFIRMASI (37), DIKONFIRMASI (49), dan DITOLAK (16) tidak ikut. Pada data ini SELESAI berjumlah 198 pesanan dari 300 (Rp34.359.000), dan sebarannya tidak condong ke pesanan lama atau baru. Service analitik saat ini masih menghitung semua pesanan selain DITOLAK, jadi perhitungan omzet, menu terlaris, dan kontribusi kategori di `backend/app/modules/analytics/service.py` serta tes terkait perlu disesuaikan lewat PR tersendiri. Definisi ini juga perlu dicatat di dokumentasi data.
-3. Nama kategori mengikuti dataset JSON (`Beverages`, `Sides`, dan seterusnya). Contoh nama kategori di README (`Minuman`) tidak dipakai.
+2. Definisi omzet: apakah usulan di bagian 4 (hanya pesanan SELESAI) disetujui? Bila ya, perubahannya dikerjakan lewat PR kode terpisah. Bila tidak, definisi saat ini (bukan DITOLAK) tetap berlaku. Pada data ini 37 pesanan MENUNGGU_KONFIRMASI (12% dari 300) ikut terhitung dalam definisi saat ini.
+3. Nama kategori pada analisis mengikuti dataset JSON (`Beverages`, `Sides`, dan seterusnya). Contoh `Minuman` di `analytics/README.md` hanya ilustrasi.
