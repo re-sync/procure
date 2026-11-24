@@ -95,4 +95,3 @@ Endpoint analitik memerlukan login seller dan hanya mengembalikan data toko sell
 ## 6. Catatan penggunaan
 - Nilai enum kanal promosi mengikuti `enums.py`: `WHATSAPP_STATUS` dan `INSTAGRAM_CAPTION`.
 - `total_revenue` pada `SellerSummaryResponse` adalah omzet pesanan yang bukan DITOLAK (`service.py`). Definisi indikator lengkap ada di `docs/pertanyaan_bisnis.md`, bagian 4.
-- Tanggal data tetap (19 Okt sampai 18 Nov 2026), sedangkan parameter `days` menghitung mundur dari waktu sekarang. Keterbatasannya dijelaskan di `docs/pertanyaan_bisnis.md`, bagian 6.
