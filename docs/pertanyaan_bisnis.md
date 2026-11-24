@@ -43,10 +43,11 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Indikator | Definisi | Sumber |
 |---|---|---|
 | Jumlah pesanan | Semua pesanan toko pada periode | `orders.created_at` |
-| Omzet | Jumlah `total_amount` pesanan yang bukan DITOLAK (sama dengan service analitik saat ini) | `orders` |
+| Pesanan selesai | Pesanan berstatus SELESAI. MENUNGGU_KONFIRMASI, DIKONFIRMASI, dan DITOLAK tidak termasuk | `orders.status` |
+| Omzet | Jumlah `total_amount` pesanan selesai | `orders` |
 | Tingkat penolakan | `DITOLAK` / semua pesanan periode | `orders.status` |
-| Menu terlaris | Total `quantity` pada pesanan yang bukan DITOLAK | `order_items` |
-| Kontribusi kategori | `subtotal` per `products.category` / total | `order_items`, `products` |
+| Menu terlaris | Total `quantity` pada pesanan selesai | `order_items` |
+| Kontribusi kategori | `subtotal` pesanan selesai per `products.category` / total | `order_items`, `products` |
 | Blok waktu | Pesanan per blok, memakai jam dari `created_at` (UTC, sesuai kamus data di `analytics/README.md`) | `orders.created_at` |
 | Pasangan menu | Jumlah pesanan yang memuat kedua menu; support, confidence, lift | `order_items` per `order_id` |
 | Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko; rasio = pembelian / `VIEW` | `order_items`, `event_interaksi`, `products.is_active` |
@@ -66,6 +67,5 @@ Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Ambang final ditetapk
 
 ## 7. Catatan yang perlu diputuskan atau ditinjau tim
 1. Filter periode bergantung pada waktu sekarang. Service analitik menghitung mundur dari waktu saat ini, sedangkan tanggal data tetap (19 Okt sampai 18 Nov) dan `seed_database.py` tidak menggesernya. Dari kode, filter 7 hari hanya mencakup data 17 sampai 18 Nov (per 24 Nov sudah hampir kosong), dan filter 30 hari akan kosong sekitar 18 Des, saat demo dan pengumpulan final. Perlu diputuskan: periode dihitung mundur dari pesanan terakhir toko, atau tanggal data digeser saat seeding. Ini dari membaca kode dan belum diuji.
-2. Akun dummy `Kiki Gaza` mirip nama PIC di Project Plan, dan alamat pelanggan memakai jalan nyata di Malang. Sebaiknya diganti dengan nama dan alamat generik.
-3. 37 dari 300 pesanan (12%) berstatus MENUNGGU_KONFIRMASI pada data berumur sampai 30 hari, dan tetap dihitung dalam omzet sesuai definisi saat ini. Hal ini perlu dicatat di dokumentasi data.
-4. Nama kategori di dataset JSON (`Beverages`, `Sides`) berbeda dari contoh di README (`Minuman`).
+2. Omzet hanya menghitung pesanan berstatus SELESAI. Pesanan MENUNGGU_KONFIRMASI (37), DIKONFIRMASI (49), dan DITOLAK (16) tidak ikut. Pada data ini SELESAI berjumlah 198 pesanan dari 300 (Rp34.359.000), dan sebarannya tidak condong ke pesanan lama atau baru. Service analitik saat ini masih menghitung semua pesanan selain DITOLAK, jadi perhitungan omzet, menu terlaris, dan kontribusi kategori di `backend/app/modules/analytics/service.py` serta tes terkait perlu disesuaikan lewat PR tersendiri. Definisi ini juga perlu dicatat di dokumentasi data.
+3. Nama kategori mengikuti dataset JSON (`Beverages`, `Sides`, dan seterusnya). Contoh nama kategori di README (`Minuman`) tidak dipakai.
