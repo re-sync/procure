@@ -1,8 +1,8 @@
 # Pertanyaan Bisnis dan Peran Data: Procura (Tim A26-CS051)
 
-Versi 1.0, November 2026. Disusun oleh tim Data Science.
+Versi 1.0, November 2026. Penyusun: Arthur Pendragon (Data Science).
 
-Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`) dipakai untuk demo tampilan dan tidak dipakai pada angka di dokumen ini. Semua angka profil dihitung dari JSON.
+Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`) tersedia di repo untuk demo tampilan dan tidak dipakai pada angka di dokumen ini. Semua angka profil dihitung dari JSON.
 
 Seluruh data adalah data dummy/sintetis, bukan data operasional nyata Pizza Gaza.
 
@@ -26,18 +26,18 @@ Batas klaim: hasil menggambarkan pola pada data dummy dan bersifat asosiatif. Ti
 | Rentang | 19 Okt sampai 18 Nov 2026 (30 hari), pesanan terakhir 18 Nov 20:00 UTC |
 | Status | SELESAI 198, DIKONFIRMASI 49, MENUNGGU_KONFIRMASI 37, DITOLAK 16 |
 | Pesanan per hari | minimum 1, median 10, maksimum 18 |
-| Sebaran produk | semua 121 produk aktif terjual ≥ 1 kali (median 8 porsi) |
+| Sebaran produk | semua 121 produk aktif terjual ≥ 1 kali pada seluruh pesanan (median 8 porsi); pada pesanan valid, 120 dari 121 |
 
 ## 3. Pertanyaan bisnis
 
 | # | Pertanyaan | Keputusan seller | Cakupan yang dijawab | Keterbatasan pada data ini |
 |---|---|---|---|---|
-| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet, jumlah pesanan, dan selisih 7 hari terhadap 7 hari sebelumnya (data: 69 vs 58 pesanan). Filter 30 hari sama dengan seluruh data, dan filter 90 hari tidak memberi informasi tambahan | Tidak ada pembanding 30 hari. |
+| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet, jumlah pesanan, dan selisih 7 hari terhadap 7 hari sebelumnya, dihitung mundur dari pesanan terakhir (data: 69 vs 58 pesanan). Filter 30 hari sama dengan seluruh data, dan filter 90 hari tidak memberi informasi tambahan | Tidak ada pembanding 30 hari. |
 | Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Peringkat menu dan kontribusi per kategori (filter kategori). Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil |
-| Q3 | Pada blok waktu dan hari apa pesanan paling ramai? | Jam operasional, persiapan stok, waktu unggah promosi | Pesanan per blok waktu (Pagi 06-11, Siang 11-15, Sore 15-18, Malam 18-23, Dini hari) dan per hari. Pizza Gaza: Malam 97, Siang 65, Sore 40, Pagi 30, Dini hari 6 | Pola dibentuk generator (bobot jam 12-14 dan 18-21). Selisih antar-hari kecil dan tidak boleh dibaca sebagai tren nyata |
+| Q3 | Pada blok waktu dan hari apa pesanan paling ramai? | Jam operasional, persiapan stok, waktu unggah promosi | Pesanan valid per blok waktu (Pagi 06-11, Siang 11-15, Sore 15-18, Malam 18-23, Dini hari) dan per hari. Pizza Gaza: Malam 92, Siang 58, Sore 38, Pagi 30, Dini hari 6 | Pola dibentuk generator (bobot jam 12-14 dan 18-21). Selisih antar-hari kecil dan tidak boleh dibaca sebagai tren nyata |
 | Q4 | Berapa persen pesanan ditolak? | Mengecek stok dan kapasitas | Tingkat penolakan keseluruhan per toko dan periode (total 16 dari 300 = 5,3%) | Hanya tingkat penolakan. Alasan penolakan tidak dicatat, dan jumlah per jam atau menu terlalu kecil (Dapur Frozen hanya 2 pesanan ditolak) |
 | Q5 | Pasangan menu apa yang dibeli bersamaan, dan seberapa kuat buktinya? | Ide paket combo | Daftar pasangan beserta jumlah kemunculannya. Pasangan dipakai sebagai dasar saran combo hanya bila muncul ≥ 3 kali | Pizza Gaza tidak punya pasangan yang muncul ≥ 3 kali. Dapur Frozen punya 2 pasangan ≥ 3 kali, tetapi tidak ada yang ≥ 5. Umumnya hasilnya "bukti lemah" |
-| Q6 | Produk aktif mana yang berkinerja relatif rendah (penjualan 20% terbawah toko, atau sering dilihat tetapi jarang dibeli)? | Produk untuk dipromosikan, diperbaiki tampilannya, atau dinonaktifkan | Daftar produk 20% terbawah (ambang Pizza Gaza: ≤ 4 porsi) dan rasio pembelian/VIEW | Hanya perbandingan relatif. Semua produk pernah terjual, jadi daftar ini bukan daftar produk mati |
+| Q6 | Produk aktif mana yang berkinerja relatif rendah (penjualan 20% terbawah toko, atau sering dilihat tetapi jarang dibeli)? | Produk untuk dipromosikan, diperbaiki tampilannya, atau dinonaktifkan | Daftar produk 20% terbawah (ambang Pizza Gaza: ≤ 4 porsi) dan rasio pembelian/VIEW | Hanya perbandingan relatif. Hampir semua produk pernah terjual (120 dari 121 pada pesanan valid), jadi daftar ini bukan daftar produk mati |
 
 Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, yang dikerjakan tim AI.
 
@@ -50,14 +50,14 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Tingkat penolakan | `DITOLAK` / semua pesanan periode | `orders.status` |
 | Menu terlaris | Total `quantity` pada pesanan valid | `order_items` |
 | Kontribusi kategori | `subtotal` pesanan valid per `products.category` / total | `order_items`, `products` |
-| Blok waktu | Pesanan per blok, memakai jam dari `created_at` (UTC, sesuai kamus data di `analytics/README.md`) | `orders.created_at` |
+| Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` (UTC, sesuai kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
 | Pasangan menu | Jumlah pesanan yang memuat kedua menu; support, confidence, lift | `order_items` per `order_id` |
 | Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko; rasio = pembelian / `VIEW` | `order_items`, `event_interaksi`, `products.is_active` |
 
 Nama kategori mengikuti dataset JSON (`Pizza`, `Pasta`, `Frozen Food`, `Beverages`, `Calzone`, `Sides`).
 
 ## 5. Satu saran tindak lanjut per toko
-Aturan dicek berurutan dan yang pertama terpenuhi dipakai.
+Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek berurutan dan yang pertama terpenuhi dipakai.
 1. Ada pasangan menu yang muncul ≥ 3 kali (Q5): *"Tawarkan paket combo X + Y."*
 2. Blok dengan pesanan terbanyak memuat ≥ 35% dari seluruh pesanan periode (Q3): *"Unggah promosi menjelang blok ramai."*
 3. Ada produk berkinerja rendah (Q6): *"Promosikan atau perbaiki tampilan produk Z."*
