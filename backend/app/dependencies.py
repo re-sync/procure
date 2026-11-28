@@ -38,7 +38,7 @@ def get_current_seller(
 
     token = credentials.credentials
     payload = decode_access_token(token)
-    if not payload:
+    if not payload or payload.get("type") == "refresh":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials or token expired",

@@ -43,10 +43,25 @@ class LoginRequest(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: str
     token: str
     token_type: str = "bearer"
     user: UserOut
     store: StoreOut
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class TokenVerifyResponse(BaseModel):
+    valid: bool
+    user_id: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+    store_id: Optional[str] = None
+    expires_at: Optional[datetime] = None
+    token_type: Optional[str] = None
 
 
 class AuthSellerOut(BaseModel):

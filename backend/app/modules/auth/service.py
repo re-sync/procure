@@ -2,13 +2,13 @@ from typing import Tuple
 from fastapi import HTTPException, status
 from sqlmodel import Session, select
 
-from app.common.security import create_access_token, hash_password, verify_password
+from app.common.security import create_access_token, create_refresh_token, hash_password, verify_password
 from app.models.entities import Store, User
 from app.models.enums import UserRole
 from app.modules.auth.schemas import RegisterRequest
 
 
-def register_seller(session: Session, req: RegisterRequest) -> Tuple[User, Store, str]:
+def register_seller(session: Session, req: RegisterRequest) -> Tuple[User, Store, str, str]:
     normalized_email = req.email.lower().strip()
     normalized_slug = req.store_slug.lower().strip()
 
@@ -61,11 +61,12 @@ def register_seller(session: Session, req: RegisterRequest) -> Tuple[User, Store
         "role": user.role.value if hasattr(user.role, "value") else str(user.role),
         "store_id": store.id,
     }
-    token = create_access_token(token_data)
-    return user, store, token
+    access_token = create_access_token(token_data)
+    refresh_token = create_refresh_token({"sub": user.id, "store_id": store.id})
+    return user, store, access_token, refresh_token
 
 
-def authenticate_seller(session: Session, email: str, password: str) -> Tuple[User, Store, str]:
+def authenticate_seller(session: Session, email: str, password: str) -> Tuple[User, Store, str, str]:
     normalized_email = email.lower().strip()
     user = session.exec(select(User).where(User.email == normalized_email)).first()
 
@@ -89,5 +90,6 @@ def authenticate_seller(session: Session, email: str, password: str) -> Tuple[Us
         "role": user.role.value if hasattr(user.role, "value") else str(user.role),
         "store_id": store.id,
     }
-    token = create_access_token(token_data)
-    return user, store, token
+    access_token = create_access_token(token_data)
+    refresh_token = create_refresh_token({"sub": user.id, "store_id": store.id})
+    return user, store, access_token, refresh_token

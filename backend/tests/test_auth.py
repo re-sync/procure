@@ -149,7 +149,9 @@ def test_security_helpers():
     from datetime import timedelta
     from app.common.security import (
         create_access_token,
+        create_refresh_token,
         decode_access_token,
+        decode_refresh_token,
         hash_password,
         verify_password,
     )
@@ -159,19 +161,125 @@ def test_security_helpers():
     assert verify_password("wrong", hashed) is False
     assert verify_password("secret123", "not-a-valid-hash") is False
 
-    # Token roundtrip
+    # Access token roundtrip
     token = create_access_token({"sub": "user_id_123", "store_id": "store_id_456"})
     payload = decode_access_token(token)
     assert payload is not None
     assert payload["sub"] == "user_id_123"
     assert payload["store_id"] == "store_id_456"
+    assert payload["type"] == "access"
+
+    # Refresh token roundtrip
+    rt = create_refresh_token({"sub": "user_id_123", "store_id": "store_id_456"})
+    rt_payload = decode_refresh_token(rt)
+    assert rt_payload is not None
+    assert rt_payload["sub"] == "user_id_123"
+    assert rt_payload["type"] == "refresh"
+
+    # Access token cannot be decoded as refresh
+    assert decode_refresh_token(token) is None
 
     # Expired token
     expired = create_access_token({"sub": "user_id_123"}, expires_delta=timedelta(seconds=-10))
     assert decode_access_token(expired) is None
 
+    # Expired refresh token
+    expired_rt = create_refresh_token({"sub": "user_id_123"}, expires_delta=timedelta(seconds=-10))
+    assert decode_refresh_token(expired_rt) is None
+
     # Invalid token string
     assert decode_access_token("random.string.value") is None
+    assert decode_refresh_token("random.string.value") is None
+
+
+def test_verify_token_endpoint_valid(client: TestClient):
+    from app.common.security import create_access_token
+
+    token = create_access_token({"sub": "uid1", "email": "a@b.com", "role": "seller", "store_id": "sid1"})
+    res = client.post("/api/v1/auth/verify-token", params={"token": token})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["valid"] is True
+    assert data["user_id"] == "uid1"
+    assert data["email"] == "a@b.com"
+    assert data["role"] == "seller"
+    assert data["store_id"] == "sid1"
+    assert data["token_type"] == "access"
+
+
+def test_verify_token_endpoint_invalid(client: TestClient):
+    res = client.post("/api/v1/auth/verify-token", params={"token": "invalid.token.here"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["valid"] is False
+
+
+def test_verify_token_endpoint_empty(client: TestClient):
+    res = client.post("/api/v1/auth/verify-token")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["valid"] is False
+
+
+def test_refresh_token_flow(client: TestClient):
+    # Register to get tokens
+    reg_payload = {
+        "email": "refresh_test@toko.com",
+        "password": "password123",
+        "full_name": "Refresh Tester",
+        "phone": "081234567890",
+        "store_name": "Toko Refresh Test",
+        "store_slug": "toko-refresh-test",
+    }
+    res_reg = client.post("/api/v1/auth/register", json=reg_payload)
+    assert res_reg.status_code == 201
+    reg_data = res_reg.json()
+    assert "refresh_token" in reg_data
+    refresh_token = reg_data["refresh_token"]
+
+    # Use refresh token to get new access token
+    res_refresh = client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
+    assert res_refresh.status_code == 200
+    refresh_data = res_refresh.json()
+    assert "access_token" in refresh_data
+    assert "refresh_token" in refresh_data
+    assert refresh_data["token_type"] == "bearer"
+
+    # New access token should work
+    new_token = refresh_data["access_token"]
+    res_me = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {new_token}"},
+    )
+    assert res_me.status_code == 200
+    me_data = res_me.json()
+    assert me_data["user"]["email"] == "refresh_test@toko.com"
+
+
+def test_refresh_token_invalid(client: TestClient):
+    res = client.post("/api/v1/auth/refresh", json={"refresh_token": "invalid.token"})
+    assert res.status_code == 401
+
+
+def test_refresh_with_access_token_rejected(client: TestClient):
+    from app.common.security import create_access_token
+
+    # An access token should NOT be accepted as a refresh token
+    access_token = create_access_token({"sub": "user123", "store_id": "store123"})
+    res = client.post("/api/v1/auth/refresh", json={"refresh_token": access_token})
+    assert res.status_code == 401
+
+
+def test_access_endpoint_rejects_refresh_token(client: TestClient):
+    from app.common.security import create_refresh_token
+
+    # A refresh token should NOT be accepted as a Bearer access token
+    rt = create_refresh_token({"sub": "user123", "store_id": "store123"})
+    res = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {rt}"},
+    )
+    assert res.status_code == 401
 
 
 def test_current_seller_user_not_found(client: TestClient):

@@ -12,6 +12,14 @@ export function AuthProvider({ children }) {
     }
   });
 
+  const [refreshToken, setRefreshToken] = useState(() => {
+    try {
+      return localStorage.getItem('procura_refresh_token') || null;
+    } catch {
+      return null;
+    }
+  });
+
   const [seller, setSeller] = useState(() => {
     try {
       const saved = localStorage.getItem('procura_seller');
@@ -36,6 +44,19 @@ export function AuthProvider({ children }) {
     }
   }, [token]);
 
+  // Sync refresh token into localStorage
+  useEffect(() => {
+    try {
+      if (refreshToken) {
+        localStorage.setItem('procura_refresh_token', refreshToken);
+      } else {
+        localStorage.removeItem('procura_refresh_token');
+      }
+    } catch (err) {
+      console.warn('Gagal menyimpan refresh token ke localStorage:', err);
+    }
+  }, [refreshToken]);
+
   // Sync seller into localStorage
   useEffect(() => {
     try {
@@ -55,12 +76,14 @@ export function AuthProvider({ children }) {
       const response = await apiClient.post('/auth/login', { email, password });
       const data = response.data;
       const authToken = data.token || data.access_token;
+      const authRefreshToken = data.refresh_token || null;
       const sellerData = {
         user: data.user,
         store: data.store,
       };
 
       setToken(authToken);
+      setRefreshToken(authRefreshToken);
       setSeller(sellerData);
       return { success: true, data };
     } catch (err) {
@@ -77,12 +100,14 @@ export function AuthProvider({ children }) {
       const response = await apiClient.post('/auth/register', registerData);
       const data = response.data;
       const authToken = data.token || data.access_token;
+      const authRefreshToken = data.refresh_token || null;
       const sellerData = {
         user: data.user,
         store: data.store,
       };
 
       setToken(authToken);
+      setRefreshToken(authRefreshToken);
       setSeller(sellerData);
       return { success: true, data };
     } catch (err) {
@@ -95,9 +120,11 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     setToken(null);
+    setRefreshToken(null);
     setSeller(null);
     try {
       localStorage.removeItem('procura_token');
+      localStorage.removeItem('procura_refresh_token');
       localStorage.removeItem('procura_seller');
     } catch (err) {
       console.warn('Gagal membersihkan auth dari localStorage:', err);
@@ -106,6 +133,7 @@ export function AuthProvider({ children }) {
 
   const value = {
     token,
+    refreshToken,
     seller,
     loading,
     isAuthenticated: !!token,
