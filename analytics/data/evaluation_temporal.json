@@ -1,0 +1,38 @@
+[
+  {
+    "model_name": "Acak (pembanding peluang)",
+    "n_sesi_uji": 60,
+    "hit_2": 1,
+    "hit_4": 2,
+    "precision_at_2": 0.0083,
+    "precision_at_4": 0.0083,
+    "hit_rate": 0.0333
+  },
+  {
+    "model_name": "Baseline Popularitas",
+    "n_sesi_uji": 60,
+    "hit_2": 4,
+    "hit_4": 8,
+    "precision_at_2": 0.0333,
+    "precision_at_4": 0.0333,
+    "hit_rate": 0.1333
+  },
+  {
+    "model_name": "Item-Based Cosine Similarity",
+    "n_sesi_uji": 60,
+    "hit_2": 1,
+    "hit_4": 4,
+    "precision_at_2": 0.0083,
+    "precision_at_4": 0.0167,
+    "hit_rate": 0.0667
+  },
+  {
+    "model_name": "Collaborative TruncatedSVD",
+    "n_sesi_uji": 60,
+    "hit_2": 2,
+    "hit_4": 6,
+    "precision_at_2": 0.0167,
+    "precision_at_4": 0.025,
+    "hit_rate": 0.1
+  }
+]
