@@ -1,13 +1,14 @@
 import json
+import math
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app.models.entities import Order, OrderItem
-from app.models.enums import OrderStatus
+from app.models.entities import EventInteraksi, Order, OrderItem, Product
+from app.models.enums import EventType, OrderStatus
 from app.modules.analytics.schemas import (
     BasketCooccurrenceItem,
     BusyHourItem,
@@ -33,6 +34,158 @@ def _get_time_slot(hour: int) -> str:
     elif 18 <= hour < 23:
         return "Malam"
     return "Dini Hari"
+
+
+# Ambang saran tindak lanjut (docs/pertanyaan_bisnis.md bagian 5)
+MIN_PAIR_COUNT = 3          # pasangan menu dipakai untuk saran combo bila muncul >= 3 kali
+PEAK_SLOT_MIN_PERCENT = 35  # blok ramai dipakai bila memuat >= 35% pesanan valid
+LOW_PERFORMER_SHARE = 0.2   # produk berkinerja rendah = 20% terbawah toko
+NO_DATA_TEXT = "Data belum tersedia untuk saran tindak lanjut."
+
+
+def _count_pairs(
+    session: Session, store_id: str, cutoff: Optional[datetime]
+) -> Tuple[Dict[tuple, int], Dict[tuple, tuple]]:
+    """
+    Menghitung pasangan menu yang dibeli dalam satu pesanan valid (bukan DITOLAK).
+    Dipakai bersama oleh ringkasan dan deep-dive agar angkanya selalu sama.
+    Mengembalikan (jumlah per pasangan, nama per pasangan); kunci = (product_id_a, product_id_b) terurut.
+    """
+    items_stmt = (
+        select(OrderItem.order_id, OrderItem.product_id, OrderItem.product_name)
+        .join(Order, OrderItem.order_id == Order.id)
+        .where(Order.store_id == store_id)
+        .where(Order.status != OrderStatus.DITOLAK)
+    )
+    if cutoff is not None:
+        items_stmt = items_stmt.where(Order.created_at >= cutoff)
+    order_items_rows = session.exec(items_stmt).all()
+
+    items_by_order: Dict[str, Dict[str, str]] = defaultdict(dict)
+    for row in order_items_rows:
+        order_id, prod_id, prod_name = row[0], row[1], row[2]
+        items_by_order[order_id][prod_id] = prod_name
+
+    pair_counts: Dict[tuple, int] = defaultdict(int)
+    pair_names: Dict[tuple, tuple] = {}
+
+    for prods in items_by_order.values():
+        sorted_pids = sorted(prods.keys())
+        n_prods = len(sorted_pids)
+        for i in range(n_prods):
+            for j in range(i + 1, n_prods):
+                pair = (sorted_pids[i], sorted_pids[j])
+                pair_counts[pair] += 1
+                if pair not in pair_names:
+                    pair_names[pair] = (prods[sorted_pids[i]], prods[sorted_pids[j]])
+
+    return pair_counts, pair_names
+
+
+def _find_low_performer(
+    session: Session, store_id: str, cutoff: Optional[datetime]
+) -> Optional[Tuple[str, int, int]]:
+    """
+    Produk aktif dengan penjualan (total quantity pada pesanan valid) di 20% terbawah toko.
+    Produk aktif yang belum pernah terjual ikut dihitung (quantity 0).
+    Dari kandidat, dipilih penjualan terkecil, lalu VIEW terbanyak (sering dilihat tapi jarang dibeli), lalu nama.
+    Mengembalikan (nama, quantity, jumlah VIEW) atau None bila toko tidak punya produk aktif.
+    """
+    products = session.exec(
+        select(Product.id, Product.name)
+        .where(Product.store_id == store_id)
+        .where(Product.is_active == True)  # noqa: E712
+    ).all()
+    if not products:
+        return None
+
+    qty_stmt = (
+        select(OrderItem.product_id, func.sum(OrderItem.quantity))
+        .join(Order, OrderItem.order_id == Order.id)
+        .where(Order.store_id == store_id)
+        .where(Order.status != OrderStatus.DITOLAK)
+    )
+    if cutoff is not None:
+        qty_stmt = qty_stmt.where(Order.created_at >= cutoff)
+    qty_by_product = {pid: int(q) for pid, q in session.exec(qty_stmt.group_by(OrderItem.product_id)).all()}
+
+    view_stmt = (
+        select(EventInteraksi.product_id, func.count())
+        .where(EventInteraksi.store_id == store_id)
+        .where(EventInteraksi.jenis == EventType.VIEW)
+    )
+    if cutoff is not None:
+        view_stmt = view_stmt.where(EventInteraksi.created_at >= cutoff)
+    views_by_product = {pid: int(c) for pid, c in session.exec(view_stmt.group_by(EventInteraksi.product_id)).all()}
+
+    rows = [(name, qty_by_product.get(pid, 0), views_by_product.get(pid, 0)) for pid, name in products]
+    sorted_qty = sorted(r[1] for r in rows)
+    k = max(1, math.ceil(LOW_PERFORMER_SHARE * len(sorted_qty)))
+    threshold = sorted_qty[k - 1]
+
+    candidates = [r for r in rows if r[1] <= threshold]
+    return min(candidates, key=lambda r: (r[1], -r[2], r[0]))
+
+
+def _build_actionable_insight(
+    session: Session,
+    store_id: str,
+    cutoff: Optional[datetime],
+    total_orders: int,
+    rejection_rate: float,
+    valid_orders: List[Order],
+) -> str:
+    """
+    Satu saran tindak lanjut per toko. Aturan dicek berurutan, yang pertama terpenuhi dipakai:
+    0. Belum ada pesanan -> data belum tersedia.
+    A. Tingkat penolakan > 20% -> cek stok/kapasitas (tambahan di luar dokumen, didahulukan karena paling mendesak).
+    1. Ada pasangan menu yang muncul >= 3 kali -> paket combo.
+    2. Blok waktu teratas memuat >= 35% pesanan valid -> promosi menjelang blok ramai.
+    3. Ada produk aktif di 20% penjualan terbawah -> promosikan/perbaiki tampilan.
+    4. Selain itu -> data belum tersedia.
+    """
+    if total_orders == 0:
+        return f"Belum ada pesanan masuk pada periode ini. {NO_DATA_TEXT}"
+
+    if rejection_rate > 20.0:
+        return (
+            f"Tingkat penolakan pesanan cukup tinggi ({rejection_rate}%). "
+            "Periksa ketersediaan stok atau kapasitas operasional toko Anda."
+        )
+
+    pair_counts, pair_names = _count_pairs(session, store_id, cutoff)
+    strong_pairs = [(pair, c) for pair, c in pair_counts.items() if c >= MIN_PAIR_COUNT]
+    if strong_pairs:
+        best_pair, count = min(strong_pairs, key=lambda x: (-x[1], pair_names[x[0]]))
+        name_a, name_b = pair_names[best_pair]
+        return (
+            f"'{name_a}' dan '{name_b}' dipesan bersamaan dalam {count} pesanan. "
+            f"Tawarkan paket combo {name_a} + {name_b}."
+        )
+
+    if valid_orders:
+        slot_counts: Dict[str, int] = {s: 0 for s in TIME_SLOTS}
+        for o in valid_orders:
+            slot_counts[_get_time_slot(o.created_at.hour)] += 1
+        top_slot = max(TIME_SLOTS, key=lambda s: slot_counts[s])
+        top_count = slot_counts[top_slot]
+        # Bandingkan dengan bilangan bulat agar 35,0% tepat tetap lolos
+        if top_count * 100 >= PEAK_SLOT_MIN_PERCENT * len(valid_orders):
+            percent = round(top_count / len(valid_orders) * 100)
+            return (
+                f"Blok {top_slot} memuat {percent}% pesanan valid ({top_count} dari {len(valid_orders)}). "
+                "Unggah promosi menjelang blok ramai tersebut."
+            )
+
+    low = _find_low_performer(session, store_id, cutoff)
+    if low is not None:
+        name, qty, views = low
+        return (
+            f"'{name}' termasuk 20% penjualan terbawah toko ({qty} porsi, dilihat {views} kali). "
+            "Promosikan atau perbaiki tampilan produk tersebut."
+        )
+
+    return NO_DATA_TEXT
 
 
 def get_seller_summary(
@@ -114,32 +267,15 @@ def get_seller_summary(
     top_row = session.exec(item_stmt).first()
     top_selling_product: Optional[str] = top_row[0] if top_row else None
 
-    # 6. Actionable Business Insight kontekstual
-    if total_orders == 0:
-        actionable_insight = (
-            "Belum ada pesanan masuk. Bagikan link etalase toko dan buat materi promosi AI "
-            "untuk menarik pelanggan pertama Anda!"
-        )
-    elif rejection_rate > 20.0:
-        actionable_insight = (
-            f"Tingkat penolakan pesanan cukup tinggi ({rejection_rate}%). "
-            "Periksa ketersediaan stok atau kapasitas operasional toko Anda."
-        )
-    else:
-        peak_hour = max(hour_counts, key=hour_counts.get)
-        if hour_counts[peak_hour] > 0:
-            next_hour = (peak_hour + 2) % 24
-            actionable_insight = (
-                f"Puncak pesanan berada pada jam {peak_hour:02d}:00 - {next_hour:02d}:00. "
-                "Siapkan stok ekstra pada jam tersebut."
-            )
-        elif top_selling_product:
-            actionable_insight = (
-                f"Menu terlaris toko Anda adalah {top_selling_product}. "
-                "Pertahankan ketersediaan bahan baku!"
-            )
-        else:
-            actionable_insight = "Pertahankan performa toko Anda dan pantau pesanan yang masuk secara berkala."
+    # 6. Satu saran tindak lanjut (aturan di docs/pertanyaan_bisnis.md bagian 5)
+    actionable_insight = _build_actionable_insight(
+        session=session,
+        store_id=store_id,
+        cutoff=cutoff,
+        total_orders=total_orders,
+        rejection_rate=rejection_rate,
+        valid_orders=valid_orders,
+    )
 
     return SellerSummaryResponse(
         total_revenue=total_revenue,
@@ -169,36 +305,8 @@ def get_seller_deep_dive(
         else None
     )
 
-    # 1. Market Basket Analysis (Co-occurrence)
-    # Ambil semua order_items dari pesanan yang tidak ditolak milik toko ini
-    items_stmt = (
-        select(OrderItem.order_id, OrderItem.product_id, OrderItem.product_name)
-        .join(Order, OrderItem.order_id == Order.id)
-        .where(Order.store_id == store_id)
-        .where(Order.status != OrderStatus.DITOLAK)
-    )
-    if cutoff is not None:
-        items_stmt = items_stmt.where(Order.created_at >= cutoff)
-    order_items_rows = session.exec(items_stmt).all()
-
-    items_by_order: Dict[str, Dict[str, str]] = defaultdict(dict)
-    for row in order_items_rows:
-        order_id, prod_id, prod_name = row[0], row[1], row[2]
-        items_by_order[order_id][prod_id] = prod_name
-
-    pair_counts: Dict[tuple, int] = defaultdict(int)
-    pair_names: Dict[tuple, tuple] = {}
-
-    for order_id, prods in items_by_order.items():
-        sorted_pids = sorted(list(prods.keys()))
-        n_prods = len(sorted_pids)
-        for i in range(n_prods):
-            for j in range(i + 1, n_prods):
-                p_a, p_b = sorted_pids[i], sorted_pids[j]
-                pair = (p_a, p_b)
-                pair_counts[pair] += 1
-                if pair not in pair_names:
-                    pair_names[pair] = (prods[p_a], prods[p_b])
+    # 1. Market Basket Analysis (Co-occurrence) pada pesanan valid milik toko ini
+    pair_counts, pair_names = _count_pairs(session, store_id, cutoff)
 
     # Urutkan berdasarkan frekuensi kemunculan tertinggi (top 10)
     top_pairs = sorted(pair_counts.items(), key=lambda x: x[1], reverse=True)[:10]
