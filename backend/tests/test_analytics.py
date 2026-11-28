@@ -580,3 +580,15 @@ def test_insight_low_performer_includes_unsold_and_skips_inactive(
     insight = _get_insight(client, seller_store_setup["headers"])
     assert "'Pizza Belum Laku' termasuk 20% penjualan terbawah toko (0 porsi" in insight
     assert "Nonaktif" not in insight
+
+
+def test_busy_hours_excludes_rejected_orders(client: TestClient, session: Session, seller_store_setup: dict):
+    store, p1 = seller_store_setup["store"], seller_store_setup["prod1"]
+    day = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, day.replace(hour=10))
+    _add_order(session, store.id, [p1], OrderStatus.DITOLAK, day.replace(hour=15))
+
+    response = client.get("/api/v1/analytics/seller/summary", headers=seller_store_setup["headers"])
+    hours = {item["hour"]: item["count"] for item in response.json()["busy_hours_distribution"]}
+    assert hours[10] == 1
+    assert hours[15] == 0

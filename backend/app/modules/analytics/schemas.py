@@ -27,7 +27,7 @@ class SellerSummaryResponse(BaseModel):
     rejection_rate: float = Field(description="Persentase pesanan ditolak (0-100)")
     top_selling_product: Optional[str] = Field(default=None, description="Nama menu terlaris")
     sales_trend_7d: List[SalesTrendItem] = Field(description="Tren penjualan 7 hari terakhir")
-    busy_hours_distribution: List[BusyHourItem] = Field(description="Distribusi jam pemesanan 0-23")
+    busy_hours_distribution: List[BusyHourItem] = Field(description="Distribusi jam pesanan valid (bukan DITOLAK) 0-23")
     actionable_insight: str = Field(description="Insight bisnis kontekstual untuk penjual")
 
 

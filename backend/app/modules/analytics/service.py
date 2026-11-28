@@ -225,9 +225,10 @@ def get_seller_summary(
     valid_orders = [o for o in all_orders if o.status != OrderStatus.DITOLAK]
     total_revenue = sum(o.total_amount for o in valid_orders)
 
-    # 3. Distribusi jam pesanan (0-23)
+    # 3. Distribusi jam pesanan valid (0-23); pesanan DITOLAK tidak dihitung,
+    #    sama dengan definisi blok waktu di docs/pertanyaan_bisnis.md bagian 4
     hour_counts: Dict[int, int] = {h: 0 for h in range(24)}
-    for o in all_orders:
+    for o in valid_orders:
         hour_counts[o.created_at.hour] += 1
 
     busy_hours_distribution = [
