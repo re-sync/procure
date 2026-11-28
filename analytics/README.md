@@ -10,47 +10,56 @@ Katalog yang besar menyulitkan konsumen menemukan produk yang relevan. Fitur rek
 
 ## Skema Evaluasi
 
-Skrip: `analytics/scripts/evaluate_precision.py`. Evaluasi memakai `synthetic_dataset.json` (atau database dengan `--use-db`) dan artefak model dari `train_models.py`.
+Skrip: `analytics/scripts/evaluate_temporal.py` (`python analytics\scripts\evaluate_temporal.py`). Skrip ini membaca `synthetic_dataset.json` (atau database dengan `--use-db`), tidak menimpa artefak model di `backend/app/artifacts`, dan tidak menulis README.
 
-**Unit evaluasi.** Satu pesanan (yang memiliki `sesi_id` dan item) menjadi satu sesi uji.
+**Pembagian data (berdasarkan waktu).** Pesanan diurutkan menurut `created_at`. Sebanyak 80% terlama (240 pesanan) menjadi data latih dan 20% terbaru (60 pesanan) menjadi data uji (`--test-ratio`). Batas waktunya adalah `created_at` pesanan uji tertua (2026-11-12 18:29:21 pada dataset ini). Event milik sesi uji dan event setelah batas waktu tidak dipakai melatih.
 
-**Target dan konteks.**
-- Target: item terakhir dalam daftar item pesanan. Urutan ini adalah urutan penyimpanan item, bukan urutan waktu.
-- Konteks: item pesanan sebelum target ditambah seluruh event (VIEW, ADD_TO_CART) pada sesi yang sama.
-- Kandidat: produk dari toko yang sama (*store-level candidate isolation*), kecuali item sebelum target pada pesanan itu.
+**Pelatihan ulang tanpa data uji.** Model 1 dan Model 2 dilatih ulang di memori dari data latih saja dengan fungsi yang sama dengan `train_models.py`, sehingga pembobotan identik. Baseline popularitas juga dihitung dari data latih saja. Artefak di `backend/app/artifacts` tetap dilatih pada seluruh data untuk dipakai aplikasi, dan tidak diubah oleh evaluasi ini.
+
+**Target dan konteks tiap sesi uji.**
+- Target: item terakhir dalam daftar item pesanan. Urutan ini adalah urutan penyimpanan, bukan urutan waktu.
+- Konteks: item lain pada pesanan yang sama (bobot 5) dan event sesi itu sebelum waktu pesanan (VIEW = 1, ADD_TO_CART = 3). **Event produk target dibuang dari konteks.**
+- Kandidat: produk aktif dari toko yang sama, kecuali item lain pada pesanan itu dan produk yang sudah ada di keranjang (ADD_TO_CART) pada sesi itu.
 
 **Metrik.** Setiap model menghasilkan 4 rekomendasi teratas.
-- Hit Rate@4 = jumlah sesi dengan target ada di 4 teratas / jumlah sesi.
-- Precision@k = jumlah hit@k / (jumlah sesi × k), untuk k = 2 dan 4.
+- Hit Rate@4 = jumlah sesi dengan target ada di 4 teratas / jumlah sesi uji.
+- Precision@k = jumlah hit@k / (jumlah sesi uji × k), untuk k = 2 dan 4.
 - Karena tiap sesi hanya punya satu target, Precision@4 = Hit Rate@4 / 4 dan nilai maksimalnya 0,25 (Precision@2 maksimal 0,5). Bandingkan antar model, bukan terhadap angka 1.
 
 **Model yang dibandingkan.**
-- Baseline popularitas: produk toko dengan total `quantity` pembelian terbanyak, dihitung dari item non-target seluruh pesanan.
-- Item-based cosine similarity: produk dengan bobot konteks tertinggi (VIEW = 1, ADD_TO_CART = 3, item sebelumnya = 5) dipakai sebagai acuan, lalu kandidat diurutkan menurut kemiripan cosine dengan produk itu.
+- Acak: 4 kandidat dipilih acak (`random.Random(42)`), sebagai pembanding peluang.
+- Baseline popularitas: kandidat diurutkan menurut total `quantity` pembelian pada data latih. Produk dengan skor sama mengikuti urutan katalog.
+- Item-based cosine similarity: produk dengan bobot konteks tertinggi dipakai sebagai acuan, lalu kandidat diurutkan menurut kemiripan cosine dengan produk itu.
 - TruncatedSVD: vektor sesi dibentuk dengan bobot yang sama, diproyeksikan lewat model SVD, lalu kandidat diurutkan menurut skor rekonstruksi.
-- Jika sesi tidak punya konteks, model 1 dan 2 memakai ranking popularitas.
-
-### Keterbatasan skema evaluasi (diaudit dari kode)
-
-1. **Bukan split waktu.** Target dipilih dari urutan item dalam pesanan. Tidak ada pemisahan data latih dan uji berdasarkan waktu.
-2. **Model dilatih pada data uji.** Artefak `.joblib` dilatih pada seluruh pesanan dan event, termasuk pembelian target. Evaluasi tidak melatih ulang tanpa item uji.
-3. **Event sesi tidak difilter berdasarkan waktu** dan memuat produk target. Pada dataset ini, 225 dari 300 sesi uji (75%, yaitu seluruh sesi yang memiliki event) memuat VIEW atau ADD_TO_CART untuk produk target (dihitung dengan skrip pemeriksaan sementara).
-4. **Sampel kecil** (sekitar 300 sesi, tanpa interval kepercayaan) dan data sintetis dengan pemilihan produk acak.
-5. **Konteks terbatas pada sebagian sesi.** Sebanyak 107 dari 300 sesi hanya berisi satu item (tanpa item sebelumnya), dan 29 sesi tidak memiliki konteks sama sekali sehingga memakai ranking popularitas.
-
-Karena poin 2 dan 3, **skor yang tercatat belum valid untuk membandingkan model.** Skor akan dihitung ulang setelah skema diperbaiki. [ISI: tabel hasil setelah perbaikan.]
+- Sesi tanpa konteks sama sekali memakai ranking popularitas pada model cosine dan SVD.
 
 ### Hasil Metrik Presisi & Hit Rate
 
-> **Peringatan:** angka di bawah dihasilkan oleh skema evaluasi yang masih memiliki kebocoran data (lihat "Keterbatasan skema evaluasi") dan belum valid untuk membandingkan model. Label "Model Terbaik" bersifat sementara dan akan ditinjau ulang setelah evaluasi diperbaiki.
+| Model Rekomendasi | Precision@2 | Precision@4 | Hit Rate (@4) | Hit / sesi uji |
+| :--- | :---: | :---: | :---: | :---: |
+| Acak (pembanding peluang) | 0.83% | 0.83% | 3.33% | 2 / 60 |
+| Baseline Popularitas | 3.33% | 3.33% | 13.33% | 8 / 60 |
+| Item-Based Cosine Similarity | 0.83% | 1.67% | 6.67% | 4 / 60 |
+| Collaborative TruncatedSVD | 1.67% | 2.50% | 10.00% | 6 / 60 |
 
-| Model Rekomendasi | Precision@2 | Precision@4 | Hit Rate (@4) | Keterangan |
-| :--- | :---: | :---: | :---: | :--- |
-| **Baseline Popularitas** | 2.50% | 2.67% | 10.67% | Fallback jika belum ada interaksi pengguna |
-| **Collaborative TruncatedSVD** | 12.33% | 8.17% | 32.67% | Menangkap sinyal kolaboratif preferensi laten |
-| **Item-Based Cosine Similarity** | **22.50%** | **14.83%** | **59.33%** | **Model Terbaik**: Presisi tertinggi berbasis profil produk & co-interest |
+**Cara membaca.** Sampelnya hanya 60 sesi uji pada data sintetis dengan pemilihan produk acak. Selisih 2 sampai 6 hit antar model dapat berasal dari kebetulan, sehingga **tidak ada model yang dapat dinyatakan lebih baik dari yang lain**. Baseline popularitas memiliki skor tertinggi pada pengukuran ini, tetapi selisihnya tidak bermakna. Sebagai gambaran, peluang acak kira-kira 9% (perkiraan kasar dari proporsi pesanan 80:20 dan jumlah produk per toko, bukan hasil run); baris "Acak" yang lebih rendah adalah satu undian.
 
-*Dievaluasi pada 300 sesi transaksi pelanggan.*
+### Keterbatasan skema evaluasi
+
+1. **Sampel kecil.** Satu kali split dengan 60 sesi uji, tanpa pengulangan atau interval kepercayaan.
+2. **Urutan target.** Tidak ada urutan waktu antar item dalam satu pesanan, sehingga "item terakhir" hanya konvensi penyimpanan.
+3. **Semua status pesanan dipakai,** termasuk `DITOLAK` dan `MENUNGGU_KONFIRMASI`, baik di data latih maupun data uji.
+4. **Satu sesi sama dengan satu pesanan.** `sesi_id` baru per pesanan, sehingga tidak ada riwayat lintas pesanan milik pelanggan yang sama.
+5. **Data sintetis.** Produk dipilih acak (lihat "Keterbatasan data"), sehingga hasil tidak mencerminkan perilaku pembeli nyata.
+
+### Hasil lama dari `evaluate_precision.py` (tidak valid)
+
+Skrip lama menghasilkan Hit Rate@4 Popularitas 10,67%, TruncatedSVD 32,67%, dan Cosine 59,33% pada 300 sesi. Skor itu tidak dipakai karena:
+- model dilatih pada seluruh pesanan dan event, termasuk pembelian yang dijadikan target;
+- event sesi tidak difilter waktu dan memuat produk target (225 dari 300 sesi uji memuat VIEW atau ADD_TO_CART produk target);
+- target dipilih dari urutan item dalam pesanan, tanpa pemisahan data berdasarkan waktu.
+
+Penurunan skor Cosine dari 59,33% menjadi 6,67% setelah evaluasi diperbaiki menunjukkan besarnya pengaruh kebocoran data tersebut.
 
 ## Fitur Analitik Lanjutan (Deep-Dive)
 
@@ -113,13 +122,13 @@ Skrip: `analytics/scripts/train_models.py`.
 4. **Model 1 (item-based cosine similarity).** Vektor TF-IDF dan profil interaksi item (transpos R) masing-masing dinormalisasi lalu digabung (`hstack`). Cosine similarity antar produk dihitung dari gabungan itu dan disimpan sebagai matriks produk x produk (`cosine_similarity.joblib`). Jadi Model 1 memakai teks produk sekaligus pola interaksi.
 5. **Model 2 (TruncatedSVD).** Dilatih pada R tanpa normalisasi, `n_components=8` secara default (dibatasi oleh ukuran matriks), `random_state=42`, disimpan di `svd_model.joblib`.
 6. **Baseline popularitas** tidak dibuat di skrip pelatihan ini; ia dihitung di skrip evaluasi.
-7. **Tanpa pemisahan data.** Skrip pelatihan memakai seluruh event dan pesanan, dan skrip evaluasi tidak melatih ulang tanpa item uji (lihat "Keterbatasan skema evaluasi").
+7. **Tanpa pemisahan data pada artefak aplikasi.** Skrip pelatihan memakai seluruh event dan pesanan. Evaluasi yang valid melatih ulang dari data latih saja di `evaluate_temporal.py`; skrip lama `evaluate_precision.py` tidak melakukannya.
 8. **Filter produk.** Semua produk ikut dilatih, termasuk yang nonaktif. Penyaringan produk nonaktif, stok habis, dan produk yang sudah dibeli harus terjadi saat inferensi (belum diaudit).
 
 ### Keterbatasan Model
 
 - *Cold-Start*: Sesi baru tanpa riwayat interaksi otomatis jatuh ke **Baseline Popularitas** per toko. (Perilaku ini terverifikasi di skrip evaluasi; modul inferensi backend belum diaudit.)
-- *Evaluasi Sintetis*: Metrik dievaluasi pada 300 sesi holdout sintetis, sehingga perlu kalibrasi ulang (*retrain*) saat data transaksi produksi sudah terkumpul.
+- *Evaluasi Sintetis*: Metrik dihitung pada 60 sesi uji sintetis, sehingga perlu dihitung ulang (*retrain* dan evaluasi ulang) saat data transaksi produksi sudah terkumpul.
 
 ---
 
