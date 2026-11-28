@@ -1,6 +1,6 @@
 # Pertanyaan Bisnis dan Peran Data: Procura (Tim A26-CS051)
 
-Versi 1.0, November 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.1, November 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`) tersedia di repo untuk demo tampilan dan tidak dipakai pada angka di dokumen ini. Semua angka profil dihitung dari JSON.
 
@@ -57,11 +57,15 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 Nama kategori mengikuti dataset JSON (`Pizza`, `Pasta`, `Frozen Food`, `Beverages`, `Calzone`, `Sides`).
 
 ## 5. Satu saran tindak lanjut per toko
-Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek berurutan dan yang pertama terpenuhi dipakai.
-1. Ada pasangan menu yang muncul ≥ 3 kali (Q5): *"Tawarkan paket combo X + Y."*
-2. Blok dengan pesanan terbanyak memuat ≥ 35% dari seluruh pesanan periode (Q3): *"Unggah promosi menjelang blok ramai."*
-3. Ada produk berkinerja rendah (Q6): *"Promosikan atau perbaiki tampilan produk Z."*
-4. Riwayat tidak cukup: tampilkan *"Data belum tersedia"* tanpa saran.
+Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Semua hitungan memakai pesanan pada periode yang dipilih.
+1. Belum ada pesanan pada periode: tampilkan *"Data belum tersedia"* tanpa saran.
+2. Tingkat penolakan lebih dari 20% (Q4): *"Periksa ketersediaan stok atau kapasitas operasional."* Aturan ini didahulukan karena paling mendesak bagi seller.
+3. Ada pasangan menu yang muncul ≥ 3 kali pada pesanan valid (Q5): *"Tawarkan paket combo X + Y."* Bila ada beberapa, dipakai pasangan yang paling sering muncul; bila sama, menurut urutan nama menu.
+4. Blok waktu teratas memuat ≥ 35% dari seluruh pesanan valid periode (Q3): *"Unggah promosi menjelang blok ramai."*
+5. Ada produk aktif di 20% penjualan terbawah toko, termasuk produk yang belum terjual (Q6): *"Promosikan atau perbaiki tampilan produk Z."* Bila ada beberapa, dipilih penjualan terkecil, lalu yang paling sering dilihat (`VIEW`).
+6. Toko tidak punya produk aktif: tampilkan *"Data belum tersedia"* tanpa saran.
+
+Pada data resmi (seluruh periode): Dapur Frozen Mitra memenuhi aturan 3 (dua pasangan masing-masing muncul 3 kali), sedangkan Pizza Gaza memenuhi aturan 4 (blok Malam memuat 92 dari 224 pesanan valid, 41%).
 
 ## 6. Validasi dan keterbatasan
 - Validasi: angka dasbor harus sama dengan hasil query langsung ke database (Uji #10 Project Plan). Pengujian dilakukan pada Pizza Gaza, toko tanpa riwayat, dan dua toko berbeda (isolasi data).

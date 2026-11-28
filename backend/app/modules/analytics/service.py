@@ -136,13 +136,14 @@ def _build_actionable_insight(
     valid_orders: List[Order],
 ) -> str:
     """
-    Satu saran tindak lanjut per toko. Aturan dicek berurutan, yang pertama terpenuhi dipakai:
-    0. Belum ada pesanan -> data belum tersedia.
-    A. Tingkat penolakan > 20% -> cek stok/kapasitas (tambahan di luar dokumen, didahulukan karena paling mendesak).
-    1. Ada pasangan menu yang muncul >= 3 kali -> paket combo.
-    2. Blok waktu teratas memuat >= 35% pesanan valid -> promosi menjelang blok ramai.
-    3. Ada produk aktif di 20% penjualan terbawah -> promosikan/perbaiki tampilan.
-    4. Selain itu -> data belum tersedia.
+    Satu saran tindak lanjut per toko (docs/pertanyaan_bisnis.md bagian 5).
+    Aturan dicek berurutan, yang pertama terpenuhi dipakai:
+    1. Belum ada pesanan -> data belum tersedia.
+    2. Tingkat penolakan > 20% -> cek stok/kapasitas.
+    3. Ada pasangan menu yang muncul >= 3 kali -> paket combo.
+    4. Blok waktu teratas memuat >= 35% pesanan valid -> promosi menjelang blok ramai.
+    5. Ada produk aktif di 20% penjualan terbawah -> promosikan/perbaiki tampilan.
+    6. Toko tidak punya produk aktif -> data belum tersedia.
     """
     if total_orders == 0:
         return f"Belum ada pesanan masuk pada periode ini. {NO_DATA_TEXT}"
