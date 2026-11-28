@@ -59,7 +59,7 @@ Skrip lama menghasilkan Hit Rate@4 Popularitas 10,67%, TruncatedSVD 32,67%, dan 
 - event sesi tidak difilter waktu dan memuat produk target (225 dari 300 sesi uji memuat VIEW atau ADD_TO_CART produk target);
 - target dipilih dari urutan item dalam pesanan, tanpa pemisahan data berdasarkan waktu.
 
-Penurunan skor Cosine dari 59,33% menjadi 6,67% setelah evaluasi diperbaiki menunjukkan besarnya pengaruh kebocoran data tersebut.
+Skor lama dan skor baru tidak dapat dibandingkan secara langsung, karena jumlah sesi uji (300 dan 60) dan protokol pembagian datanya berbeda. Skor lama hanya dicatat sebagai riwayat, bukan sebagai dasar memilih model.
 
 ## Fitur Analitik Lanjutan (Deep-Dive)
 
