@@ -87,26 +87,52 @@ apiClient.interceptors.response.use(
           .catch((err) => Promise.reject(err));
       }
 
-      originalRequest._retry = true;
-      isRefreshing = true;
+        originalRequest._retry = true;
+        isRefreshing = true;
 
-      try {
-        const response = await axios.post(
-          `${baseURL}/auth/refresh`,
-          {},
-          { withCredentials: true, headers: { 'Content-Type': 'application/json' } }
-        );
-        const { access_token, token } = response.data;
-        const newAccessToken = access_token || token;
+        try {
+          const response = await axios.post(
+            `${baseURL}/auth/refresh`,
+            { refresh_token: refreshToken },
+            { headers: { 'Content-Type': 'application/json' } }
+          );
+          const { access_token: newAccessToken, refresh_token: newRefreshToken } = response.data;
 
-        setAccessToken(newAccessToken);
-        processQueue(null, newAccessToken);
+          window.localStorage.setItem('procura_token', newAccessToken);
+          if (newRefreshToken) {
+            window.localStorage.setItem('procura_refresh_token', newRefreshToken);
+          }
 
-        originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        setAccessToken(null);
+          apiClient.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+          processQueue(null, newAccessToken);
+
+          originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
+          return apiClient(originalRequest);
+        } catch (refreshError) {
+          processQueue(refreshError, null);
+          // Refresh failed — clear tokens and redirect to login
+          try {
+            window.localStorage.removeItem('procura_token');
+            window.localStorage.removeItem('procura_refresh_token');
+            window.localStorage.removeItem('procura_seller');
+          } catch {
+            // ignore storage errors
+          }
+          if (window.location && window.location.pathname !== '/seller/login') {
+            window.location.href = '/seller/login';
+          }
+          return Promise.reject(refreshError);
+        } finally {
+          isRefreshing = false;
+        }
+      } else {
+        // No refresh token — clear and redirect
+        try {
+          window.localStorage.removeItem('procura_token');
+          window.localStorage.removeItem('procura_seller');
+        } catch {
+          // ignore storage errors
+        }
         if (window.location && window.location.pathname !== '/seller/login') {
           window.location.href = '/seller/login';
         }

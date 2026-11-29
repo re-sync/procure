@@ -16,7 +16,8 @@ def test_seller_register_and_login_flow(client: TestClient):
     assert res_reg.status_code == 201
     reg_data = res_reg.json()
     assert "access_token" in reg_data
-    assert "access_token" in reg_data
+    assert "refresh_token" in reg_data
+    assert "token" not in reg_data
     assert reg_data["store"]["slug"] == "pizza-gaza-jogja"
     assert reg_data["store"]["name"] == "Pizza Gaza Yogyakarta"
     assert reg_data["user"]["email"] == "kiki@pizzagaza.com"
@@ -28,6 +29,8 @@ def test_seller_register_and_login_flow(client: TestClient):
     assert res_login.status_code == 200
     login_data = res_login.json()
     assert "access_token" in login_data
+    assert "refresh_token" in login_data
+    assert "token" not in login_data
     assert login_data["store"]["slug"] == "pizza-gaza-jogja"
     assert login_data["user"]["email"] == "kiki@pizzagaza.com"
 
@@ -242,6 +245,7 @@ def test_refresh_token_flow(client: TestClient):
     refresh_data = res_refresh.json()
     assert "access_token" in refresh_data
     assert "refresh_token" in refresh_data
+    assert "token" not in refresh_data
     assert refresh_data["token_type"] == "bearer"
 
     # New access token should work

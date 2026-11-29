@@ -38,7 +38,8 @@ export function AuthProvider({ children }) {
     try {
       const response = await apiClient.post('/auth/login', { email, password });
       const data = response.data;
-      const authToken = data.token || data.access_token;
+      const authToken = data.access_token;
+      const authRefreshToken = data.refresh_token || null;
       const sellerData = {
         user: data.user,
         store: data.store,
@@ -60,7 +61,8 @@ export function AuthProvider({ children }) {
     try {
       const response = await apiClient.post('/auth/register', registerData);
       const data = response.data;
-      const authToken = data.token || data.access_token;
+      const authToken = data.access_token;
+      const authRefreshToken = data.refresh_token || null;
       const sellerData = {
         user: data.user,
         store: data.store,
