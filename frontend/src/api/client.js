@@ -97,8 +97,7 @@ apiClient.interceptors.response.use(
             { refresh_token: refreshToken },
             { headers: { 'Content-Type': 'application/json' } }
           );
-          const { access_token, refresh_token: newRefreshToken, token } = response.data;
-          const newAccessToken = access_token || token;
+          const { access_token: newAccessToken, refresh_token: newRefreshToken } = response.data;
 
           window.localStorage.setItem('procura_token', newAccessToken);
           if (newRefreshToken) {

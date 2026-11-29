@@ -39,7 +39,6 @@ def register(req: RegisterRequest, session: Session = Depends(get_db)) -> TokenR
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,
-        token=access_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),
@@ -58,7 +57,6 @@ def login(req: LoginRequest, session: Session = Depends(get_db)) -> TokenRespons
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,
-        token=access_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),
@@ -141,7 +139,6 @@ def refresh_token(req: RefreshRequest, session: Session = Depends(get_db)) -> To
     return TokenResponse(
         access_token=new_access_token,
         refresh_token=new_refresh_token,
-        token=new_access_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),
