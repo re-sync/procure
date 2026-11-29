@@ -1,74 +1,37 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import apiClient from '../api/client.js';
+import apiClient, { setAccessToken } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => {
-    try {
-      return localStorage.getItem('procura_token') || null;
-    } catch {
-      return null;
-    }
-  });
+  const [token, setToken] = useState(null);
+  const [seller, setSeller] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const [refreshToken, setRefreshToken] = useState(() => {
-    try {
-      return localStorage.getItem('procura_refresh_token') || null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [seller, setSeller] = useState(() => {
-    try {
-      const saved = localStorage.getItem('procura_seller');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [loading, setLoading] = useState(false);
-
-  // Sync token into localStorage
+  // Sync access token to in-memory API client
   useEffect(() => {
-    try {
-      if (token) {
-        localStorage.setItem('procura_token', token);
-      } else {
-        localStorage.removeItem('procura_token');
-      }
-    } catch (err) {
-      console.warn('Gagal menyimpan token ke localStorage:', err);
-    }
+    setAccessToken(token);
   }, [token]);
 
-  // Sync refresh token into localStorage
+  // Restore session in memory on page reload using HttpOnly refresh cookie
   useEffect(() => {
-    try {
-      if (refreshToken) {
-        localStorage.setItem('procura_refresh_token', refreshToken);
-      } else {
-        localStorage.removeItem('procura_refresh_token');
-      }
-    } catch (err) {
-      console.warn('Gagal menyimpan refresh token ke localStorage:', err);
-    }
-  }, [refreshToken]);
-
-  // Sync seller into localStorage
-  useEffect(() => {
-    try {
-      if (seller) {
-        localStorage.setItem('procura_seller', JSON.stringify(seller));
-      } else {
-        localStorage.removeItem('procura_seller');
-      }
-    } catch (err) {
-      console.warn('Gagal menyimpan seller ke localStorage:', err);
-    }
-  }, [seller]);
+    apiClient
+      .post('/auth/refresh', {})
+      .then((res) => {
+        const newToken = res.data?.access_token || res.data?.token;
+        if (newToken) {
+          setToken(newToken);
+          setSeller({ user: res.data.user, store: res.data.store });
+        }
+      })
+      .catch(() => {
+        setToken(null);
+        setSeller(null);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
 
   const login = async (email, password) => {
     setLoading(true);
@@ -83,7 +46,6 @@ export function AuthProvider({ children }) {
       };
 
       setToken(authToken);
-      setRefreshToken(authRefreshToken);
       setSeller(sellerData);
       return { success: true, data };
     } catch (err) {
@@ -107,7 +69,6 @@ export function AuthProvider({ children }) {
       };
 
       setToken(authToken);
-      setRefreshToken(authRefreshToken);
       setSeller(sellerData);
       return { success: true, data };
     } catch (err) {
@@ -119,21 +80,13 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    apiClient.post('/auth/logout').catch(() => {});
     setToken(null);
-    setRefreshToken(null);
     setSeller(null);
-    try {
-      localStorage.removeItem('procura_token');
-      localStorage.removeItem('procura_refresh_token');
-      localStorage.removeItem('procura_seller');
-    } catch (err) {
-      console.warn('Gagal membersihkan auth dari localStorage:', err);
-    }
   };
 
   const value = {
     token,
-    refreshToken,
     seller,
     loading,
     isAuthenticated: !!token,

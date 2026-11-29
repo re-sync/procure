@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
 from sqlmodel import Session, select
 
 from app.common.rate_limit import rate_limit
@@ -9,6 +10,7 @@ from app.common.security import (
     decode_access_token,
     decode_refresh_token,
 )
+from app.config import get_settings
 from app.database import get_db
 from app.dependencies import CurrentSeller, get_current_seller
 from app.models.entities import Store, User
@@ -26,6 +28,25 @@ from app.modules.auth.service import authenticate_seller, register_seller
 
 router = APIRouter()
 
+REFRESH_COOKIE_NAME = "procura_refresh_token"
+REFRESH_COOKIE_PATH = "/api/v1/auth"
+
+
+def _set_refresh_cookie(response: Response, request: Request, token: str) -> None:
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        max_age=get_settings().REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
+        path=REFRESH_COOKIE_PATH,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(key=REFRESH_COOKIE_NAME, path=REFRESH_COOKIE_PATH)
+
 
 @router.post(
     "/register",
@@ -34,8 +55,14 @@ router = APIRouter()
     summary="Register a new seller and store",
     dependencies=[Depends(rate_limit("auth_register", max_requests=10, window_seconds=60))],
 )
-def register(req: RegisterRequest, session: Session = Depends(get_db)) -> TokenResponse:
+def register(
+    req: RegisterRequest,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_db),
+) -> TokenResponse:
     user, store, access_token, refresh_token = register_seller(session, req)
+    _set_refresh_cookie(response, request, refresh_token)
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,
@@ -52,8 +79,14 @@ def register(req: RegisterRequest, session: Session = Depends(get_db)) -> TokenR
     summary="Authenticate seller",
     dependencies=[Depends(rate_limit("auth_login", max_requests=20, window_seconds=60))],
 )
-def login(req: LoginRequest, session: Session = Depends(get_db)) -> TokenResponse:
+def login(
+    req: LoginRequest,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_db),
+) -> TokenResponse:
     user, store, access_token, refresh_token = authenticate_seller(session, req.email, req.password)
+    _set_refresh_cookie(response, request, refresh_token)
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,
@@ -79,14 +112,30 @@ def get_me(
 
 
 @router.post(
+    "/logout",
+    status_code=status.HTTP_200_OK,
+    summary="Clear refresh token cookie",
+)
+def logout(response: Response) -> dict:
+    _clear_refresh_cookie(response)
+    return {"message": "Logged out"}
+
+
+@router.post(
     "/refresh",
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK,
     summary="Refresh access token using a refresh token",
     dependencies=[Depends(rate_limit("auth_refresh", max_requests=30, window_seconds=60))],
 )
-def refresh_token(req: RefreshRequest, session: Session = Depends(get_db)) -> TokenResponse:
-    payload = decode_refresh_token(req.refresh_token)
+def refresh_token(
+    request: Request,
+    response: Response,
+    req: Optional[RefreshRequest] = Body(default=None),
+    session: Session = Depends(get_db),
+) -> TokenResponse:
+    raw_refresh_token = (req.refresh_token if req else None) or request.cookies.get(REFRESH_COOKIE_NAME)
+    payload = decode_refresh_token(raw_refresh_token) if raw_refresh_token else None
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -135,6 +184,7 @@ def refresh_token(req: RefreshRequest, session: Session = Depends(get_db)) -> To
     }
     new_access_token = create_access_token(token_data)
     new_refresh_token = create_refresh_token({"sub": user.id, "store_id": store.id})
+    _set_refresh_cookie(response, request, new_refresh_token)
 
     return TokenResponse(
         access_token=new_access_token,
