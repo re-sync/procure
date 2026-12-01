@@ -721,3 +721,43 @@ def test_category_filter_unknown_category_is_empty(client: TestClient, session: 
     assert data["top_selling_product"] is None
     assert data["low_performing_products"] == []
     assert data["available_categories"] == ["Pizza"]
+
+
+def test_days_filter_calendar_days_revenue_equals_trend(client: TestClient, session: Session, seller_store_setup: dict):
+    """Filter 7 hari = hari ini + 6 tanggal sebelumnya (mulai 00.00 UTC); omzet = jumlah grafik tren."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    today = datetime.now(timezone.utc).date()
+    start = datetime(today.year, today.month, today.day, tzinfo=timezone.utc) - timedelta(days=6)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, start + timedelta(minutes=1))   # masuk
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, start - timedelta(minutes=1))   # di luar
+
+    data = _summary(client, seller_store_setup["headers"], "?days=7")
+    assert data["total_revenue"] == 60000
+    assert sum(t["sales"] for t in data["sales_trend_7d"]) == data["total_revenue"]
+    assert data["sales_trend_7d"][0]["date"] == start.strftime("%Y-%m-%d")
+    assert data["period_comparison"]["current_revenue"] == 60000
+    assert data["period_comparison"]["previous_revenue"] == 45000
+
+
+def test_deep_dive_top_pair_matches_insight_on_tie(client: TestClient, session: Session, seller_store_setup: dict):
+    """Dua pasangan seri 3x: pasangan teratas deep-dive sama dengan pasangan di saran dasbor."""
+    store = seller_store_setup["store"]
+    names = ["Zeta Pizza", "Yoga Pizza", "Alfa Pizza", "Beta Pizza"]
+    prods = []
+    for n in names:
+        p = Product(store_id=store.id, name=n, price=10000, stock=50, category="Pizza", is_active=True)
+        session.add(p)
+        prods.append(p)
+    session.commit()
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    for _ in range(3):
+        _add_order(session, store.id, [prods[0], prods[1]], OrderStatus.SELESAI, t)
+    for _ in range(3):
+        _add_order(session, store.id, [prods[2], prods[3]], OrderStatus.SELESAI, t)
+
+    headers = seller_store_setup["headers"]
+    insight = _summary(client, headers)["actionable_insight"]
+    top = client.get("/api/v1/analytics/seller/deep-dive", headers=headers).json()["basket_cooccurrence"][0]
+    assert top["pair_count"] == 3
+    assert f"'{top['product_a_name']}' dan '{top['product_b_name']}'" in insight

@@ -84,13 +84,24 @@ def _count_pairs(
     return pair_counts, pair_names
 
 
+def _period_start(days: int, now: datetime) -> datetime:
+    """
+    Awal periode "days hari terakhir" dalam hari kalender UTC, termasuk hari ini:
+    pukul 00.00 UTC pada tanggal (hari ini - (days - 1)). Contoh days=7: hari ini dan 6 hari sebelumnya.
+    Dipakai filter periode, grafik tren, dan pembanding 7 hari agar angka antar-kartu sama.
+    """
+    start_date = now.date() - timedelta(days=days - 1)
+    return datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
+
+
 def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> PeriodComparison:
     """
     Q1: omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, dihitung dari waktu sekarang.
-    Rentang setengah terbuka: [now - 7 hari, now) dan [now - 14 hari, now - 7 hari). Tidak memakai filter days.
+    7 hari terakhir = hari ini dan 6 tanggal sebelumnya (hari kalender UTC, sama dengan filter days=7);
+    7 hari sebelumnya = 7 tanggal sebelum itu. Rentang setengah terbuka [awal, akhir). Tidak memakai filter days.
     """
-    current_start = now - timedelta(days=7)
-    previous_start = now - timedelta(days=14)
+    current_start = _period_start(7, now)
+    previous_start = current_start - timedelta(days=7)
 
     def _totals(start: datetime, end: datetime) -> Tuple[int, int]:
         row = session.exec(
@@ -258,11 +269,8 @@ def get_seller_summary(
     - menu terlaris dan produk berkinerja rendah dibatasi pada kategori tersebut.
     Saran tindak lanjut dan pembanding 7 hari tetap dihitung untuk seluruh toko.
     """
-    cutoff = (
-        datetime.now(timezone.utc) - timedelta(days=days)
-        if days is not None
-        else None
-    )
+    # Filter periode dalam hari kalender UTC (hari ini + days-1 tanggal sebelumnya)
+    cutoff = _period_start(days, datetime.now(timezone.utc)) if days is not None else None
 
     # 1. Ambil pesanan untuk toko ini (opsional terfilter periode)
     orders_stmt = select(Order).where(Order.store_id == store_id)
@@ -410,17 +418,14 @@ def get_seller_deep_dive(
     2. Heatmap Aktivitas Pesanan: Sebaran hari (Senin-Minggu) x blok waktu (Pagi/Siang/Sore/Malam/Dini Hari).
     3. Evaluasi Model Rekomendasi: Benchmark Precision@K dan Hit Rate dari model AI.
     """
-    cutoff = (
-        datetime.now(timezone.utc) - timedelta(days=days)
-        if days is not None
-        else None
-    )
+    # Filter periode dalam hari kalender UTC (hari ini + days-1 tanggal sebelumnya)
+    cutoff = _period_start(days, datetime.now(timezone.utc)) if days is not None else None
 
     # 1. Market Basket Analysis (Co-occurrence) pada pesanan valid milik toko ini
     pair_counts, pair_names = _count_pairs(session, store_id, cutoff)
 
-    # Urutkan berdasarkan frekuensi kemunculan tertinggi (top 10)
-    top_pairs = sorted(pair_counts.items(), key=lambda x: x[1], reverse=True)[:10]
+    # Top 10 pasangan; urutan sama dengan saran tindak lanjut: jumlah terbanyak, lalu nama menu (seri tidak acak)
+    top_pairs = sorted(pair_counts.items(), key=lambda x: (-x[1], pair_names[x[0]]))[:10]
 
     basket_cooccurrence: List[BasketCooccurrenceItem] = []
     for (p_a, p_b), count in top_pairs:
