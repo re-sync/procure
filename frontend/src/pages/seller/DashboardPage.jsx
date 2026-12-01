@@ -195,7 +195,7 @@ export default function DashboardPage() {
                     {formatRupiah(summary.total_revenue)}
                   </p>
                   <p className="text-[11px] text-stone-500 mt-0.5">
-                    {category ? `Item kategori ${category}` : 'Pesanan berhasil'}
+                    {category ? `Item kategori ${category}, pesanan tidak ditolak` : 'Pesanan yang tidak ditolak'}
                   </p>
                 </div>
               </div>
@@ -241,7 +241,7 @@ export default function DashboardPage() {
                   <p className="text-xl sm:text-2xl font-bold text-stone-900">
                     {summary.rejection_rate}%
                   </p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan dibatalkan/ditolak</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan ditolak</p>
                 </div>
               </div>
             </div>
@@ -387,7 +387,7 @@ export default function DashboardPage() {
               <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
                 <div>
                   <h3 className="text-sm font-bold text-stone-900">Distribusi Jam Ramai</h3>
-                  <p className="text-xs text-stone-500">Frekuensi pesanan masuk per jam</p>
+                  <p className="text-xs text-stone-500">Jumlah pesanan valid per jam (UTC)</p>
                 </div>
 
                 <div className="h-60 w-full">
