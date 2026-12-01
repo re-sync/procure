@@ -41,7 +41,10 @@ class BasketCooccurrenceItem(BaseModel):
     product_b_id: str = Field(description="ID produk kedua")
     product_b_name: str = Field(description="Nama produk kedua")
     pair_count: int = Field(description="Jumlah kemunculan bersamaan dalam satu pesanan")
-    bundle_suggestion: str = Field(description="Saran promo paket combo/bundling UMKM")
+    meets_combo_threshold: bool = Field(
+        description="True bila pasangan dipesan bersama minimal 3 kali (layak disarankan sebagai paket combo)"
+    )
+    bundle_suggestion: str = Field(description="Saran promo paket combo/bundling UMKM, atau keterangan bukti lemah")
 
 
 class HeatmapCell(BaseModel):

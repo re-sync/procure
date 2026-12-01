@@ -592,3 +592,18 @@ def test_busy_hours_excludes_rejected_orders(client: TestClient, session: Sessio
     hours = {item["hour"]: item["count"] for item in response.json()["busy_hours_distribution"]}
     assert hours[10] == 1
     assert hours[15] == 0
+
+
+def test_deep_dive_combo_threshold_at_three(client: TestClient, session: Session, seller_store_setup: dict):
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    now = datetime.now(timezone.utc)
+    for _ in range(3):
+        _add_order(session, store.id, [p1, p2], OrderStatus.SELESAI, now)
+
+    response = client.get("/api/v1/analytics/seller/deep-dive", headers=seller_store_setup["headers"])
+    assert response.status_code == 200
+    pair = response.json()["basket_cooccurrence"][0]
+    assert pair["pair_count"] == 3
+    assert pair["meets_combo_threshold"] is True
+    assert "Paket Combo" in pair["bundle_suggestion"]

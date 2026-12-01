@@ -270,7 +270,10 @@ def test_deep_dive_cooccurrence_and_heatmap_isolation(
     )
     assert pair_p1_p2 is not None
     assert pair_p1_p2["pair_count"] == 2
-    assert "Paket Combo" in pair_p1_p2["bundle_suggestion"]
+    # Di bawah ambang 3x: belum disarankan sebagai paket combo
+    assert pair_p1_p2["meets_combo_threshold"] is False
+    assert "Bukti lemah" in pair_p1_p2["bundle_suggestion"]
+    assert "Paket Combo" not in pair_p1_p2["bundle_suggestion"]
 
     # Pasangan p1 dan p3 hanya muncul di order 2 (karena order 3 DITOLAK) -> pair_count harus 1
     pair_p1_p3 = next(

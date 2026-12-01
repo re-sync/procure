@@ -316,10 +316,18 @@ def get_seller_deep_dive(
     basket_cooccurrence: List[BasketCooccurrenceItem] = []
     for (p_a, p_b), count in top_pairs:
         name_a, name_b = pair_names[(p_a, p_b)]
-        suggestion = (
-            f"Paket Combo: Diskon bundling untuk '{name_a}' + '{name_b}' "
-            f"(sering dipesan bersama {count}x)."
-        )
+        # Saran combo hanya bila pasangan muncul >= 3 kali (docs/pertanyaan_bisnis.md Q5)
+        meets_threshold = count >= MIN_PAIR_COUNT
+        if meets_threshold:
+            suggestion = (
+                f"Paket Combo: Diskon bundling untuk '{name_a}' + '{name_b}' "
+                f"(sering dipesan bersama {count}x)."
+            )
+        else:
+            suggestion = (
+                f"Bukti lemah: baru dipesan bersama {count}x. "
+                f"Belum disarankan sebagai paket combo (minimal {MIN_PAIR_COUNT}x)."
+            )
         basket_cooccurrence.append(
             BasketCooccurrenceItem(
                 product_a_id=p_a,
@@ -327,6 +335,7 @@ def get_seller_deep_dive(
                 product_b_id=p_b,
                 product_b_name=name_b,
                 pair_count=count,
+                meets_combo_threshold=meets_threshold,
                 bundle_suggestion=suggestion,
             )
         )

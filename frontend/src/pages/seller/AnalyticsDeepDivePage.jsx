@@ -157,7 +157,7 @@ export default function AnalyticsDeepDivePage() {
                   <ShoppingBag className="w-4 h-4 shrink-0" />
                   <h2 className="text-xs font-bold uppercase tracking-wide">Peluang Paket Combo</h2>
                 </div>
-                {topPair ? (
+                {topPair && topPair.meets_combo_threshold ? (
                   <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
                     <strong className="text-stone-900">
                       {topPair.product_a_name} + {topPair.product_b_name}
@@ -165,6 +165,15 @@ export default function AnalyticsDeepDivePage() {
                     paling sering dipesan bersamaan (
                     <strong className="text-stone-900">{topPair.pair_count}x</strong>). Cocok
                     dijadikan paket promo hemat di WhatsApp.
+                  </p>
+                ) : topPair ? (
+                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    Belum ada pasangan menu yang cukup kuat untuk paket combo (minimal dipesan
+                    bersama 3x). Pasangan terbanyak saat ini:{' '}
+                    <strong className="text-stone-900">
+                      {topPair.product_a_name} + {topPair.product_b_name}
+                    </strong>{' '}
+                    ({topPair.pair_count}x).
                   </p>
                 ) : (
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
@@ -225,23 +234,26 @@ export default function AnalyticsDeepDivePage() {
                           <p className="text-xs text-stone-700 bg-white border border-stone-200 rounded p-2.5">
                             {item.bundle_suggestion}
                           </p>
-                          <Button
-                            variant="primary"
-                            onClick={() => handleCopyBundle(item, pairKey)}
-                            className="w-full min-h-[44px]"
-                          >
-                            {copiedKey === pairKey ? (
-                              <>
-                                <Check className="w-4 h-4" />
-                                <span>Teks Promo Tersalin!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-4 h-4" />
-                                <span>Salin Promo WA</span>
-                              </>
-                            )}
-                          </Button>
+                          {/* Tombol promo hanya untuk pasangan yang dipesan bersama minimal 3x */}
+                          {item.meets_combo_threshold && (
+                            <Button
+                              variant="primary"
+                              onClick={() => handleCopyBundle(item, pairKey)}
+                              className="w-full min-h-[44px]"
+                            >
+                              {copiedKey === pairKey ? (
+                                <>
+                                  <Check className="w-4 h-4" />
+                                  <span>Teks Promo Tersalin!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-4 h-4" />
+                                  <span>Salin Promo WA</span>
+                                </>
+                              )}
+                            </Button>
+                          )}
                         </div>
                       );
                     })}
@@ -279,23 +291,28 @@ export default function AnalyticsDeepDivePage() {
                                 {item.bundle_suggestion}
                               </td>
                               <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                <Button
-                                  variant="primary"
-                                  onClick={() => handleCopyBundle(item, pairKey)}
-                                  className="px-3 py-1.5 text-xs whitespace-nowrap"
-                                >
-                                  {copiedKey === pairKey ? (
-                                    <>
-                                      <Check className="w-3.5 h-3.5" />
-                                      <span>Tersalin!</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="w-3.5 h-3.5" />
-                                      <span>Salin Promo WA</span>
-                                    </>
-                                  )}
-                                </Button>
+                                {/* Tombol promo hanya untuk pasangan yang dipesan bersama minimal 3x */}
+                                {item.meets_combo_threshold ? (
+                                  <Button
+                                    variant="primary"
+                                    onClick={() => handleCopyBundle(item, pairKey)}
+                                    className="px-3 py-1.5 text-xs whitespace-nowrap"
+                                  >
+                                    {copiedKey === pairKey ? (
+                                      <>
+                                        <Check className="w-3.5 h-3.5" />
+                                        <span>Tersalin!</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="w-3.5 h-3.5" />
+                                        <span>Salin Promo WA</span>
+                                      </>
+                                    )}
+                                  </Button>
+                                ) : (
+                                  <span className="text-xs text-stone-500">Belum cukup data</span>
+                                )}
                               </td>
                             </tr>
                           );
