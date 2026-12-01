@@ -1,0 +1,96 @@
+# Panduan Serah-Terima Data dan Analitik: Procura (Tim A26-CS051)
+
+Versi 1.0, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+
+Panduan ini untuk anggota tim yang memakai hasil analitik: Full Stack (tampilan dasbor, deploy), AI Engineer (data interaksi), dan Data Science (validasi). Isinya cara menyiapkan data demo, cara memanggil endpoint analitik, dan arti setiap field. Bila panduan ini berbeda dengan kode, kode yang berlaku.
+
+Seluruh data demo adalah data simulasi, bukan data operasional nyata Pizza Gaza.
+
+Dokumen terkait:
+- `docs/pertanyaan_bisnis.md`: pertanyaan bisnis, definisi indikator (bagian 4), dan aturan saran tindak lanjut (bagian 5).
+- `docs/format_data.md`: format tabel dan kolom.
+- `analytics/README.md`: kamus data, label data dummy, dan evaluasi model rekomendasi.
+
+## 1. Menyiapkan data demo
+Data demo dibuat dengan seeder 3 bulan. Jalankan dari folder `backend` pada database kosong:
+
+```bash
+cd backend
+alembic upgrade head
+python scripts/seed_realistic_3months.py
+```
+
+| Hal | Perilaku seeder |
+|---|---|
+| Database kosong | Membuat satu toko demo beserta akun seller dan 8 produk (kategori `Pizza`, `Makanan`, `Camilan`, `Minuman`) |
+| Pesanan | 180 pesanan tersebar 90 hari mundur dari hari seeder dijalankan (`--orders` untuk mengubah jumlah) |
+| Toko yang sudah punya ≥ 50 pesanan | Dilewati, kecuali memakai `--force` |
+| Toko tertentu saja | `--store-slug <slug>` |
+| Hasil berulang | Memakai seed acak tetap, tetapi tanggal ikut bergeser sesuai hari dijalankan |
+
+Akun login toko demo ada di skrip seeder dan `README.md`; tidak disalin ke dokumen ini.
+
+Catatan:
+- Jangan menjalankan seeder dengan `--force` di atas database yang sudah berisi dataset JSON. Hasilnya bercampur: dua gaya nama kategori (misalnya `Beverages` dan `Minuman`) dan menu pizza/ayam masuk ke toko frozen food.
+- Angka di `docs/pertanyaan_bisnis.md` dihitung dari `analytics/data/synthetic_dataset.json`, bukan dari seeder. Angka di dasbor demo memang berbeda.
+
+## 2. Akses endpoint
+Semua endpoint analitik butuh login seller. Toko ditentukan dari token, sehingga tidak ada parameter `store_id` dan seller tidak bisa membaca data toko lain.
+
+1. `POST /api/v1/auth/login` mengembalikan `access_token` di body dan memasang refresh token di cookie HttpOnly `procura_refresh_token` (path `/api/v1/auth`).
+2. Kirim `Authorization: Bearer <access_token>` pada setiap permintaan. Access token berlaku 30 menit (`ACCESS_TOKEN_EXPIRE_MINUTES`).
+3. Bila mendapat 401, panggil `POST /api/v1/auth/refresh` untuk token baru. Refresh token tidak diterima sebagai Bearer token.
+
+## 3. `GET /api/v1/analytics/seller/summary`
+Parameter `days` (opsional, 1-365): hanya pesanan `days` hari terakhir dari waktu sekarang. Tanpa `days` berarti seluruh riwayat.
+
+| Field | Isi | Ikut filter `days`? |
+|---|---|---|
+| `total_revenue` | Omzet pesanan valid (status bukan `DITOLAK`) | Ya |
+| `total_orders` | Semua pesanan, termasuk yang ditolak | Ya |
+| `pending_orders`, `completed_orders` | Pesanan `MENUNGGU_KONFIRMASI` dan `SELESAI` | Ya |
+| `rejection_rate` | Persen pesanan `DITOLAK` (0-100, satu desimal) | Ya |
+| `top_selling_product` | Menu dengan porsi terbanyak pada pesanan valid; `null` bila belum ada | Ya |
+| `sales_trend_7d` | Omzet dan pesanan valid per hari (`date`, `sales`, `orders_count`); 7 hari bila tanpa filter, atau sebanyak `days` | Ya |
+| `busy_hours_distribution` | Jumlah pesanan valid per jam 0-23 (`hour`, `count`), jam dalam UTC | Ya |
+| `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5) | Ya |
+| `period_comparison` | Omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang |
+| `low_performing_products` | Produk aktif di 20% penjualan terbawah (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi naik lalu `VIEW` turun; kosong bila belum ada pesanan | Ya |
+
+Isi `period_comparison`:
+
+| Field | Isi |
+|---|---|
+| `current_start`, `current_end` | Rentang 7 hari terakhir (ISO 8601 UTC); `current_end` = waktu permintaan |
+| `previous_start`, `previous_end` | Rentang 7 hari sebelumnya; `previous_end` = `current_start` |
+| `current_revenue`, `previous_revenue`, `revenue_change` | Omzet kedua periode dan selisihnya (current - previous) |
+| `current_valid_orders`, `previous_valid_orders`, `valid_orders_change` | Jumlah pesanan valid kedua periode dan selisihnya |
+
+Rentang memakai batas awal inklusif dan batas akhir eksklusif, sehingga satu pesanan tidak terhitung di dua periode.
+
+## 4. `GET /api/v1/analytics/seller/deep-dive`
+Parameter `days` sama dengan ringkasan.
+
+| Field | Isi |
+|---|---|
+| `heatmap` | Jumlah pesanan valid per hari (`Senin`..`Minggu`) dan blok waktu (`Pagi` 06-11, `Siang` 11-15, `Sore` 15-18, `Malam` 18-23, `Dini Hari`), jam UTC |
+| `basket_cooccurrence` | Pasangan menu yang dibeli dalam satu pesanan valid (`pair_count`), dengan `meets_combo_threshold` dan `bundle_suggestion` |
+| `recommendation_metrics` | Metrik model rekomendasi milik tim AI. Status dan keabsahan angkanya lihat `analytics/README.md` |
+
+`meets_combo_threshold` bernilai `true` bila pasangan muncul ≥ 3 kali. Di bawah itu, `bundle_suggestion` berisi keterangan "bukti lemah" dan pasangan tersebut tidak disarankan sebagai paket combo.
+
+## 5. Catatan untuk tampilan (frontend)
+- Tombol "Salin Promo WA" di halaman analitik hanya muncul bila `meets_combo_threshold` bernilai `true`.
+- Dasbor dan halaman analitik menampilkan keterangan "Data simulasi untuk demo, bukan data penjualan asli." Hapus atau ubah keterangan ini bila toko sudah memakai data asli.
+- Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.
+- Jam pada grafik jam ramai dan heatmap memakai UTC, sesuai kamus data di `analytics/README.md`.
+- Nama kategori dibaca dari data di database, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda.
+
+## 6. Memeriksa hasil
+Tes otomatis endpoint analitik (dari folder `backend`):
+
+```bash
+python -m pytest tests/test_analytics.py tests/test_analytics_deepdive.py -q
+```
+
+Tes ini mencakup toko tanpa riwayat, pesanan ditolak tidak dihitung ke omzet dan pasangan menu, isolasi data antar-toko, filter periode, aturan saran tindak lanjut 1-5 (aturan 6, toko tanpa produk aktif, belum diuji), pembanding 7 hari, dan daftar produk berkinerja rendah.
