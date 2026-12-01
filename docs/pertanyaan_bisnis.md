@@ -56,6 +56,8 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 
 Nama kategori mengikuti data di database, sehingga daftar kategori dibaca dari data, bukan daftar tetap. Contoh: JSON memakai `Pizza`, `Pasta`, `Frozen Food`, `Beverages`, `Calzone`, `Sides`; seeder memakai `Pizza`, `Makanan`, `Camilan`, `Minuman`.
 
+Filter kategori di dasbor dihitung per item: pesanan yang dihitung adalah pesanan yang memuat minimal satu item kategori tersebut, dan omzetnya hanya subtotal item kategori tersebut (bukan nilai pesanan utuh). Menu terlaris dan produk berkinerja rendah dibatasi pada kategori tersebut. Saran tindak lanjut (bagian 5) dan pembanding 7 hari (Q1) tetap dihitung untuk seluruh toko.
+
 ## 5. Satu saran tindak lanjut per toko
 Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Semua hitungan memakai pesanan pada periode yang dipilih.
 1. Belum ada pesanan pada periode: tampilkan *"Data belum tersedia"* tanpa saran.

@@ -42,20 +42,23 @@ Semua endpoint analitik butuh login seller. Toko ditentukan dari token, sehingga
 3. Bila mendapat 401, panggil `POST /api/v1/auth/refresh` untuk token baru. Refresh token tidak diterima sebagai Bearer token.
 
 ## 3. `GET /api/v1/analytics/seller/summary`
-Parameter `days` (opsional, 1-365): hanya pesanan `days` hari terakhir dari waktu sekarang. Tanpa `days` berarti seluruh riwayat.
+Parameter (keduanya opsional):
+- `days` (1-365): hanya pesanan `days` hari terakhir dari waktu sekarang. Tanpa `days` berarti seluruh riwayat.
+- `category`: salah satu nilai dari `available_categories`. Dihitung per item: pesanan yang dihitung adalah pesanan yang memuat minimal satu item kategori tersebut, dan omzetnya hanya subtotal item kategori tersebut. Kategori yang tidak ada menghasilkan angka 0.
 
-| Field | Isi | Ikut filter `days`? |
-|---|---|---|
-| `total_revenue` | Omzet pesanan valid (status bukan `DITOLAK`) | Ya |
-| `total_orders` | Semua pesanan, termasuk yang ditolak | Ya |
-| `pending_orders`, `completed_orders` | Pesanan `MENUNGGU_KONFIRMASI` dan `SELESAI` | Ya |
-| `rejection_rate` | Persen pesanan `DITOLAK` (0-100, satu desimal) | Ya |
-| `top_selling_product` | Menu dengan porsi terbanyak pada pesanan valid; `null` bila belum ada | Ya |
-| `sales_trend_7d` | Omzet dan pesanan valid per hari (`date`, `sales`, `orders_count`); 7 hari bila tanpa filter, atau sebanyak `days` | Ya |
-| `busy_hours_distribution` | Jumlah pesanan valid per jam 0-23 (`hour`, `count`), jam dalam UTC | Ya |
-| `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5) | Ya |
-| `period_comparison` | Omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang |
-| `low_performing_products` | Produk aktif di 20% penjualan terbawah (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi naik lalu `VIEW` turun; kosong bila belum ada pesanan | Ya |
+| Field | Isi | Ikut `days`? | Ikut `category`? |
+|---|---|---|---|
+| `total_revenue` | Omzet pesanan valid (status bukan `DITOLAK`); dengan `category`, subtotal item kategori saja | Ya | Ya |
+| `total_orders` | Semua pesanan, termasuk yang ditolak | Ya | Ya |
+| `pending_orders`, `completed_orders` | Pesanan `MENUNGGU_KONFIRMASI` dan `SELESAI` | Ya | Ya |
+| `rejection_rate` | Persen pesanan `DITOLAK` (0-100, satu desimal) | Ya | Ya |
+| `top_selling_product` | Menu dengan porsi terbanyak pada pesanan valid; `null` bila belum ada | Ya | Ya |
+| `sales_trend_7d` | Omzet dan pesanan valid per hari (`date`, `sales`, `orders_count`); 7 hari bila tanpa filter, atau sebanyak `days` | Ya | Ya |
+| `busy_hours_distribution` | Jumlah pesanan valid per jam 0-23 (`hour`, `count`), jam dalam UTC | Ya | Ya |
+| `low_performing_products` | Produk aktif di 20% penjualan terbawah (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi naik lalu `VIEW` turun; kosong bila belum ada pesanan | Ya | Ya, 20% dihitung di antara produk kategori tersebut |
+| `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5) | Ya | **Tidak**, selalu seluruh toko |
+| `period_comparison` | Omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang | **Tidak**, selalu seluruh toko |
+| `available_categories` | Daftar kategori produk toko (terurut), untuk isi pilihan filter | Tidak | Tidak |
 
 Isi `period_comparison`:
 
@@ -84,7 +87,8 @@ Parameter `days` sama dengan ringkasan.
 - Dasbor dan halaman analitik menampilkan keterangan "Data simulasi untuk demo, bukan data penjualan asli." Hapus atau ubah keterangan ini bila toko sudah memakai data asli.
 - Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.
 - Jam pada grafik jam ramai dan heatmap memakai UTC, sesuai kamus data di `analytics/README.md`.
-- Nama kategori dibaca dari data di database, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda.
+- Pilihan filter kategori di dasbor diisi dari `available_categories`, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda. Saat kategori dipilih, kotak "Catatan Penjualan" diberi keterangan "(seluruh toko)".
+- Filter kategori baru ada di endpoint ringkasan (dasbor), belum di halaman analitik mendalam.
 
 ## 6. Memeriksa hasil
 Tes otomatis endpoint analitik (dari folder `backend`):
@@ -93,4 +97,4 @@ Tes otomatis endpoint analitik (dari folder `backend`):
 python -m pytest tests/test_analytics.py tests/test_analytics_deepdive.py -q
 ```
 
-Tes ini mencakup toko tanpa riwayat, pesanan ditolak tidak dihitung ke omzet dan pasangan menu, isolasi data antar-toko, filter periode, aturan saran tindak lanjut 1-5 (aturan 6, toko tanpa produk aktif, belum diuji), pembanding 7 hari, dan daftar produk berkinerja rendah.
+Tes ini mencakup toko tanpa riwayat, pesanan ditolak tidak dihitung ke omzet dan pasangan menu, isolasi data antar-toko, filter periode, filter kategori per item, aturan saran tindak lanjut 1-5 (aturan 6, toko tanpa produk aktif, belum diuji), pembanding 7 hari, dan daftar produk berkinerja rendah.
