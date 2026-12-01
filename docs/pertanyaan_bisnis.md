@@ -33,11 +33,11 @@ Batas klaim: hasil menggambarkan pola pada data dummy dan bersifat asosiatif. Ti
 | # | Pertanyaan | Keputusan seller | Cakupan yang dijawab | Keterbatasan pada data ini |
 |---|---|---|---|---|
 | Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet dan jumlah pesanan valid 7 hari terakhir, 7 hari sebelumnya, dan selisihnya. Dihitung mundur dari waktu sekarang, tidak terpengaruh filter periode | Tidak ada pembanding 30 hari. Pesanan terakhir JSON 18 Nov 20:00 UTC, sehingga pada JSON hasilnya bergeser setiap hari dan seluruhnya 0 mulai 3 Des 2026. Pembanding ini bermakna pada data demo dari seeder |
-| Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Peringkat menu dan kontribusi per kategori (filter kategori). Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil |
+| Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Menu terlaris dan omzet per kategori lewat filter kategori. Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil. Peringkat menu lengkap dan persen kontribusi kategori belum ditampilkan di dasbor |
 | Q3 | Pada blok waktu dan hari apa pesanan paling ramai? | Jam operasional, persiapan stok, waktu unggah promosi | Pesanan valid per blok waktu (Pagi 06-11, Siang 11-15, Sore 15-18, Malam 18-23, Dini hari) dan per hari. Pizza Gaza: Malam 92, Siang 58, Sore 38, Pagi 30, Dini hari 6 | Pola dibentuk generator (bobot jam 12-14 dan 18-21). Selisih antar-hari kecil dan tidak boleh dibaca sebagai tren nyata |
 | Q4 | Berapa persen pesanan ditolak? | Mengecek stok dan kapasitas | Tingkat penolakan keseluruhan per toko dan periode (total 16 dari 300 = 5,3%) | Hanya tingkat penolakan. Alasan penolakan tidak dicatat, dan jumlah per jam atau menu terlalu kecil (Dapur Frozen hanya 2 pesanan ditolak) |
 | Q5 | Pasangan menu apa yang dibeli bersamaan, dan seberapa kuat buktinya? | Ide paket combo | Daftar pasangan beserta jumlah kemunculannya. Pasangan dipakai sebagai dasar saran combo hanya bila muncul ≥ 3 kali | Pizza Gaza tidak punya pasangan yang muncul ≥ 3 kali. Dapur Frozen punya 2 pasangan ≥ 3 kali, tetapi tidak ada yang ≥ 5. Umumnya hasilnya "bukti lemah" |
-| Q6 | Produk aktif mana yang berkinerja relatif rendah (penjualan 20% terbawah toko, atau sering dilihat tetapi jarang dibeli)? | Produk untuk dipromosikan, diperbaiki tampilannya, atau dinonaktifkan | Daftar produk 20% terbawah (ambang Pizza Gaza: ≤ 4 porsi), beserta jumlah porsi dan jumlah `VIEW` | Hanya perbandingan relatif. Hampir semua produk pernah terjual (120 dari 121 pada pesanan valid), jadi daftar ini bukan daftar produk mati |
+| Q6 | Produk aktif mana yang berkinerja relatif rendah (penjualan 20% terbawah toko)? | Produk untuk dipromosikan, diperbaiki tampilannya, atau dinonaktifkan | Daftar produk 20% terbawah (ambang Pizza Gaza: ≤ 4 porsi), beserta jumlah porsi dan jumlah `VIEW` | Hanya perbandingan relatif. Hampir semua produk pernah terjual (120 dari 121 pada pesanan valid), jadi daftar ini bukan daftar produk mati |
 
 Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, yang dikerjakan tim AI.
 
@@ -49,9 +49,9 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Omzet | Jumlah `total_amount` pesanan valid | `orders` |
 | Tingkat penolakan | `DITOLAK` / semua pesanan periode | `orders.status` |
 | Menu terlaris | Total `quantity` pada pesanan valid | `order_items` |
-| Kontribusi kategori | `subtotal` pesanan valid per `products.category` / total | `order_items`, `products` |
+| Omzet kategori | Jumlah `subtotal` item pesanan valid per `products.category` | `order_items`, `products` |
 | Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` (UTC, sesuai kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
-| Pasangan menu | Jumlah pesanan yang memuat kedua menu; support, confidence, lift | `order_items` per `order_id` |
+| Pasangan menu | Jumlah pesanan valid yang memuat kedua menu (support, confidence, dan lift belum dihitung) | `order_items` per `order_id` |
 | Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli | `order_items`, `event_interaksi`, `products.is_active` |
 
 Nama kategori mengikuti data di database, sehingga daftar kategori dibaca dari data, bukan daftar tetap. Contoh: JSON memakai `Pizza`, `Pasta`, `Frozen Food`, `Beverages`, `Calzone`, `Sides`; seeder memakai `Pizza`, `Makanan`, `Camilan`, `Minuman`.
@@ -74,5 +74,6 @@ Pada data resmi (seluruh periode): Dapur Frozen Mitra memenuhi aturan 3 (dua pas
 - Data dummy: pola jam ramai dan ko-okurensi dibentuk generator, sehingga mencerminkan aturan generator dan bukan perilaku pelanggan nyata. Hal ini ditulis di laporan dan di UI ("data simulasi").
 - Data demo (seeder): pasangan menu yang sering dibeli bersama berasal dari tiga pasangan tetap yang disisipkan generator, dan sebaran jam diatur bobot generator. Saran combo dan blok ramai pada demo mencerminkan aturan seeder. Nama dan alamat pelanggan di seeder fiktif.
 - Filter 7 hari memuat sedikit pesanan, sehingga satu-dua pesanan ditolak dapat mengubah saran (misalnya memicu aturan penolakan > 20%). Ini efek sampel kecil, bukan tanda masalah operasional.
+- Zona waktu: jam pesanan disimpan dan ditampilkan dalam UTC. Generator JSON dan seeder menaruh jam makan (sekitar 12-14 dan 19-21) langsung sebagai jam UTC, sedangkan pesanan dari aplikasi tersimpan dalam UTC sebenarnya (19.00 WIB = 12.00 UTC). Pada data asli, jam ramai dan blok waktu (Q3, aturan 4) akan bergeser 7 jam dibanding data dummy. Cara penanganannya belum diputuskan tim.
 - Alasan penolakan, data biaya atau laba, dan pelanggan berulang tidak tersedia (tiap pesanan punya `sesi_id` unik). Penyebab penolakan, profit, dan loyalitas pelanggan berada di luar cakupan.
 - Penjualan antar-produk nyaris merata, sehingga insight yang muncul cenderung datar. Ini keterbatasan data dummy, bukan temuan bisnis.

@@ -1,6 +1,6 @@
 # Format Data Pesanan dan Interaksi: Procura (Tim A26-CS051)
 
-Versi 1.0, November 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.1, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Dokumen ini mencatat format data yang dipakai di kode. Sumber acuannya `backend/app/models/entities.py`, `backend/app/models/enums.py`, dan `analytics/data/synthetic_dataset.json`. Bila kode dan dokumen ini berbeda, kode yang berlaku.
 
@@ -80,11 +80,13 @@ Dihitung dari `synthetic_dataset.json` pada 24 Nov 2026:
 - Rekomendasi lewat `GET /api/v1/recommendations/{store_id}` dengan `k`, `sesi_id` (atau header `X-Session-ID`), dan `strategy` (opsional). Respons memuat `strategy_used` (`ITEM_BASED_COSINE`, `TRUNCATED_SVD`, atau `POPULARITY_FALLBACK`) dan daftar produk berskor.
 
 ### Data Science (keluaran untuk tim lain)
-Endpoint analitik memerlukan login seller dan hanya mengembalikan data toko seller itu. Parameter `days` (1 sampai 365) memfilter periode terakhir.
+Endpoint analitik memerlukan login seller dan hanya mengembalikan data toko seller itu. Parameter `days` (1 sampai 365) memfilter periode terakhir; ringkasan juga menerima `category`.
 | Endpoint | Isi respons |
 |---|---|
-| `GET /api/v1/analytics/seller/summary` | `total_revenue`, `total_orders`, `pending_orders`, `completed_orders`, `rejection_rate`, `top_selling_product`, `sales_trend_7d`, `busy_hours_distribution`, `actionable_insight` |
-| `GET /api/v1/analytics/seller/deep-dive` | `heatmap` (hari x blok waktu), `basket_cooccurrence` (pasangan produk beserta `pair_count`), `recommendation_metrics` (`precision_at_2`, `precision_at_4`, `hit_rate`) |
+| `GET /api/v1/analytics/seller/summary` | `total_revenue`, `total_orders`, `pending_orders`, `completed_orders`, `rejection_rate`, `top_selling_product`, `sales_trend_7d`, `busy_hours_distribution`, `actionable_insight`, `period_comparison`, `low_performing_products`, `available_categories` |
+| `GET /api/v1/analytics/seller/deep-dive` | `heatmap` (hari x blok waktu), `basket_cooccurrence` (pasangan produk beserta `pair_count` dan `meets_combo_threshold`), `recommendation_metrics` (`precision_at_2`, `precision_at_4`, `hit_rate`) |
+
+Arti setiap field, parameter, dan cara pakainya ada di `docs/serah_terima_analitik.md`.
 
 ## 5. Cara memakai dataset
 1. Dataset ada di `analytics/data/synthetic_dataset.json` (kunci: `users`, `stores`, `products`, `orders`, `order_items`, `events`).

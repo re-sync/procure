@@ -28,9 +28,11 @@ python scripts/seed_realistic_3months.py
 | Toko tertentu saja | `--store-slug <slug>` |
 | Hasil berulang | Memakai seed acak tetap, tetapi tanggal ikut bergeser sesuai hari dijalankan |
 
-Akun login toko demo ada di skrip seeder dan `README.md`; tidak disalin ke dokumen ini.
+Akun login toko demo dibuat oleh skrip seeder dan tercantum di skrip itu; tidak disalin ke dokumen ini. Akun contoh di `README.md` bukan akun yang dibuat seeder.
 
 Catatan:
+- **Jalankan seeder di database kosong menjelang demo.** Pesanan seeder berakhir di hari seeder dijalankan, sedangkan pembanding 7 hari dan filter periode dihitung dari waktu sekarang. Bila jarak seeding ke demo lebih dari 7 hari, kartu "7 hari terakhir" dan filter 7 hari kosong; lebih dari 14 hari, kedua kolom pembanding bernilai 0.
+- Pada hari seeder dijalankan, sebagian pesanan bisa bertanggal lebih lambat dari jam saat itu (seeder memilih jam acak). Akibatnya total filter 7 hari dapat sedikit berbeda dari kartu pembanding pada hari yang sama.
 - Jangan menjalankan seeder dengan `--force` di atas database yang sudah berisi dataset JSON. Hasilnya bercampur: dua gaya nama kategori (misalnya `Beverages` dan `Minuman`) dan menu pizza/ayam masuk ke toko frozen food.
 - Angka di `docs/pertanyaan_bisnis.md` dihitung dari `analytics/data/synthetic_dataset.json`, bukan dari seeder. Angka di dasbor demo memang berbeda.
 
@@ -86,7 +88,7 @@ Parameter `days` sama dengan ringkasan.
 - Tombol "Salin Promo WA" di halaman analitik hanya muncul bila `meets_combo_threshold` bernilai `true`.
 - Dasbor dan halaman analitik menampilkan keterangan "Data simulasi untuk demo, bukan data penjualan asli." Hapus atau ubah keterangan ini bila toko sudah memakai data asli.
 - Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.
-- Jam pada grafik jam ramai dan heatmap memakai UTC, sesuai kamus data di `analytics/README.md`.
+- Jam pada grafik jam ramai dan heatmap memakai UTC, sesuai kamus data di `analytics/README.md`. Data dummy menaruh jam makan langsung sebagai jam UTC, sedangkan pesanan dari aplikasi tersimpan dalam UTC sebenarnya, jadi pada data asli jam akan bergeser 7 jam dari WIB. Cara penanganannya (konversi ke WIB atau label UTC) belum diputuskan tim; lihat `docs/pertanyaan_bisnis.md` bagian 6.
 - Pilihan filter kategori di dasbor diisi dari `available_categories`, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda. Saat kategori dipilih, kotak "Catatan Penjualan" diberi keterangan "(seluruh toko)".
 - Filter kategori baru ada di endpoint ringkasan (dasbor), belum di halaman analitik mendalam.
 

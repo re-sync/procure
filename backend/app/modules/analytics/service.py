@@ -253,7 +253,7 @@ def get_seller_summary(
 
     Filter kategori (opsional) dihitung per item:
     - pesanan yang dihitung = pesanan yang memuat minimal satu item kategori tersebut;
-    - omzet = subtotal item kategori tersebut saja (sesuai "kontribusi kategori" di
+    - omzet = subtotal item kategori tersebut saja (sesuai "omzet kategori" di
       docs/pertanyaan_bisnis.md bagian 4), bukan total_amount pesanan utuh;
     - menu terlaris dan produk berkinerja rendah dibatasi pada kategori tersebut.
     Saran tindak lanjut dan pembanding 7 hari tetap dihitung untuk seluruh toko.
