@@ -59,7 +59,7 @@ export default function AnalyticsDeepDivePage() {
     setBasketPage,
     heatmapMatrix,
     maxOrderCount,
-    peakSlot,
+    busyTime,
     recommendationMetrics,
     chartData,
     bestModel,
@@ -136,15 +136,21 @@ export default function AnalyticsDeepDivePage() {
                   <Flame className="w-4 h-4 shrink-0" />
                   <h2 className="text-xs font-bold uppercase tracking-wide">Waktu Paling Ramai</h2>
                 </div>
-                {peakSlot && peakSlot.order_count > 0 ? (
+                {busyTime && busyTime.topSlots.length === 1 ? (
                   <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-                    Pesanan paling ramai terjadi pada{' '}
+                    Blok{' '}
+                    <strong className="text-stone-900">{busyTime.topSlots[0]}</strong> (
+                    {TIME_SLOT_DESCRIPTIONS[busyTime.topSlots[0]]} UTC) paling ramai:{' '}
                     <strong className="text-stone-900">
-                      {peakSlot.day_of_week} {peakSlot.time_slot}
-                    </strong>{' '}
-                    ({TIME_SLOT_DESCRIPTIONS[peakSlot.time_slot]}) dengan{' '}
-                    <strong className="text-stone-900">{peakSlot.order_count} pesanan</strong>.
-                    Siapkan stok ekstra sebelum jam ini.
+                      {busyTime.slotCount} dari {busyTime.total} pesanan valid ({busyTime.percent}%)
+                    </strong>
+                    .{busyTime.topDay ? ` Hari teramai: ${busyTime.topDay}.` : ''} Siapkan stok
+                    ekstra sebelum blok ini.
+                  </p>
+                ) : busyTime ? (
+                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    Belum ada blok waktu yang paling ramai: {busyTime.topSlots.join(' dan ')} sama-sama
+                    memuat {busyTime.slotCount} pesanan valid.
                   </p>
                 ) : (
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">

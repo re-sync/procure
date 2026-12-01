@@ -54,6 +54,39 @@ export function buildHeatmapMatrix(heatmapCells = []) {
 }
 
 /**
+ * Ringkasan waktu ramai dari heatmap, konsisten dengan aturan saran 4 di backend:
+ * pesanan valid dijumlahkan per blok waktu (semua hari), lalu dicari blok teratas.
+ * Mengembalikan null bila belum ada pesanan. topSlots berisi lebih dari satu blok bila seri.
+ * topDay = hari dengan pesanan terbanyak, null bila seri.
+ */
+export function summarizeBusyTime(heatmapCells = []) {
+  const slotTotals = Object.fromEntries(TIME_SLOTS.map((s) => [s, 0]));
+  const dayTotals = Object.fromEntries(DAYS_OF_WEEK.map((d) => [d, 0]));
+  let total = 0;
+  for (const cell of heatmapCells || []) {
+    if (slotTotals[cell.time_slot] === undefined || dayTotals[cell.day_of_week] === undefined) continue;
+    slotTotals[cell.time_slot] += cell.order_count;
+    dayTotals[cell.day_of_week] += cell.order_count;
+    total += cell.order_count;
+  }
+  if (total === 0) return null;
+
+  const maxSlot = Math.max(...Object.values(slotTotals));
+  const topSlots = TIME_SLOTS.filter((s) => slotTotals[s] === maxSlot);
+  const maxDay = Math.max(...Object.values(dayTotals));
+  const topDays = DAYS_OF_WEEK.filter((d) => dayTotals[d] === maxDay);
+
+  return {
+    topSlots,
+    slotCount: maxSlot,
+    total,
+    percent: Math.round((maxSlot / total) * 100),
+    topDay: topDays.length === 1 ? topDays[0] : null,
+    dayCount: maxDay,
+  };
+}
+
+/**
  * Mencari hari dan blok waktu puncak dengan jumlah pesanan tertinggi.
  */
 export function findPeakSlot(heatmapCells = []) {

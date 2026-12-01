@@ -3,6 +3,7 @@ import apiClient from '../api/client.js';
 import {
   buildHeatmapMatrix,
   findPeakSlot,
+  summarizeBusyTime,
   generateBundlePromoDraft,
 } from '../utils/analyticsDeepDive.js';
 
@@ -56,6 +57,7 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
     [heatmapCells]
   );
   const peakSlot = useMemo(() => findPeakSlot(heatmapCells), [heatmapCells]);
+  const busyTime = useMemo(() => summarizeBusyTime(heatmapCells), [heatmapCells]);
 
   const recommendationMetrics = deepDiveData?.recommendation_metrics || [];
   const chartData = useMemo(
@@ -96,6 +98,7 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
     heatmapMatrix,
     maxOrderCount,
     peakSlot,
+    busyTime,
     recommendationMetrics,
     chartData,
     bestModel,
