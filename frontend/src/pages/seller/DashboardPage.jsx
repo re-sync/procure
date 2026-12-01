@@ -54,6 +54,8 @@ export default function DashboardPage() {
     products,
     days,
     setDays,
+    category,
+    setCategory,
     loading,
     error,
     formattedSalesTrend,
@@ -95,6 +97,20 @@ export default function DashboardPage() {
               <option value="7">7 Hari Terakhir</option>
               <option value="30">30 Hari Terakhir</option>
               <option value="90">90 Hari Terakhir</option>
+            </select>
+
+            <select
+              aria-label="Filter kategori ringkasan"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="bg-white text-stone-700 border border-stone-300 text-xs sm:text-sm font-medium px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+            >
+              <option value="">Semua Kategori</option>
+              {(summary?.available_categories || []).map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
             </select>
 
             <button
@@ -145,7 +161,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 block mb-0.5">
-                Catatan Penjualan
+                Catatan Penjualan{category ? ' (seluruh toko)' : ''}
               </span>
               <p className="text-xs sm:text-sm text-stone-800 leading-relaxed">
                 {summary.actionable_insight}
@@ -178,7 +194,9 @@ export default function DashboardPage() {
                   <p className="text-xl sm:text-2xl font-bold text-stone-900">
                     {formatRupiah(summary.total_revenue)}
                   </p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan berhasil</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    {category ? `Item kategori ${category}` : 'Pesanan berhasil'}
+                  </p>
                 </div>
               </div>
 
@@ -239,7 +257,7 @@ export default function DashboardPage() {
                     <div>
                       <h3 className="text-sm font-bold text-stone-900">7 Hari Terakhir vs 7 Hari Sebelumnya</h3>
                       <p className="text-xs text-stone-500">
-                        Pesanan valid, dihitung dari hari ini dan tidak terpengaruh filter periode
+                        Pesanan valid seluruh toko, dihitung dari hari ini dan tidak terpengaruh filter
                       </p>
                     </div>
                     <table className="w-full text-xs sm:text-sm">
@@ -278,7 +296,7 @@ export default function DashboardPage() {
                 <div>
                   <h3 className="text-sm font-bold text-stone-900">Produk dengan Penjualan Terendah</h3>
                   <p className="text-xs text-stone-500">
-                    20% penjualan terbawah pada periode terpilih, termasuk yang belum terjual
+                    20% penjualan terbawah pada periode{category ? ` dan kategori ${category}` : ''} terpilih, termasuk yang belum terjual
                   </p>
                 </div>
                 {summary.low_performing_products?.length ? (

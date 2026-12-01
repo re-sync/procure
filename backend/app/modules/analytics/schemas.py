@@ -57,7 +57,10 @@ class SellerSummaryResponse(BaseModel):
         description="Pembanding 7 hari terakhir vs 7 hari sebelumnya, dihitung dari waktu sekarang (tidak terpengaruh filter days)"
     )
     low_performing_products: List[LowPerformerItem] = Field(
-        description="Produk aktif di 20% penjualan terbawah toko pada periode, terurut porsi naik lalu VIEW turun; kosong bila belum ada pesanan"
+        description="Produk aktif di 20% penjualan terbawah toko (atau kategori terpilih) pada periode, terurut porsi naik lalu VIEW turun; kosong bila belum ada pesanan"
+    )
+    available_categories: List[str] = Field(
+        description="Daftar kategori produk toko untuk pilihan filter kategori, dibaca dari data"
     )
 
 

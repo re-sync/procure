@@ -120,20 +120,24 @@ def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> Peri
 
 
 def _list_low_performers(
-    session: Session, store_id: str, cutoff: Optional[datetime]
+    session: Session, store_id: str, cutoff: Optional[datetime], category: Optional[str] = None
 ) -> List[LowPerformerItem]:
     """
     Q6: produk aktif dengan penjualan (total quantity pada pesanan valid) di 20% terbawah toko.
     Produk aktif yang belum pernah terjual ikut dihitung (quantity 0).
     Ambang: k = ceil(20% x jumlah produk aktif); semua produk dengan quantity <= nilai ke-k masuk daftar.
     Urutan: penjualan terkecil, lalu VIEW terbanyak (sering dilihat tapi jarang dibeli), lalu nama.
-    Daftar kosong bila toko tidak punya produk aktif.
+    Bila category diisi, perbandingan 20% hanya di antara produk aktif kategori tersebut.
+    Daftar kosong bila toko (atau kategori) tidak punya produk aktif.
     """
-    products = session.exec(
+    products_stmt = (
         select(Product.id, Product.name)
         .where(Product.store_id == store_id)
         .where(Product.is_active == True)  # noqa: E712
-    ).all()
+    )
+    if category:
+        products_stmt = products_stmt.where(Product.category == category)
+    products = session.exec(products_stmt).all()
     if not products:
         return []
 
@@ -237,7 +241,7 @@ def _build_actionable_insight(
 
 
 def get_seller_summary(
-    session: Session, store_id: str, days: Optional[int] = None
+    session: Session, store_id: str, days: Optional[int] = None, category: Optional[str] = None
 ) -> SellerSummaryResponse:
     """
     Agregasi data analitik performa toko seller:
@@ -246,6 +250,13 @@ def get_seller_summary(
     3. Distribusi jam ramai transaksi (0-23).
     4. Tren omzet dan jumlah pesanan (default 7 hari, atau sesuai filter days).
     5. Menu terlaris dan insight bisnis kontekstual.
+
+    Filter kategori (opsional) dihitung per item:
+    - pesanan yang dihitung = pesanan yang memuat minimal satu item kategori tersebut;
+    - omzet = subtotal item kategori tersebut saja (sesuai "kontribusi kategori" di
+      docs/pertanyaan_bisnis.md bagian 4), bukan total_amount pesanan utuh;
+    - menu terlaris dan produk berkinerja rendah dibatasi pada kategori tersebut.
+    Saran tindak lanjut dan pembanding 7 hari tetap dihitung untuk seluruh toko.
     """
     cutoff = (
         datetime.now(timezone.utc) - timedelta(days=days)
@@ -257,20 +268,38 @@ def get_seller_summary(
     orders_stmt = select(Order).where(Order.store_id == store_id)
     if cutoff is not None:
         orders_stmt = orders_stmt.where(Order.created_at >= cutoff)
-    all_orders: List[Order] = list(session.exec(orders_stmt).all())
+    store_orders: List[Order] = list(session.exec(orders_stmt).all())
+    store_valid_orders = [o for o in store_orders if o.status != OrderStatus.DITOLAK]
+
+    # 1b. Filter kategori: subtotal item kategori per pesanan
+    category_subtotal: Dict[str, int] = {}
+    if category:
+        cat_stmt = (
+            select(OrderItem.order_id, OrderItem.subtotal)
+            .join(Order, OrderItem.order_id == Order.id)
+            .join(Product, OrderItem.product_id == Product.id)
+            .where(Order.store_id == store_id)
+            .where(Product.category == category)
+        )
+        if cutoff is not None:
+            cat_stmt = cat_stmt.where(Order.created_at >= cutoff)
+        for order_id, subtotal in session.exec(cat_stmt).all():
+            category_subtotal[order_id] = category_subtotal.get(order_id, 0) + int(subtotal)
+        all_orders = [o for o in store_orders if o.id in category_subtotal]
+    else:
+        all_orders = store_orders
+
+    def _order_value(o: Order) -> int:
+        return category_subtotal[o.id] if category else o.total_amount
 
     total_orders = len(all_orders)
     pending_orders = sum(1 for o in all_orders if o.status == OrderStatus.MENUNGGU_KONFIRMASI)
     completed_orders = sum(1 for o in all_orders if o.status == OrderStatus.SELESAI)
-    rejected_orders = sum(1 for o in all_orders if o.status == OrderStatus.DITOLAK)
-
-    rejection_rate = (
-        round((rejected_orders / total_orders * 100.0), 1) if total_orders > 0 else 0.0
-    )
+    rejection_rate = _rejection_rate(all_orders)
 
     # 2. Pesanan valid (bukan DITOLAK) untuk perhitungan omzet dan tren penjualan
     valid_orders = [o for o in all_orders if o.status != OrderStatus.DITOLAK]
-    total_revenue = sum(o.total_amount for o in valid_orders)
+    total_revenue = sum(_order_value(o) for o in valid_orders)
 
     # 3. Distribusi jam pesanan valid (0-23); pesanan DITOLAK tidak dihitung,
     #    sama dengan definisi blok waktu di docs/pertanyaan_bisnis.md bagian 4
@@ -291,7 +320,7 @@ def get_seller_summary(
     for o in valid_orders:
         d_str = o.created_at.strftime("%Y-%m-%d")
         if d_str in daily_stats:
-            daily_stats[d_str]["sales"] += o.total_amount
+            daily_stats[d_str]["sales"] += _order_value(o)
             daily_stats[d_str]["orders_count"] += 1
 
     sales_trend_7d = [
@@ -312,28 +341,41 @@ def get_seller_summary(
     )
     if cutoff is not None:
         item_stmt = item_stmt.where(Order.created_at >= cutoff)
+    if category:
+        item_stmt = item_stmt.join(Product, OrderItem.product_id == Product.id).where(Product.category == category)
     item_stmt = item_stmt.group_by(OrderItem.product_name).order_by(func.sum(OrderItem.quantity).desc())
     top_row = session.exec(item_stmt).first()
     top_selling_product: Optional[str] = top_row[0] if top_row else None
 
     # 6. Produk berkinerja rendah (Q6); kosong bila belum ada pesanan pada periode
-    low_performing_products = (
-        _list_low_performers(session, store_id, cutoff) if total_orders > 0 else []
+    store_low_performers = (
+        _list_low_performers(session, store_id, cutoff) if store_orders else []
     )
+    if category:
+        low_performing_products = (
+            _list_low_performers(session, store_id, cutoff, category) if all_orders else []
+        )
+    else:
+        low_performing_products = store_low_performers
 
-    # 7. Satu saran tindak lanjut (aturan di docs/pertanyaan_bisnis.md bagian 5)
+    # 7. Satu saran tindak lanjut untuk seluruh toko (aturan di docs/pertanyaan_bisnis.md bagian 5)
     actionable_insight = _build_actionable_insight(
         session=session,
         store_id=store_id,
         cutoff=cutoff,
-        total_orders=total_orders,
-        rejection_rate=rejection_rate,
-        valid_orders=valid_orders,
-        low_performers=low_performing_products,
+        total_orders=len(store_orders),
+        rejection_rate=_rejection_rate(store_orders),
+        valid_orders=store_valid_orders,
+        low_performers=store_low_performers,
     )
 
-    # 8. Pembanding 7 hari (Q1), selalu dari waktu sekarang, tidak terpengaruh filter days
+    # 8. Pembanding 7 hari (Q1), selalu dari waktu sekarang, tidak terpengaruh filter
     period_comparison = _compare_last_7_days(session, store_id, datetime.now(timezone.utc))
+
+    # 9. Daftar kategori produk toko untuk pilihan filter (dibaca dari data, bukan daftar tetap)
+    available_categories = sorted(
+        session.exec(select(Product.category).where(Product.store_id == store_id).distinct()).all()
+    )
 
     return SellerSummaryResponse(
         total_revenue=total_revenue,
@@ -347,7 +389,16 @@ def get_seller_summary(
         actionable_insight=actionable_insight,
         period_comparison=period_comparison,
         low_performing_products=low_performing_products,
+        available_categories=available_categories,
     )
+
+
+def _rejection_rate(orders: List[Order]) -> float:
+    """Persen pesanan DITOLAK dari semua pesanan (satu desimal); 0 bila tidak ada pesanan."""
+    if not orders:
+        return 0.0
+    rejected = sum(1 for o in orders if o.status == OrderStatus.DITOLAK)
+    return round(rejected / len(orders) * 100.0, 1)
 
 
 def get_seller_deep_dive(

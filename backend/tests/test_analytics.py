@@ -666,3 +666,58 @@ def test_low_performing_products_list_sorted(client: TestClient, session: Sessio
         ("Pizza Dilihat Saja", 0, 2),
         ("Pizza Sepi", 0, 0),
     ]
+
+
+def _summary(client: TestClient, headers: dict, query: str = "") -> dict:
+    response = client.get(f"/api/v1/analytics/seller/summary{query}", headers=headers)
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_category_filter_counts_category_items_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Filter kategori per item: omzet = subtotal item kategori saja; pesanan = yang memuat item kategori."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # Pizza 60.000 dan 45.000
+    es_teh = Product(store_id=store.id, name="Es Teh", price=10000, stock=50, category="Minuman", is_active=True)
+    session.add(es_teh)
+    session.commit()
+    session.refresh(es_teh)
+
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    _add_order(session, store.id, [p1, es_teh], OrderStatus.SELESAI, t)  # campuran
+    _add_order(session, store.id, [es_teh], OrderStatus.SELESAI, t)      # minuman saja
+    _add_order(session, store.id, [p2], OrderStatus.DITOLAK, t)          # pizza ditolak
+
+    headers = seller_store_setup["headers"]
+    semua = _summary(client, headers)
+    pizza = _summary(client, headers, "?category=Pizza")
+    minuman = _summary(client, headers, "?category=Minuman")
+
+    assert semua["available_categories"] == ["Minuman", "Pizza"]
+    assert semua["total_revenue"] == 80000
+
+    # Pizza: pesanan campuran + pesanan ditolak; omzet hanya item pizza (bukan 70.000 pesanan utuh)
+    assert pizza["total_orders"] == 2
+    assert pizza["total_revenue"] == 60000
+    assert pizza["rejection_rate"] == 50.0
+    assert pizza["top_selling_product"] == "Pizza Rendang Spesial"
+    assert all(i["product_name"].startswith("Pizza") for i in pizza["low_performing_products"])
+
+    assert minuman["total_orders"] == 2
+    assert minuman["total_revenue"] == 20000
+    assert minuman["top_selling_product"] == "Es Teh"
+
+    # Saran dan pembanding 7 hari tetap untuk seluruh toko
+    assert pizza["actionable_insight"] == semua["actionable_insight"]
+    assert minuman["period_comparison"]["current_revenue"] == semua["period_comparison"]["current_revenue"] == 80000
+
+
+def test_category_filter_unknown_category_is_empty(client: TestClient, session: Session, seller_store_setup: dict):
+    store = seller_store_setup["store"]
+    _add_order(session, store.id, [seller_store_setup["prod1"]], OrderStatus.SELESAI, datetime.now(timezone.utc))
+    data = _summary(client, seller_store_setup["headers"], "?category=Tidak%20Ada")
+    assert data["total_orders"] == 0
+    assert data["total_revenue"] == 0
+    assert data["top_selling_product"] is None
+    assert data["low_performing_products"] == []
+    assert data["available_categories"] == ["Pizza"]
