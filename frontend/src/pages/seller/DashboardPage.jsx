@@ -32,6 +32,18 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useSellerDashboard } from '../../hooks/useSellerDashboard.js';
 import { formatRupiah } from '../../utils/format.js';
 
+// Tanggal singkat untuk rentang pembanding, contoh "24 Nov"
+function formatShortDate(iso) {
+  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+}
+
+// Selisih bertanda beserta warnanya: naik hijau, turun merah, tetap abu-abu
+function formatChange(value, formatter = (v) => v) {
+  if (value > 0) return { text: `+${formatter(value)}`, className: 'text-emerald-700' };
+  if (value < 0) return { text: `-${formatter(Math.abs(value))}`, className: 'text-red-700' };
+  return { text: 'Tetap', className: 'text-stone-500' };
+}
+
 export default function DashboardPage() {
   const { seller } = useAuth();
   const storeName = seller?.store?.name || 'Toko Anda';
@@ -213,6 +225,86 @@ export default function DashboardPage() {
                   </p>
                   <p className="text-[11px] text-stone-500 mt-0.5">Pesanan dibatalkan/ditolak</p>
                 </div>
+              </div>
+            </div>
+
+            {/* Pembanding 7 hari (Q1) dan produk berkinerja rendah (Q6) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {summary.period_comparison && (() => {
+                const cmp = summary.period_comparison;
+                const revenueChange = formatChange(cmp.revenue_change, formatRupiah);
+                const ordersChange = formatChange(cmp.valid_orders_change, (v) => `${v} pesanan`);
+                return (
+                  <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-stone-900">7 Hari Terakhir vs 7 Hari Sebelumnya</h3>
+                      <p className="text-xs text-stone-500">
+                        Pesanan valid, dihitung dari hari ini dan tidak terpengaruh filter periode
+                      </p>
+                    </div>
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead>
+                        <tr className="text-left text-stone-500 border-b border-stone-200">
+                          <th className="py-2 font-medium"></th>
+                          <th className="py-2 font-medium">
+                            {formatShortDate(cmp.current_start)} - {formatShortDate(cmp.current_end)}
+                          </th>
+                          <th className="py-2 font-medium">
+                            {formatShortDate(cmp.previous_start)} - {formatShortDate(cmp.previous_end)}
+                          </th>
+                          <th className="py-2 font-medium">Selisih</th>
+                        </tr>
+                      </thead>
+                      <tbody className="text-stone-900">
+                        <tr className="border-b border-stone-100">
+                          <td className="py-2 text-stone-600">Omzet</td>
+                          <td className="py-2 font-semibold">{formatRupiah(cmp.current_revenue)}</td>
+                          <td className="py-2">{formatRupiah(cmp.previous_revenue)}</td>
+                          <td className={`py-2 font-semibold ${revenueChange.className}`}>{revenueChange.text}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2 text-stone-600">Pesanan</td>
+                          <td className="py-2 font-semibold">{cmp.current_valid_orders}</td>
+                          <td className="py-2">{cmp.previous_valid_orders}</td>
+                          <td className={`py-2 font-semibold ${ordersChange.className}`}>{ordersChange.text}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+
+              <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900">Produk dengan Penjualan Terendah</h3>
+                  <p className="text-xs text-stone-500">
+                    20% penjualan terbawah pada periode terpilih, termasuk yang belum terjual
+                  </p>
+                </div>
+                {summary.low_performing_products?.length ? (
+                  <div className="max-h-48 overflow-y-auto">
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead className="sticky top-0 bg-white">
+                        <tr className="text-left text-stone-500 border-b border-stone-200">
+                          <th className="py-2 font-medium">Produk</th>
+                          <th className="py-2 font-medium text-right">Porsi terjual</th>
+                          <th className="py-2 font-medium text-right">Dilihat</th>
+                        </tr>
+                      </thead>
+                      <tbody className="text-stone-900">
+                        {summary.low_performing_products.map((item) => (
+                          <tr key={item.product_id} className="border-b border-stone-100">
+                            <td className="py-2 pr-2">{item.product_name}</td>
+                            <td className="py-2 text-right">{item.quantity}</td>
+                            <td className="py-2 text-right">{item.view_count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-xs text-stone-500">Belum ada pesanan pada periode ini.</p>
+                )}
               </div>
             </div>
 
