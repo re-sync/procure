@@ -69,6 +69,7 @@ export default function DashboardPage() {
             <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
               Ringkasan penjualan, pesanan masuk, dan pembuatan materi promosi WhatsApp.
             </p>
+            <p className="text-[11px] text-stone-500 mt-0.5">Data simulasi untuk demo, bukan data penjualan asli.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

@@ -83,6 +83,7 @@ export default function AnalyticsDeepDivePage() {
               Ringkasan waktu tersibuk, pasangan menu favorit untuk promo paket, dan performa saran
               menu di etalase Anda.
             </p>
+            <p className="text-[11px] text-stone-400">Data simulasi untuk demo, bukan data penjualan asli.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
