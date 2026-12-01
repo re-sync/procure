@@ -45,7 +45,7 @@ Semua endpoint analitik butuh login seller. Toko ditentukan dari token, sehingga
 
 ## 3. `GET /api/v1/analytics/seller/summary`
 Parameter (keduanya opsional):
-- `days` (1-365): hanya pesanan `days` hari terakhir dari waktu sekarang. Tanpa `days` berarti seluruh riwayat.
+- `days` (1-365): hanya pesanan `days` hari terakhir dalam hari kalender UTC, yaitu hari ini dan `days`-1 tanggal sebelumnya, mulai pukul 00.00 UTC. Batas yang sama dipakai grafik tren dan pembanding 7 hari, sehingga `total_revenue` sama dengan jumlah `sales_trend_7d`. Tanpa `days` berarti seluruh riwayat.
 - `category`: salah satu nilai dari `available_categories`. Dihitung per item: pesanan yang dihitung adalah pesanan yang memuat minimal satu item kategori tersebut, dan omzetnya hanya subtotal item kategori tersebut. Kategori yang tidak ada menghasilkan angka 0.
 
 | Field | Isi | Ikut `days`? | Ikut `category`? |
@@ -66,7 +66,7 @@ Isi `period_comparison`:
 
 | Field | Isi |
 |---|---|
-| `current_start`, `current_end` | Rentang 7 hari terakhir (ISO 8601 UTC); `current_end` = waktu permintaan |
+| `current_start`, `current_end` | Rentang 7 hari terakhir (ISO 8601 UTC): `current_start` = pukul 00.00 UTC enam tanggal sebelum hari ini, `current_end` = waktu permintaan |
 | `previous_start`, `previous_end` | Rentang 7 hari sebelumnya; `previous_end` = `current_start` |
 | `current_revenue`, `previous_revenue`, `revenue_change` | Omzet kedua periode dan selisihnya (current - previous) |
 | `current_valid_orders`, `previous_valid_orders`, `valid_orders_change` | Jumlah pesanan valid kedua periode dan selisihnya |
@@ -86,6 +86,8 @@ Parameter `days` sama dengan ringkasan.
 
 ## 5. Catatan untuk tampilan (frontend)
 - Tombol "Salin Promo WA" di halaman analitik hanya muncul bila `meets_combo_threshold` bernilai `true`.
+- Kartu "Waktu Paling Ramai" di halaman analitik menjumlahkan heatmap per blok waktu dari semua hari (fungsi `summarizeBusyTime`), sama dengan aturan saran 4, lalu menyebut hari teramai. Bila dua blok seri, kartu menyatakan belum ada blok yang paling ramai.
+- Urutan `basket_cooccurrence` sama dengan aturan saran 3 (jumlah terbanyak, lalu nama menu), sehingga pasangan teratas di halaman analitik sama dengan pasangan di saran dasbor.
 - Dasbor dan halaman analitik menampilkan keterangan "Data simulasi untuk demo, bukan data penjualan asli." Hapus atau ubah keterangan ini bila toko sudah memakai data asli.
 - Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.
 - Jam pada grafik jam ramai dan heatmap memakai UTC, sesuai kamus data di `analytics/README.md`. Data dummy menaruh jam makan langsung sebagai jam UTC, sedangkan pesanan dari aplikasi tersimpan dalam UTC sebenarnya, jadi pada data asli jam akan bergeser 7 jam dari WIB. Cara penanganannya (konversi ke WIB atau label UTC) belum diputuskan tim; lihat `docs/pertanyaan_bisnis.md` bagian 6.

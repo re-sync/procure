@@ -32,7 +32,7 @@ Batas klaim: hasil menggambarkan pola pada data dummy dan bersifat asosiatif. Ti
 
 | # | Pertanyaan | Keputusan seller | Cakupan yang dijawab | Keterbatasan pada data ini |
 |---|---|---|---|---|
-| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet dan jumlah pesanan valid 7 hari terakhir, 7 hari sebelumnya, dan selisihnya. Dihitung mundur dari waktu sekarang, tidak terpengaruh filter periode | Tidak ada pembanding 30 hari. Pesanan terakhir JSON 18 Nov 20:00 UTC, sehingga pada JSON hasilnya bergeser setiap hari dan seluruhnya 0 mulai 3 Des 2026. Pembanding ini bermakna pada data demo dari seeder |
+| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet dan jumlah pesanan valid 7 hari terakhir (hari ini dan 6 tanggal sebelumnya), 7 tanggal sebelumnya, dan selisihnya. Dihitung dari waktu sekarang, tidak terpengaruh filter periode | Tidak ada pembanding 30 hari. Pesanan terakhir JSON 18 Nov 20:00 UTC, sehingga pada JSON hasilnya bergeser setiap hari dan seluruhnya 0 mulai 2 Des 2026. Pembanding ini bermakna pada data demo dari seeder |
 | Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Menu terlaris dan omzet per kategori lewat filter kategori. Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil. Peringkat menu lengkap dan persen kontribusi kategori belum ditampilkan di dasbor |
 | Q3 | Pada blok waktu dan hari apa pesanan paling ramai? | Jam operasional, persiapan stok, waktu unggah promosi | Pesanan valid per blok waktu (Pagi 06-11, Siang 11-15, Sore 15-18, Malam 18-23, Dini hari) dan per hari. Pizza Gaza: Malam 92, Siang 58, Sore 38, Pagi 30, Dini hari 6 | Pola dibentuk generator (bobot jam 12-14 dan 18-21). Selisih antar-hari kecil dan tidak boleh dibaca sebagai tren nyata |
 | Q4 | Berapa persen pesanan ditolak? | Mengecek stok dan kapasitas | Tingkat penolakan keseluruhan per toko dan periode (total 16 dari 300 = 5,3%) | Hanya tingkat penolakan. Alasan penolakan tidak dicatat, dan jumlah per jam atau menu terlalu kecil (Dapur Frozen hanya 2 pesanan ditolak) |
@@ -44,6 +44,7 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 ## 4. Definisi indikator (mengikuti kode dan `analytics/README.md`)
 | Indikator | Definisi | Sumber |
 |---|---|---|
+| Periode "N hari terakhir" | Hari ini dan N-1 tanggal sebelumnya, dimulai pukul 00.00 UTC (hari kalender). Dipakai filter periode, grafik tren, dan pembanding 7 hari, sehingga omzet sama dengan jumlah grafik tren | `orders.created_at` |
 | Jumlah pesanan | Semua pesanan toko pada periode | `orders.created_at` |
 | Pesanan valid | Pesanan yang statusnya bukan DITOLAK | `orders.status` |
 | Omzet | Jumlah `total_amount` pesanan valid | `orders` |
@@ -63,8 +64,8 @@ Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek beruru
 1. Belum ada pesanan pada periode: tampilkan *"Data belum tersedia"* tanpa saran.
 2. Tingkat penolakan lebih dari 20% (Q4): *"Periksa ketersediaan stok atau kapasitas operasional."* Aturan ini didahulukan karena paling mendesak bagi seller.
 3. Ada pasangan menu yang muncul ≥ 3 kali pada pesanan valid (Q5): *"Tawarkan paket combo X + Y."* Bila ada beberapa, dipakai pasangan yang paling sering muncul; bila sama, menurut urutan nama menu.
-4. Blok waktu teratas memuat ≥ 35% dari seluruh pesanan valid periode (Q3): *"Unggah promosi menjelang blok ramai."*
-5. Ada produk aktif di 20% penjualan terbawah toko, termasuk produk yang belum terjual (Q6): *"Promosikan atau perbaiki tampilan produk Z."* Bila ada beberapa, dipilih penjualan terkecil, lalu yang paling sering dilihat (`VIEW`).
+4. Blok waktu teratas memuat ≥ 35% dari seluruh pesanan valid periode (Q3): *"Unggah promosi menjelang blok ramai."* Pesanan dijumlahkan per blok dari semua hari. Bila dua blok seri, dipakai blok yang lebih awal dalam urutan Pagi, Siang, Sore, Malam, Dini Hari.
+5. Ada produk aktif di 20% penjualan terbawah toko, termasuk produk yang belum terjual (Q6): *"Promosikan atau perbaiki tampilan produk Z."* Batasnya porsi produk ke-k dari bawah, dengan k = 20% x jumlah produk aktif (dibulatkan ke atas). Semua produk dengan porsi sama dengan batas ikut masuk, sehingga daftar bisa lebih dari 20% (JSON, Pizza Gaza: 28 dari 106 produk). Bila ada beberapa, dipilih penjualan terkecil, lalu yang paling sering dilihat (`VIEW`).
 6. Toko tidak punya produk aktif: tampilkan *"Data belum tersedia"* tanpa saran.
 
 Pada data resmi (seluruh periode): Dapur Frozen Mitra memenuhi aturan 3 (dua pasangan masing-masing muncul 3 kali), sedangkan Pizza Gaza memenuhi aturan 4 (blok Malam memuat 92 dari 224 pesanan valid, 41%).
