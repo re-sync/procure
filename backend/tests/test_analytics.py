@@ -1,12 +1,12 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.common.security import create_access_token
-from app.models.entities import Order, OrderItem, Product, Store, User
-from app.models.enums import OrderStatus, UserRole
+from app.models.entities import EventInteraksi, Order, OrderItem, Product, Store, User
+from app.models.enums import EventType, OrderStatus, UserRole
 
 
 @pytest.fixture(name="seller_store_setup")
@@ -607,3 +607,62 @@ def test_deep_dive_combo_threshold_at_three(client: TestClient, session: Session
     assert pair["pair_count"] == 3
     assert pair["meets_combo_threshold"] is True
     assert "Paket Combo" in pair["bundle_suggestion"]
+
+
+def test_period_comparison_last_7_days_from_now(client: TestClient, session: Session, seller_store_setup: dict):
+    """Q1: 7 hari terakhir vs 7 hari sebelumnya dari waktu sekarang, hanya pesanan valid, tidak ikut filter days."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    now = datetime.now(timezone.utc)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, now - timedelta(days=2))      # 7 hari terakhir
+    _add_order(session, store.id, [p2], OrderStatus.DITOLAK, now - timedelta(days=3))      # ditolak, tidak dihitung
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, now - timedelta(days=10))     # 7 hari sebelumnya
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, now - timedelta(days=20))     # di luar 14 hari
+
+    for query in ("", "?days=30"):
+        response = client.get(f"/api/v1/analytics/seller/summary{query}", headers=seller_store_setup["headers"])
+        assert response.status_code == 200
+        cmp = response.json()["period_comparison"]
+        assert cmp["current_revenue"] == 60000
+        assert cmp["previous_revenue"] == 45000
+        assert cmp["revenue_change"] == 15000
+        assert cmp["current_valid_orders"] == 1
+        assert cmp["previous_valid_orders"] == 1
+        assert cmp["valid_orders_change"] == 0
+        assert cmp["previous_end"] == cmp["current_start"]
+
+
+def test_period_comparison_empty_store(client: TestClient, seller_store_setup: dict):
+    response = client.get("/api/v1/analytics/seller/summary", headers=seller_store_setup["headers"])
+    cmp = response.json()["period_comparison"]
+    assert (cmp["current_revenue"], cmp["previous_revenue"], cmp["revenue_change"]) == (0, 0, 0)
+    assert (cmp["current_valid_orders"], cmp["previous_valid_orders"], cmp["valid_orders_change"]) == (0, 0, 0)
+    assert response.json()["low_performing_products"] == []
+
+
+def test_low_performing_products_list_sorted(client: TestClient, session: Session, seller_store_setup: dict):
+    """Q6: semua produk aktif di 20% terbawah, terurut porsi naik lalu VIEW turun; produk nonaktif tidak masuk."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    seen = Product(store_id=store.id, name="Pizza Dilihat Saja", price=50000, stock=5, category="Pizza", is_active=True)
+    unseen = Product(store_id=store.id, name="Pizza Sepi", price=50000, stock=5, category="Pizza", is_active=True)
+    once = Product(store_id=store.id, name="Pizza Sekali", price=50000, stock=5, category="Pizza", is_active=True)
+    inactive = Product(store_id=store.id, name="AAA Nonaktif", price=50000, stock=5, category="Pizza", is_active=False)
+    for p in (seen, unseen, once, inactive):
+        session.add(p)
+    session.commit()
+    for _ in range(2):
+        session.add(EventInteraksi(store_id=store.id, product_id=seen.id, sesi_id="sesi-uji", jenis=EventType.VIEW))
+    session.commit()
+
+    now = datetime.now(timezone.utc)
+    for prods in ([p1], [p1], [p1], [p2], [p2], [once]):
+        _add_order(session, store.id, prods, OrderStatus.SELESAI, now - timedelta(hours=1))
+
+    response = client.get("/api/v1/analytics/seller/summary", headers=seller_store_setup["headers"])
+    items = response.json()["low_performing_products"]
+    # 5 produk aktif -> k = ceil(0,2 x 5) = 1 -> ambang 0 porsi -> dua produk yang belum terjual
+    assert [(i["product_name"], i["quantity"], i["view_count"]) for i in items] == [
+        ("Pizza Dilihat Saja", 0, 2),
+        ("Pizza Sepi", 0, 0),
+    ]

@@ -13,7 +13,9 @@ from app.modules.analytics.schemas import (
     BasketCooccurrenceItem,
     BusyHourItem,
     HeatmapCell,
+    LowPerformerItem,
     ModelMetricItem,
+    PeriodComparison,
     SalesTrendItem,
     SellerDeepDiveResponse,
     SellerSummaryResponse,
@@ -82,14 +84,50 @@ def _count_pairs(
     return pair_counts, pair_names
 
 
-def _find_low_performer(
-    session: Session, store_id: str, cutoff: Optional[datetime]
-) -> Optional[Tuple[str, int, int]]:
+def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> PeriodComparison:
     """
-    Produk aktif dengan penjualan (total quantity pada pesanan valid) di 20% terbawah toko.
+    Q1: omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, dihitung dari waktu sekarang.
+    Rentang setengah terbuka: [now - 7 hari, now) dan [now - 14 hari, now - 7 hari). Tidak memakai filter days.
+    """
+    current_start = now - timedelta(days=7)
+    previous_start = now - timedelta(days=14)
+
+    def _totals(start: datetime, end: datetime) -> Tuple[int, int]:
+        row = session.exec(
+            select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount), 0))
+            .where(Order.store_id == store_id)
+            .where(Order.status != OrderStatus.DITOLAK)
+            .where(Order.created_at >= start)
+            .where(Order.created_at < end)
+        ).one()
+        return int(row[0]), int(row[1])
+
+    cur_orders, cur_revenue = _totals(current_start, now)
+    prev_orders, prev_revenue = _totals(previous_start, current_start)
+
+    return PeriodComparison(
+        current_start=current_start.isoformat(),
+        current_end=now.isoformat(),
+        previous_start=previous_start.isoformat(),
+        previous_end=current_start.isoformat(),
+        current_revenue=cur_revenue,
+        previous_revenue=prev_revenue,
+        revenue_change=cur_revenue - prev_revenue,
+        current_valid_orders=cur_orders,
+        previous_valid_orders=prev_orders,
+        valid_orders_change=cur_orders - prev_orders,
+    )
+
+
+def _list_low_performers(
+    session: Session, store_id: str, cutoff: Optional[datetime]
+) -> List[LowPerformerItem]:
+    """
+    Q6: produk aktif dengan penjualan (total quantity pada pesanan valid) di 20% terbawah toko.
     Produk aktif yang belum pernah terjual ikut dihitung (quantity 0).
-    Dari kandidat, dipilih penjualan terkecil, lalu VIEW terbanyak (sering dilihat tapi jarang dibeli), lalu nama.
-    Mengembalikan (nama, quantity, jumlah VIEW) atau None bila toko tidak punya produk aktif.
+    Ambang: k = ceil(20% x jumlah produk aktif); semua produk dengan quantity <= nilai ke-k masuk daftar.
+    Urutan: penjualan terkecil, lalu VIEW terbanyak (sering dilihat tapi jarang dibeli), lalu nama.
+    Daftar kosong bila toko tidak punya produk aktif.
     """
     products = session.exec(
         select(Product.id, Product.name)
@@ -97,7 +135,7 @@ def _find_low_performer(
         .where(Product.is_active == True)  # noqa: E712
     ).all()
     if not products:
-        return None
+        return []
 
     qty_stmt = (
         select(OrderItem.product_id, func.sum(OrderItem.quantity))
@@ -118,13 +156,21 @@ def _find_low_performer(
         view_stmt = view_stmt.where(EventInteraksi.created_at >= cutoff)
     views_by_product = {pid: int(c) for pid, c in session.exec(view_stmt.group_by(EventInteraksi.product_id)).all()}
 
-    rows = [(name, qty_by_product.get(pid, 0), views_by_product.get(pid, 0)) for pid, name in products]
-    sorted_qty = sorted(r[1] for r in rows)
+    rows = [
+        LowPerformerItem(
+            product_id=pid,
+            product_name=name,
+            quantity=qty_by_product.get(pid, 0),
+            view_count=views_by_product.get(pid, 0),
+        )
+        for pid, name in products
+    ]
+    sorted_qty = sorted(r.quantity for r in rows)
     k = max(1, math.ceil(LOW_PERFORMER_SHARE * len(sorted_qty)))
     threshold = sorted_qty[k - 1]
 
-    candidates = [r for r in rows if r[1] <= threshold]
-    return min(candidates, key=lambda r: (r[1], -r[2], r[0]))
+    candidates = [r for r in rows if r.quantity <= threshold]
+    return sorted(candidates, key=lambda r: (r.quantity, -r.view_count, r.product_name))
 
 
 def _build_actionable_insight(
@@ -134,6 +180,7 @@ def _build_actionable_insight(
     total_orders: int,
     rejection_rate: float,
     valid_orders: List[Order],
+    low_performers: List[LowPerformerItem],
 ) -> str:
     """
     Satu saran tindak lanjut per toko (docs/pertanyaan_bisnis.md bagian 5).
@@ -178,11 +225,11 @@ def _build_actionable_insight(
                 "Unggah promosi menjelang blok ramai tersebut."
             )
 
-    low = _find_low_performer(session, store_id, cutoff)
-    if low is not None:
-        name, qty, views = low
+    if low_performers:
+        low = low_performers[0]
         return (
-            f"'{name}' termasuk 20% penjualan terbawah toko ({qty} porsi, dilihat {views} kali). "
+            f"'{low.product_name}' termasuk 20% penjualan terbawah toko "
+            f"({low.quantity} porsi, dilihat {low.view_count} kali). "
             "Promosikan atau perbaiki tampilan produk tersebut."
         )
 
@@ -269,7 +316,12 @@ def get_seller_summary(
     top_row = session.exec(item_stmt).first()
     top_selling_product: Optional[str] = top_row[0] if top_row else None
 
-    # 6. Satu saran tindak lanjut (aturan di docs/pertanyaan_bisnis.md bagian 5)
+    # 6. Produk berkinerja rendah (Q6); kosong bila belum ada pesanan pada periode
+    low_performing_products = (
+        _list_low_performers(session, store_id, cutoff) if total_orders > 0 else []
+    )
+
+    # 7. Satu saran tindak lanjut (aturan di docs/pertanyaan_bisnis.md bagian 5)
     actionable_insight = _build_actionable_insight(
         session=session,
         store_id=store_id,
@@ -277,7 +329,11 @@ def get_seller_summary(
         total_orders=total_orders,
         rejection_rate=rejection_rate,
         valid_orders=valid_orders,
+        low_performers=low_performing_products,
     )
+
+    # 8. Pembanding 7 hari (Q1), selalu dari waktu sekarang, tidak terpengaruh filter days
+    period_comparison = _compare_last_7_days(session, store_id, datetime.now(timezone.utc))
 
     return SellerSummaryResponse(
         total_revenue=total_revenue,
@@ -289,6 +345,8 @@ def get_seller_summary(
         sales_trend_7d=sales_trend_7d,
         busy_hours_distribution=busy_hours_distribution,
         actionable_insight=actionable_insight,
+        period_comparison=period_comparison,
+        low_performing_products=low_performing_products,
     )
 
 

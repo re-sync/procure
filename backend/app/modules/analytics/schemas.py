@@ -17,6 +17,30 @@ class BusyHourItem(BaseModel):
     count: int = Field(description="Jumlah pesanan pada jam tersebut")
 
 
+class PeriodComparison(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    current_start: str = Field(description="Awal 7 hari terakhir (ISO 8601 UTC, inklusif)")
+    current_end: str = Field(description="Akhir 7 hari terakhir = waktu permintaan (ISO 8601 UTC, eksklusif)")
+    previous_start: str = Field(description="Awal 7 hari sebelumnya (ISO 8601 UTC, inklusif)")
+    previous_end: str = Field(description="Akhir 7 hari sebelumnya = current_start (eksklusif)")
+    current_revenue: int = Field(description="Omzet pesanan valid 7 hari terakhir")
+    previous_revenue: int = Field(description="Omzet pesanan valid 7 hari sebelumnya")
+    revenue_change: int = Field(description="Selisih omzet: current_revenue - previous_revenue")
+    current_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari terakhir")
+    previous_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari sebelumnya")
+    valid_orders_change: int = Field(description="Selisih pesanan valid: current - previous")
+
+
+class LowPerformerItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: str = Field(description="ID produk")
+    product_name: str = Field(description="Nama produk")
+    quantity: int = Field(description="Total porsi terjual pada pesanan valid periode (0 bila belum terjual)")
+    view_count: int = Field(description="Jumlah event VIEW produk pada periode")
+
+
 class SellerSummaryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -29,6 +53,12 @@ class SellerSummaryResponse(BaseModel):
     sales_trend_7d: List[SalesTrendItem] = Field(description="Tren penjualan 7 hari terakhir")
     busy_hours_distribution: List[BusyHourItem] = Field(description="Distribusi jam pesanan valid (bukan DITOLAK) 0-23")
     actionable_insight: str = Field(description="Insight bisnis kontekstual untuk penjual")
+    period_comparison: PeriodComparison = Field(
+        description="Pembanding 7 hari terakhir vs 7 hari sebelumnya, dihitung dari waktu sekarang (tidak terpengaruh filter days)"
+    )
+    low_performing_products: List[LowPerformerItem] = Field(
+        description="Produk aktif di 20% penjualan terbawah toko pada periode, terurut porsi naik lalu VIEW turun; kosong bila belum ada pesanan"
+    )
 
 
 # --- Task 14 Deep-Dive Analytics Schemas ---
