@@ -86,7 +86,8 @@ Parameter `days` sama dengan ringkasan.
 
 ## 5. Catatan untuk tampilan (frontend)
 - Tombol "Salin Promo WA" di halaman analitik hanya muncul bila `meets_combo_threshold` bernilai `true`.
-- Kartu "Waktu Paling Ramai" di halaman analitik menjumlahkan heatmap per blok waktu dari semua hari (fungsi `summarizeBusyTime`), sama dengan aturan saran 4, lalu menyebut hari teramai. Bila dua blok seri, kartu menyatakan belum ada blok yang paling ramai.
+- Kartu "Waktu Paling Ramai" di halaman analitik menjumlahkan heatmap per blok waktu dari semua hari (fungsi `summarizeBusyTime`), sama dengan aturan saran 4, lalu menyebut hari teramai. Bila beberapa blok seri, kartu dan saran dasbor sama-sama menyebut semua blok tersebut. Persen dibulatkan .5 ke atas di backend dan frontend agar angkanya sama.
+- Label tanggal kartu pembanding diformat dalam UTC; batas akhir periode sebelumnya ditampilkan sebagai tanggal sehari sebelum `current_start` karena batas akhirnya eksklusif.
 - Urutan `basket_cooccurrence` sama dengan aturan saran 3 (jumlah terbanyak, lalu nama menu), sehingga pasangan teratas di halaman analitik sama dengan pasangan di saran dasbor.
 - Dasbor dan halaman analitik menampilkan keterangan "Data simulasi untuk demo, bukan data penjualan asli." Hapus atau ubah keterangan ini bila toko sudah memakai data asli.
 - Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.

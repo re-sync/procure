@@ -64,7 +64,7 @@ Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek beruru
 1. Belum ada pesanan pada periode: tampilkan *"Data belum tersedia"* tanpa saran.
 2. Tingkat penolakan lebih dari 20% (Q4): *"Periksa ketersediaan stok atau kapasitas operasional."* Aturan ini didahulukan karena paling mendesak bagi seller.
 3. Ada pasangan menu yang muncul ≥ 3 kali pada pesanan valid (Q5): *"Tawarkan paket combo X + Y."* Bila ada beberapa, dipakai pasangan yang paling sering muncul; bila sama, menurut urutan nama menu.
-4. Blok waktu teratas memuat ≥ 35% dari seluruh pesanan valid periode (Q3): *"Unggah promosi menjelang blok ramai."* Pesanan dijumlahkan per blok dari semua hari. Bila dua blok seri, dipakai blok yang lebih awal dalam urutan Pagi, Siang, Sore, Malam, Dini Hari.
+4. Blok waktu teratas memuat ≥ 35% dari seluruh pesanan valid periode (Q3): *"Unggah promosi menjelang blok ramai."* Pesanan dijumlahkan per blok dari semua hari. Bila beberapa blok seri di puncak, semua blok itu disebut dalam saran. Persen dibulatkan ke bilangan bulat terdekat (.5 ke atas).
 5. Ada produk aktif di 20% penjualan terbawah toko, termasuk produk yang belum terjual (Q6): *"Promosikan atau perbaiki tampilan produk Z."* Batasnya porsi produk ke-k dari bawah, dengan k = 20% x jumlah produk aktif (dibulatkan ke atas). Semua produk dengan porsi sama dengan batas ikut masuk, sehingga daftar bisa lebih dari 20% (JSON, Pizza Gaza: 28 dari 106 produk). Bila ada beberapa, dipilih penjualan terkecil, lalu yang paling sering dilihat (`VIEW`).
 6. Toko tidak punya produk aktif: tampilkan *"Data belum tersedia"* tanpa saran.
 
