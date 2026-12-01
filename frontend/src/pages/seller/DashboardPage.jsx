@@ -32,9 +32,11 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useSellerDashboard } from '../../hooks/useSellerDashboard.js';
 import { formatRupiah } from '../../utils/format.js';
 
-// Tanggal singkat untuk rentang pembanding, contoh "24 Nov"
-function formatShortDate(iso) {
-  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+// Tanggal singkat untuk rentang pembanding, contoh "24 Nov". Memakai UTC seperti perhitungan backend.
+// offsetDays = -1 untuk batas akhir eksklusif, agar label menunjukkan tanggal terakhir yang dihitung.
+function formatShortDate(iso, offsetDays = 0) {
+  const date = new Date(new Date(iso).getTime() + offsetDays * 24 * 60 * 60 * 1000);
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 // Selisih bertanda beserta warnanya: naik hijau, turun merah, tetap abu-abu
@@ -268,7 +270,7 @@ export default function DashboardPage() {
                             {formatShortDate(cmp.current_start)} - {formatShortDate(cmp.current_end)}
                           </th>
                           <th className="py-2 font-medium">
-                            {formatShortDate(cmp.previous_start)} - {formatShortDate(cmp.previous_end)}
+                            {formatShortDate(cmp.previous_start)} - {formatShortDate(cmp.previous_end, -1)}
                           </th>
                           <th className="py-2 font-medium">Selisih</th>
                         </tr>

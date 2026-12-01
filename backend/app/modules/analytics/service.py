@@ -230,14 +230,23 @@ def _build_actionable_insight(
         slot_counts: Dict[str, int] = {s: 0 for s in TIME_SLOTS}
         for o in valid_orders:
             slot_counts[_get_time_slot(o.created_at.hour)] += 1
-        top_slot = max(TIME_SLOTS, key=lambda s: slot_counts[s])
-        top_count = slot_counts[top_slot]
+        n_valid = len(valid_orders)
+        top_count = max(slot_counts.values())
+        top_slots = [s for s in TIME_SLOTS if slot_counts[s] == top_count]
         # Bandingkan dengan bilangan bulat agar 35,0% tepat tetap lolos
-        if top_count * 100 >= PEAK_SLOT_MIN_PERCENT * len(valid_orders):
-            percent = round(top_count / len(valid_orders) * 100)
+        if top_count * 100 >= PEAK_SLOT_MIN_PERCENT * n_valid:
+            # Pembulatan .5 ke atas (bilangan bulat), sama dengan Math.round di frontend
+            percent = (top_count * 200 + n_valid) // (2 * n_valid)
+            if len(top_slots) == 1:
+                return (
+                    f"Blok {top_slots[0]} memuat {percent}% pesanan valid ({top_count} dari {n_valid}). "
+                    "Unggah promosi menjelang blok ramai tersebut."
+                )
+            # Seri: sebut semua blok teratas, sama dengan kartu "Waktu Paling Ramai" di halaman analitik
             return (
-                f"Blok {top_slot} memuat {percent}% pesanan valid ({top_count} dari {len(valid_orders)}). "
-                "Unggah promosi menjelang blok ramai tersebut."
+                f"Blok {' dan '.join(top_slots)} sama ramainya, masing-masing memuat {percent}% "
+                f"pesanan valid ({top_count} dari {n_valid}). "
+                "Unggah promosi menjelang blok-blok ramai tersebut."
             )
 
     if low_performers:

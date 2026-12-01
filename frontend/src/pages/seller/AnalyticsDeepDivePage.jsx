@@ -149,8 +149,10 @@ export default function AnalyticsDeepDivePage() {
                   </p>
                 ) : busyTime ? (
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                    Belum ada blok waktu yang paling ramai: {busyTime.topSlots.join(' dan ')} sama-sama
-                    memuat {busyTime.slotCount} pesanan valid.
+                    Blok{' '}
+                    <strong className="text-stone-900">{busyTime.topSlots.join(' dan ')}</strong> sama
+                    ramainya: masing-masing {busyTime.slotCount} dari {busyTime.total} pesanan valid (
+                    {busyTime.percent}%). Siapkan stok ekstra sebelum blok-blok ini.
                   </p>
                 ) : (
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
@@ -349,7 +351,8 @@ export default function AnalyticsDeepDivePage() {
                     </h2>
                   </div>
                   <p className="text-xs sm:text-sm text-stone-600">
-                    Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak.
+                    Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak. Jam dalam
+                    UTC.
                   </p>
                 </div>
               </div>

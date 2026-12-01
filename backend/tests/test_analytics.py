@@ -761,3 +761,30 @@ def test_deep_dive_top_pair_matches_insight_on_tie(client: TestClient, session: 
     top = client.get("/api/v1/analytics/seller/deep-dive", headers=headers).json()["basket_cooccurrence"][0]
     assert top["pair_count"] == 3
     assert f"'{top['product_a_name']}' dan '{top['product_b_name']}'" in insight
+
+
+def test_insight_busy_block_tie_names_all_blocks(client: TestClient, session: Session, seller_store_setup: dict):
+    """Dua blok seri (masing-masing 50%): saran menyebut keduanya, tidak memilih salah satu."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    day = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, day.replace(hour=12))
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, day.replace(hour=19))
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "Blok Siang dan Malam sama ramainya, masing-masing memuat 50% pesanan valid (1 dari 2)" in insight
+
+
+def test_insight_busy_block_percent_rounds_half_up(client: TestClient, session: Session, seller_store_setup: dict):
+    """17 dari 40 = 42,5% dibulatkan 43% (sama dengan Math.round di frontend), bukan 42%."""
+    store = seller_store_setup["store"]
+    prods = [Product(store_id=store.id, name=f"Menu {i:02d}", price=10000, stock=99, category="Pizza", is_active=True) for i in range(40)]
+    for p in prods:
+        session.add(p)
+    session.commit()
+    day = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    # 17 Malam, 8 Pagi, 8 Siang, 7 Sore; tiap pesanan menu berbeda agar tidak ada pasangan
+    hours = [19] * 17 + [7] * 8 + [12] * 8 + [16] * 7
+    for p, h in zip(prods, hours):
+        _add_order(session, store.id, [p], OrderStatus.SELESAI, day.replace(hour=h))
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "Blok Malam memuat 43% pesanan valid (17 dari 40)" in insight
