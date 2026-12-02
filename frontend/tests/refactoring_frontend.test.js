@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import axios from 'axios';
 
 const storageMap = new Map();
 const mockLocalStorage = {
@@ -16,10 +17,10 @@ globalThis.window = {
   location: { pathname: '/seller/dashboard', href: 'http://localhost:5173/seller/dashboard' },
 };
 
-const { apiClient } = await import('../src/api/client.js');
+const { apiClient, getAccessToken, setAccessToken } = await import('../src/api/client.js');
 
-test('API Client Response Interceptor: 401 clears token and redirects to /seller/login', async () => {
-  mockLocalStorage.setItem('procura_token', 'expired_token_123');
+test('API Client Response Interceptor: failed cookie refresh clears the in-memory token and redirects', async () => {
+  setAccessToken('expired_token_123');
   globalThis.window.location = {
     pathname: '/seller/dashboard',
     href: 'http://localhost:5173/seller/dashboard',
@@ -29,17 +30,24 @@ test('API Client Response Interceptor: 401 clears token and redirects to /seller
   assert.ok(responseHandlers.length > 0, 'Response interceptor must be registered');
 
   const rejected = responseHandlers[0].rejected;
-  await assert.rejects(
-    () => rejected({ response: { status: 401 }, config: { url: '/products' } }),
-    (err) => err.response?.status === 401
-  );
+  const originalAxiosPost = axios.post;
+  axios.post = async () => Promise.reject({ response: { status: 401 } });
 
-  assert.equal(mockLocalStorage.getItem('procura_token'), null);
+  try {
+    await assert.rejects(
+      () => rejected({ response: { status: 401 }, config: { url: '/products', headers: {} } }),
+      (err) => err.response?.status === 401
+    );
+  } finally {
+    axios.post = originalAxiosPost;
+  }
+
+  assert.equal(getAccessToken(), null);
   assert.equal(globalThis.window.location.href, '/seller/login');
 });
 
 test('API Client Response Interceptor: 401 on /auth/login does not redirect', async () => {
-  mockLocalStorage.setItem('procura_token', 'some_token');
+  setAccessToken('some_token');
   globalThis.window.location = {
     pathname: '/seller/login',
     href: 'http://localhost:5173/seller/login',
