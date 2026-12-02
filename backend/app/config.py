@@ -8,7 +8,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./procura.db"
     JWT_SECRET: str = "supersecretjwtkeyforprocuracapstone2026"
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     GEMINI_API_KEY: str = ""
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""

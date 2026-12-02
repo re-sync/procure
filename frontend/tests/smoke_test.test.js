@@ -16,7 +16,7 @@ globalThis.window = {
 
 // Import modul yang akan diuji
 const { getOrCreateSessionId, resetSessionId } = await import('../src/utils/session.js');
-const { apiClient } = await import('../src/api/client.js');
+const { apiClient, setAccessToken } = await import('../src/api/client.js');
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -78,8 +78,8 @@ test('API Client Interceptor: Menyisipkan header X-Session-ID secara otomatis', 
   );
 });
 
-test('API Client Interceptor: Menyisipkan Bearer token ketika ada di localStorage', async () => {
-  mockLocalStorage.setItem('procura_token', 'jwt_dummy_test_token_98765');
+test('API Client Interceptor: Menyisipkan Bearer token dari memori', async () => {
+  setAccessToken('jwt_dummy_test_token_98765');
 
   const mockConfig = { headers: {} };
   const interceptor = apiClient.interceptors.request.handlers[0];
@@ -88,12 +88,14 @@ test('API Client Interceptor: Menyisipkan Bearer token ketika ada di localStorag
   assert.equal(
     transformedConfig.headers['Authorization'],
     'Bearer jwt_dummy_test_token_98765',
-    'Header Authorization harus berisi token yang tersimpan di localStorage'
+    'Header Authorization harus berisi token yang tersimpan di memori'
   );
+  setAccessToken(null);
 });
 
-test('API Client Interceptor: Tidak menyisipkan Authorization jika token kosong', async () => {
-  mockLocalStorage.removeItem('procura_token');
+test('API Client Interceptor: Mengabaikan token localStorage dan tidak menyisipkan Authorization jika token memori kosong', async () => {
+  mockLocalStorage.setItem('procura_token', 'stale_local_storage_token');
+  setAccessToken(null);
 
   const mockConfig = { headers: {} };
   const interceptor = apiClient.interceptors.request.handlers[0];
@@ -102,6 +104,7 @@ test('API Client Interceptor: Tidak menyisipkan Authorization jika token kosong'
   assert.equal(
     transformedConfig.headers['Authorization'],
     undefined,
-    'Header Authorization tidak boleh diset jika token kosong'
+    'Header Authorization tidak boleh diset dari token localStorage'
   );
+  mockLocalStorage.removeItem('procura_token');
 });

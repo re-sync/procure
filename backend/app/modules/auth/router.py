@@ -1,20 +1,51 @@
-from fastapi import APIRouter, Depends, status
-from sqlmodel import Session
+from datetime import datetime, timezone
+from typing import Optional
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
+from sqlmodel import Session, select
 
 from app.common.rate_limit import rate_limit
+from app.common.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_access_token,
+    decode_refresh_token,
+)
+from app.config import get_settings
 from app.database import get_db
 from app.dependencies import CurrentSeller, get_current_seller
+from app.models.entities import Store, User
 from app.modules.auth.schemas import (
     AuthSellerOut,
     LoginRequest,
+    RefreshRequest,
     RegisterRequest,
     StoreOut,
     TokenResponse,
+    TokenVerifyResponse,
     UserOut,
 )
 from app.modules.auth.service import authenticate_seller, register_seller
 
 router = APIRouter()
+
+REFRESH_COOKIE_NAME = "procura_refresh_token"
+REFRESH_COOKIE_PATH = "/api/v1/auth"
+
+
+def _set_refresh_cookie(response: Response, request: Request, token: str) -> None:
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        max_age=get_settings().REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
+        path=REFRESH_COOKIE_PATH,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(key=REFRESH_COOKIE_NAME, path=REFRESH_COOKIE_PATH)
 
 
 @router.post(
@@ -24,11 +55,17 @@ router = APIRouter()
     summary="Register a new seller and store",
     dependencies=[Depends(rate_limit("auth_register", max_requests=10, window_seconds=60))],
 )
-def register(req: RegisterRequest, session: Session = Depends(get_db)) -> TokenResponse:
-    user, store, token = register_seller(session, req)
+def register(
+    req: RegisterRequest,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_db),
+) -> TokenResponse:
+    user, store, access_token, refresh_token = register_seller(session, req)
+    _set_refresh_cookie(response, request, refresh_token)
     return TokenResponse(
-        access_token=token,
-        token=token,
+        access_token=access_token,
+        refresh_token=refresh_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),
@@ -42,11 +79,17 @@ def register(req: RegisterRequest, session: Session = Depends(get_db)) -> TokenR
     summary="Authenticate seller",
     dependencies=[Depends(rate_limit("auth_login", max_requests=20, window_seconds=60))],
 )
-def login(req: LoginRequest, session: Session = Depends(get_db)) -> TokenResponse:
-    user, store, token = authenticate_seller(session, req.email, req.password)
+def login(
+    req: LoginRequest,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_db),
+) -> TokenResponse:
+    user, store, access_token, refresh_token = authenticate_seller(session, req.email, req.password)
+    _set_refresh_cookie(response, request, refresh_token)
     return TokenResponse(
-        access_token=token,
-        token=token,
+        access_token=access_token,
+        refresh_token=refresh_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),
@@ -65,4 +108,119 @@ def get_me(
     return AuthSellerOut(
         user=UserOut.model_validate(current_seller.user),
         store=StoreOut.model_validate(current_seller.store),
+    )
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_200_OK,
+    summary="Clear refresh token cookie",
+)
+def logout(response: Response) -> dict:
+    _clear_refresh_cookie(response)
+    return {"message": "Logged out"}
+
+
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Refresh access token using a refresh token",
+    dependencies=[Depends(rate_limit("auth_refresh", max_requests=30, window_seconds=60))],
+)
+def refresh_token(
+    request: Request,
+    response: Response,
+    req: Optional[RefreshRequest] = Body(default=None),
+    session: Session = Depends(get_db),
+) -> TokenResponse:
+    raw_refresh_token = (req.refresh_token if req else None) or request.cookies.get(REFRESH_COOKIE_NAME)
+    payload = decode_refresh_token(raw_refresh_token) if raw_refresh_token else None
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user_id = payload.get("sub")
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid refresh token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user = session.get(User, user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    store_id = payload.get("store_id")
+    if store_id:
+        store = session.exec(
+            select(Store).where(Store.id == store_id, Store.user_id == user.id)
+        ).first()
+    else:
+        store = session.exec(
+            select(Store).where(Store.user_id == user.id)
+        ).first()
+
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found for this seller",
+        )
+
+    # Issue new tokens
+    token_data = {
+        "sub": user.id,
+        "email": user.email,
+        "role": user.role.value if hasattr(user.role, "value") else str(user.role),
+        "store_id": store.id,
+    }
+    new_access_token = create_access_token(token_data)
+    new_refresh_token = create_refresh_token({"sub": user.id, "store_id": store.id})
+    _set_refresh_cookie(response, request, new_refresh_token)
+
+    return TokenResponse(
+        access_token=new_access_token,
+        refresh_token=new_refresh_token,
+        token_type="bearer",
+        user=UserOut.model_validate(user),
+        store=StoreOut.model_validate(store),
+    )
+
+
+@router.post(
+    "/verify-token",
+    response_model=TokenVerifyResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Verify if a JWT token is valid and return its claims",
+)
+def verify_token_endpoint(
+    token: str = "",
+) -> TokenVerifyResponse:
+    """Verify a JWT token (access or refresh) and return its decoded claims."""
+    if not token:
+        return TokenVerifyResponse(valid=False)
+
+    payload = decode_access_token(token)
+    if not payload:
+        return TokenVerifyResponse(valid=False)
+
+    exp_timestamp = payload.get("exp")
+    expires_at = datetime.fromtimestamp(exp_timestamp, tz=timezone.utc) if exp_timestamp else None
+
+    return TokenVerifyResponse(
+        valid=True,
+        user_id=payload.get("sub"),
+        email=payload.get("email"),
+        role=payload.get("role"),
+        store_id=payload.get("store_id"),
+        expires_at=expires_at,
+        token_type=payload.get("type", "access"),
     )
