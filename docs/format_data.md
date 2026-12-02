@@ -10,7 +10,7 @@ Seluruh data pada dataset adalah data dummy/sintetis, bukan data operasional nya
 | Aspek | Format |
 |---|---|
 | ID | String UUID (maksimum 64 karakter); `sesi_id` maksimum 128 karakter |
-| Waktu | `created_at` dalam ISO 8601 UTC, contoh `2026-10-19T07:54:38+00:00` |
+| Waktu | `created_at` disimpan dalam ISO 8601 UTC, contoh `2026-10-19T00:54:38+00:00` (= 07.54 WIB). Analitik menghitung jam, hari, dan tanggal dalam WIB |
 | Uang | Integer Rupiah tanpa desimal (`price`, `total_amount`, `price_at_purchase`, `subtotal`) |
 | Isolasi toko | Setiap tabel transaksi punya `store_id`; semua query harus difilter per toko |
 | Pengunjung tanpa login | Diidentifikasi `sesi_id` (UUID sesi browser), tanpa tabel pelanggan |

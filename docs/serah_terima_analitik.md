@@ -45,7 +45,7 @@ Semua endpoint analitik butuh login seller. Toko ditentukan dari token, sehingga
 
 ## 3. `GET /api/v1/analytics/seller/summary`
 Parameter (keduanya opsional):
-- `days` (1-365): hanya pesanan `days` hari terakhir dalam hari kalender UTC, yaitu hari ini dan `days`-1 tanggal sebelumnya, mulai pukul 00.00 UTC. Batas yang sama dipakai grafik tren dan pembanding 7 hari, sehingga `total_revenue` sama dengan jumlah `sales_trend_7d`. Tanpa `days` berarti seluruh riwayat.
+- `days` (1-365): hanya pesanan `days` hari terakhir dalam hari kalender WIB, yaitu hari ini dan `days`-1 tanggal sebelumnya, mulai pukul 00.00 WIB. Batas yang sama dipakai grafik tren dan pembanding 7 hari, sehingga `total_revenue` sama dengan jumlah `sales_trend_7d`. Tanpa `days` berarti seluruh riwayat.
 - `category`: salah satu nilai dari `available_categories`. Dihitung per item: pesanan yang dihitung adalah pesanan yang memuat minimal satu item kategori tersebut, dan omzetnya hanya subtotal item kategori tersebut. Kategori yang tidak ada menghasilkan angka 0.
 
 | Field | Isi | Ikut `days`? | Ikut `category`? |
@@ -56,7 +56,7 @@ Parameter (keduanya opsional):
 | `rejection_rate` | Persen pesanan `DITOLAK` (0-100, satu desimal) | Ya | Ya |
 | `top_selling_product` | Menu dengan porsi terbanyak pada pesanan valid; `null` bila belum ada | Ya | Ya |
 | `sales_trend_7d` | Omzet dan pesanan valid per hari (`date`, `sales`, `orders_count`); 7 hari bila tanpa filter, atau sebanyak `days` | Ya | Ya |
-| `busy_hours_distribution` | Jumlah pesanan valid per jam 0-23 (`hour`, `count`), jam dalam UTC | Ya | Ya |
+| `busy_hours_distribution` | Jumlah pesanan valid per jam 0-23 (`hour`, `count`), jam dalam WIB | Ya | Ya |
 | `low_performing_products` | Produk aktif di 20% penjualan terbawah (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi naik lalu `VIEW` turun; kosong bila belum ada pesanan | Ya | Ya, 20% dihitung di antara produk kategori tersebut |
 | `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5) | Ya | **Tidak**, selalu seluruh toko |
 | `period_comparison` | Omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang | **Tidak**, selalu seluruh toko |
@@ -66,7 +66,7 @@ Isi `period_comparison`:
 
 | Field | Isi |
 |---|---|
-| `current_start`, `current_end` | Rentang 7 hari terakhir (ISO 8601 UTC): `current_start` = pukul 00.00 UTC enam tanggal sebelum hari ini, `current_end` = waktu permintaan |
+| `current_start`, `current_end` | Rentang 7 hari terakhir (ditulis ISO 8601 UTC): `current_start` = pukul 00.00 WIB enam tanggal sebelum hari ini, `current_end` = waktu permintaan |
 | `previous_start`, `previous_end` | Rentang 7 hari sebelumnya; `previous_end` = `current_start` |
 | `current_revenue`, `previous_revenue`, `revenue_change` | Omzet kedua periode dan selisihnya (current - previous) |
 | `current_valid_orders`, `previous_valid_orders`, `valid_orders_change` | Jumlah pesanan valid kedua periode dan selisihnya |
@@ -78,7 +78,7 @@ Parameter `days` sama dengan ringkasan.
 
 | Field | Isi |
 |---|---|
-| `heatmap` | Jumlah pesanan valid per hari (`Senin`..`Minggu`) dan blok waktu (`Pagi` 06-11, `Siang` 11-15, `Sore` 15-18, `Malam` 18-23, `Dini Hari`), jam UTC |
+| `heatmap` | Jumlah pesanan valid per hari (`Senin`..`Minggu`) dan blok waktu (`Pagi` 06-11, `Siang` 11-15, `Sore` 15-18, `Malam` 18-23, `Dini Hari`), hari dan jam dalam WIB |
 | `basket_cooccurrence` | Pasangan menu yang dibeli dalam satu pesanan valid (`pair_count`), dengan `meets_combo_threshold` dan `bundle_suggestion` |
 | `recommendation_metrics` | Metrik model rekomendasi milik tim AI, dibaca dari `analytics/data/evaluation_temporal.json` (hasil `evaluate_temporal.py`). Daftar kosong bila file belum ada; `evaluation_metrics.json` lama tidak dibaca karena skornya tidak valid. Status dan keabsahan angka lihat `analytics/README.md` |
 
@@ -87,11 +87,11 @@ Parameter `days` sama dengan ringkasan.
 ## 5. Catatan untuk tampilan (frontend)
 - Tombol "Salin Promo WA" di halaman analitik hanya muncul bila `meets_combo_threshold` bernilai `true`.
 - Kartu "Waktu Paling Ramai" di halaman analitik menjumlahkan heatmap per blok waktu dari semua hari (fungsi `summarizeBusyTime`), sama dengan aturan saran 4, lalu menyebut hari teramai. Bila beberapa blok seri, kartu dan saran dasbor sama-sama menyebut semua blok tersebut. Persen dibulatkan .5 ke atas di backend dan frontend agar angkanya sama.
-- Label tanggal kartu pembanding diformat dalam UTC; batas akhir periode sebelumnya ditampilkan sebagai tanggal sehari sebelum `current_start` karena batas akhirnya eksklusif.
+- Label tanggal kartu pembanding diformat dalam WIB (`Asia/Jakarta`); batas akhir periode sebelumnya ditampilkan sebagai tanggal sehari sebelum `current_start` karena batas akhirnya eksklusif.
 - Urutan `basket_cooccurrence` sama dengan aturan saran 3 (jumlah terbanyak, lalu nama menu), sehingga pasangan teratas di halaman analitik sama dengan pasangan di saran dasbor.
 - Dasbor dan halaman analitik menampilkan keterangan "Data simulasi untuk demo, bukan data penjualan asli." Hapus atau ubah keterangan ini bila toko sudah memakai data asli.
 - Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.
-- Jam pada grafik jam ramai dan heatmap memakai UTC, sesuai kamus data di `analytics/README.md`. Data dummy menaruh jam makan langsung sebagai jam UTC, sedangkan pesanan dari aplikasi tersimpan dalam UTC sebenarnya, jadi pada data asli jam akan bergeser 7 jam dari WIB. Cara penanganannya (konversi ke WIB atau label UTC) belum diputuskan tim; lihat `docs/pertanyaan_bisnis.md` bagian 6.
+- Jam pada grafik jam ramai dan heatmap memakai WIB. Database tetap menyimpan UTC; konversi ke WIB dilakukan di `backend/app/modules/analytics/service.py` (`_to_wib`). Data dummy (generator dan seeder) menentukan jam makan dalam WIB lalu menyimpannya sebagai UTC, sama seperti pesanan dari aplikasi.
 - Pilihan filter kategori di dasbor diisi dari `available_categories`, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda. Saat kategori dipilih, kotak "Catatan Penjualan" diberi keterangan "(seluruh toko)".
 - Filter kategori baru ada di endpoint ringkasan (dasbor), belum di halaman analitik mendalam.
 

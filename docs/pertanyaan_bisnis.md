@@ -23,7 +23,7 @@ Batas klaim: hasil menggambarkan pola pada data dummy dan bersifat asosiatif. Ti
 |---|---|
 | Toko | 2: Pizza Gaza (238 pesanan, 106 produk, 6 kategori), Dapur Frozen Mitra (62 pesanan, 15 produk, 1 kategori) |
 | Pesanan / item / event | 300 / 585 / 1.500 (1.223 VIEW, 277 ADD_TO_CART) |
-| Rentang | 19 Okt sampai 18 Nov 2026 (30 hari), pesanan terakhir 18 Nov 20:00 UTC |
+| Rentang | 19 Okt sampai 18 Nov 2026 (30 hari), pesanan terakhir 18 Nov 20:00 WIB |
 | Status | SELESAI 198, DIKONFIRMASI 49, MENUNGGU_KONFIRMASI 37, DITOLAK 16 |
 | Pesanan per hari | minimum 1, median 10, maksimum 18 |
 | Sebaran produk | semua 121 produk aktif terjual ≥ 1 kali pada seluruh pesanan (median 8 porsi); pada pesanan valid, 120 dari 121 |
@@ -32,7 +32,7 @@ Batas klaim: hasil menggambarkan pola pada data dummy dan bersifat asosiatif. Ti
 
 | # | Pertanyaan | Keputusan seller | Cakupan yang dijawab | Keterbatasan pada data ini |
 |---|---|---|---|---|
-| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet dan jumlah pesanan valid 7 hari terakhir (hari ini dan 6 tanggal sebelumnya), 7 tanggal sebelumnya, dan selisihnya. Dihitung dari waktu sekarang, tidak terpengaruh filter periode | Tidak ada pembanding 30 hari. Pesanan terakhir JSON 18 Nov 20:00 UTC, sehingga pada JSON hasilnya bergeser setiap hari dan seluruhnya 0 mulai 2 Des 2026. Pembanding ini bermakna pada data demo dari seeder |
+| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet dan jumlah pesanan valid 7 hari terakhir (hari ini dan 6 tanggal sebelumnya), 7 tanggal sebelumnya, dan selisihnya. Dihitung dari waktu sekarang, tidak terpengaruh filter periode | Tidak ada pembanding 30 hari. Pesanan terakhir JSON 18 Nov 20:00 WIB, sehingga pada JSON hasilnya bergeser setiap hari dan seluruhnya 0 mulai 2 Des 2026. Pembanding ini bermakna pada data demo dari seeder |
 | Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Menu terlaris dan omzet per kategori lewat filter kategori. Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil. Peringkat menu lengkap dan persen kontribusi kategori belum ditampilkan di dasbor |
 | Q3 | Pada blok waktu dan hari apa pesanan paling ramai? | Jam operasional, persiapan stok, waktu unggah promosi | Pesanan valid per blok waktu (Pagi 06-11, Siang 11-15, Sore 15-18, Malam 18-23, Dini hari) dan per hari. Pizza Gaza: Malam 92, Siang 58, Sore 38, Pagi 30, Dini hari 6 | Pola dibentuk generator (bobot jam 12-14 dan 18-21). Selisih antar-hari kecil dan tidak boleh dibaca sebagai tren nyata |
 | Q4 | Berapa persen pesanan ditolak? | Mengecek stok dan kapasitas | Tingkat penolakan keseluruhan per toko dan periode (total 16 dari 300 = 5,3%) | Hanya tingkat penolakan. Alasan penolakan tidak dicatat, dan jumlah per jam atau menu terlalu kecil (Dapur Frozen hanya 2 pesanan ditolak) |
@@ -44,14 +44,14 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 ## 4. Definisi indikator (mengikuti kode dan `analytics/README.md`)
 | Indikator | Definisi | Sumber |
 |---|---|---|
-| Periode "N hari terakhir" | Hari ini dan N-1 tanggal sebelumnya, dimulai pukul 00.00 UTC (hari kalender). Dipakai filter periode, grafik tren, dan pembanding 7 hari, sehingga omzet sama dengan jumlah grafik tren | `orders.created_at` |
+| Periode "N hari terakhir" | Hari ini dan N-1 tanggal sebelumnya, dimulai pukul 00.00 WIB (hari kalender WIB). Dipakai filter periode, grafik tren, dan pembanding 7 hari, sehingga omzet sama dengan jumlah grafik tren | `orders.created_at` |
 | Jumlah pesanan | Semua pesanan toko pada periode | `orders.created_at` |
 | Pesanan valid | Pesanan yang statusnya bukan DITOLAK | `orders.status` |
 | Omzet | Jumlah `total_amount` pesanan valid | `orders` |
 | Tingkat penolakan | `DITOLAK` / semua pesanan periode | `orders.status` |
 | Menu terlaris | Total `quantity` pada pesanan valid | `order_items` |
 | Omzet kategori | Jumlah `subtotal` item pesanan valid per `products.category` | `order_items`, `products` |
-| Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` (UTC, sesuai kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
+| Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` setelah dikonversi ke WIB (database menyimpan UTC, lihat kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
 | Pasangan menu | Jumlah pesanan valid yang memuat kedua menu (support, confidence, dan lift belum dihitung) | `order_items` per `order_id` |
 | Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli | `order_items`, `event_interaksi`, `products.is_active` |
 
@@ -75,6 +75,6 @@ Pada data resmi (seluruh periode): Dapur Frozen Mitra memenuhi aturan 3 (dua pas
 - Data dummy: pola jam ramai dan ko-okurensi dibentuk generator, sehingga mencerminkan aturan generator dan bukan perilaku pelanggan nyata. Hal ini ditulis di laporan dan di UI ("data simulasi").
 - Data demo (seeder): pasangan menu yang sering dibeli bersama berasal dari tiga pasangan tetap yang disisipkan generator, dan sebaran jam diatur bobot generator. Saran combo dan blok ramai pada demo mencerminkan aturan seeder. Nama dan alamat pelanggan di seeder fiktif.
 - Filter 7 hari memuat sedikit pesanan, sehingga satu-dua pesanan ditolak dapat mengubah saran (misalnya memicu aturan penolakan > 20%). Ini efek sampel kecil, bukan tanda masalah operasional.
-- Zona waktu: jam pesanan disimpan dan ditampilkan dalam UTC. Generator JSON dan seeder menaruh jam makan (sekitar 12-14 dan 19-21) langsung sebagai jam UTC, sedangkan pesanan dari aplikasi tersimpan dalam UTC sebenarnya (19.00 WIB = 12.00 UTC). Pada data asli, jam ramai dan blok waktu (Q3, aturan 4) akan bergeser 7 jam dibanding data dummy. Cara penanganannya belum diputuskan tim.
+- Zona waktu: database menyimpan `created_at` dalam UTC; analitik (jam ramai, blok waktu, heatmap, tanggal tren, dan batas periode) menghitung dalam WIB (UTC+7). Generator JSON dan seeder menentukan jam makan (sekitar 12-14 dan 19-21) dalam WIB lalu menyimpannya sebagai UTC, sama seperti pesanan dari aplikasi (19.00 WIB = 12.00 UTC). Data dummy dan data asli memakai aturan yang sama.
 - Alasan penolakan, data biaya atau laba, dan pelanggan berulang tidak tersedia (tiap pesanan punya `sesi_id` unik). Penyebab penolakan, profit, dan loyalitas pelanggan berada di luar cakupan.
 - Penjualan antar-produk nyaris merata, sehingga insight yang muncul cenderung datar. Ini keterbatasan data dummy, bukan temuan bisnis.
