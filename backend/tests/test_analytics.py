@@ -8,6 +8,9 @@ from app.common.security import create_access_token
 from app.models.entities import EventInteraksi, Order, OrderItem, Product, Store, User
 from app.models.enums import EventType, OrderStatus, UserRole
 
+# Analitik menghitung jam dan tanggal dalam WIB (UTC+7); database menyimpan UTC.
+WIB = timezone(timedelta(hours=7))
+
 
 @pytest.fixture(name="seller_store_setup")
 def seller_store_setup_fixture(session: Session) -> dict:
@@ -381,8 +384,8 @@ def test_seller_summary_busy_hours_and_sales_trend(
 ):
     store = seller_store_setup["store"]
     now = datetime.now(timezone.utc)
-    today_str = now.strftime("%Y-%m-%d")
-    current_hour = now.hour
+    today_str = now.astimezone(WIB).strftime("%Y-%m-%d")
+    current_hour = now.astimezone(WIB).hour
 
     order = Order(
         store_id=store.id,
@@ -474,7 +477,8 @@ def _add_order(session: Session, store_id: str, products: list, status: OrderSta
         customer_address="Alamat Uji",
         total_amount=total,
         status=status,
-        created_at=created_at,
+        # Simpan sebagai UTC seperti aplikasi (SQLite membuang info zona waktu)
+        created_at=created_at.astimezone(timezone.utc),
     )
     session.add(order)
     session.commit()
@@ -573,7 +577,7 @@ def test_insight_low_performer_includes_unsold_and_skips_inactive(
     session.commit()
 
     # 4 pesanan tersebar di 4 blok (Pagi, Siang, Sore, Malam) = 25% per blok, di bawah ambang 35%
-    day = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
     for hour, prod in [(7, p1), (12, p2), (16, p1), (20, p2)]:
         _add_order(session, store.id, [prod], OrderStatus.SELESAI, day.replace(hour=hour))
 
@@ -584,7 +588,7 @@ def test_insight_low_performer_includes_unsold_and_skips_inactive(
 
 def test_busy_hours_excludes_rejected_orders(client: TestClient, session: Session, seller_store_setup: dict):
     store, p1 = seller_store_setup["store"], seller_store_setup["prod1"]
-    day = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
     _add_order(session, store.id, [p1], OrderStatus.SELESAI, day.replace(hour=10))
     _add_order(session, store.id, [p1], OrderStatus.DITOLAK, day.replace(hour=15))
 
@@ -724,11 +728,11 @@ def test_category_filter_unknown_category_is_empty(client: TestClient, session: 
 
 
 def test_days_filter_calendar_days_revenue_equals_trend(client: TestClient, session: Session, seller_store_setup: dict):
-    """Filter 7 hari = hari ini + 6 tanggal sebelumnya (mulai 00.00 UTC); omzet = jumlah grafik tren."""
+    """Filter 7 hari = hari ini + 6 tanggal sebelumnya (mulai 00.00 WIB); omzet = jumlah grafik tren."""
     store = seller_store_setup["store"]
     p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
-    today = datetime.now(timezone.utc).date()
-    start = datetime(today.year, today.month, today.day, tzinfo=timezone.utc) - timedelta(days=6)
+    today = datetime.now(WIB).date()
+    start = datetime(today.year, today.month, today.day, tzinfo=WIB) - timedelta(days=6)
     _add_order(session, store.id, [p1], OrderStatus.SELESAI, start + timedelta(minutes=1))   # masuk
     _add_order(session, store.id, [p2], OrderStatus.SELESAI, start - timedelta(minutes=1))   # di luar
 
@@ -767,7 +771,7 @@ def test_insight_busy_block_tie_names_all_blocks(client: TestClient, session: Se
     """Dua blok seri (masing-masing 50%): saran menyebut keduanya, tidak memilih salah satu."""
     store = seller_store_setup["store"]
     p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
-    day = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
     _add_order(session, store.id, [p1], OrderStatus.SELESAI, day.replace(hour=12))
     _add_order(session, store.id, [p2], OrderStatus.SELESAI, day.replace(hour=19))
     insight = _get_insight(client, seller_store_setup["headers"])
@@ -781,10 +785,50 @@ def test_insight_busy_block_percent_rounds_half_up(client: TestClient, session: 
     for p in prods:
         session.add(p)
     session.commit()
-    day = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
     # 17 Malam, 8 Pagi, 8 Siang, 7 Sore; tiap pesanan menu berbeda agar tidak ada pasangan
     hours = [19] * 17 + [7] * 8 + [12] * 8 + [16] * 7
     for p, h in zip(prods, hours):
         _add_order(session, store.id, [p], OrderStatus.SELESAI, day.replace(hour=h))
     insight = _get_insight(client, seller_store_setup["headers"])
     assert "Blok Malam memuat 43% pesanan valid (17 dari 40)" in insight
+
+
+def test_wib_pesanan_malam_masuk_jam_dan_blok_wib(client: TestClient, session: Session, seller_store_setup: dict):
+    """Pesanan 19.30 WIB (12.30 UTC di database) dihitung jam 19 dan blok Malam, bukan jam 12/Siang."""
+    store, p1 = seller_store_setup["store"], seller_store_setup["prod1"]
+    kemarin = datetime.now(WIB).date() - timedelta(days=1)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, datetime(kemarin.year, kemarin.month, kemarin.day, 19, 30, tzinfo=WIB))
+
+    data = _summary(client, seller_store_setup["headers"])
+    hours = {item["hour"]: item["count"] for item in data["busy_hours_distribution"]}
+    assert hours[19] == 1
+    assert hours[12] == 0
+    assert "Blok Malam memuat 100% pesanan valid (1 dari 1)" in data["actionable_insight"]
+
+    heatmap = client.get("/api/v1/analytics/seller/deep-dive", headers=seller_store_setup["headers"]).json()["heatmap"]
+    hari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"][kemarin.weekday()]
+    sel = next(c for c in heatmap if c["day_of_week"] == hari and c["time_slot"] == "Malam")
+    assert sel["order_count"] == 1
+
+
+def test_wib_batas_tengah_malam_filter_dan_tren(client: TestClient, session: Session, seller_store_setup: dict):
+    """
+    00.30 WIB hari ini (17.30 UTC kemarin) termasuk "hari ini" pada filter 1 hari dan grafik tren;
+    23.30 WIB kemarin tidak termasuk filter 1 hari dan tercatat di tanggal kemarin.
+    """
+    store, p1, p2 = seller_store_setup["store"], seller_store_setup["prod1"], seller_store_setup["prod2"]
+    hari_ini = datetime.now(WIB).date()
+    awal_hari_ini = datetime(hari_ini.year, hari_ini.month, hari_ini.day, tzinfo=WIB)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, awal_hari_ini + timedelta(minutes=30))   # 60.000, hari ini
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, awal_hari_ini - timedelta(minutes=30))   # 45.000, kemarin
+
+    satu_hari = _summary(client, seller_store_setup["headers"], "?days=1")
+    assert satu_hari["total_revenue"] == 60000
+    assert satu_hari["sales_trend_7d"] == [
+        {"date": hari_ini.strftime("%Y-%m-%d"), "sales": 60000, "orders_count": 1}
+    ]
+
+    tren = {t["date"]: t["sales"] for t in _summary(client, seller_store_setup["headers"])["sales_trend_7d"]}
+    assert tren[hari_ini.strftime("%Y-%m-%d")] == 60000
+    assert tren[(hari_ini - timedelta(days=1)).strftime("%Y-%m-%d")] == 45000

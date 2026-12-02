@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class SalesTrendItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    date: str = Field(description="Tanggal penjualan format YYYY-MM-DD")
+    date: str = Field(description="Tanggal penjualan (WIB) format YYYY-MM-DD")
     sales: int = Field(description="Total nominal omzet pesanan valid")
     orders_count: int = Field(description="Jumlah pesanan valid")
 
@@ -13,16 +13,16 @@ class SalesTrendItem(BaseModel):
 class BusyHourItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    hour: int = Field(description="Jam transaksi (0-23)")
+    hour: int = Field(description="Jam transaksi dalam WIB (0-23)")
     count: int = Field(description="Jumlah pesanan pada jam tersebut")
 
 
 class PeriodComparison(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    current_start: str = Field(description="Awal 7 hari terakhir (ISO 8601 UTC, inklusif)")
+    current_start: str = Field(description="Awal 7 hari terakhir = 00.00 WIB, ditulis ISO 8601 UTC (inklusif)")
     current_end: str = Field(description="Akhir 7 hari terakhir = waktu permintaan (ISO 8601 UTC, eksklusif)")
-    previous_start: str = Field(description="Awal 7 hari sebelumnya (ISO 8601 UTC, inklusif)")
+    previous_start: str = Field(description="Awal 7 hari sebelumnya = 00.00 WIB, ditulis ISO 8601 UTC (inklusif)")
     previous_end: str = Field(description="Akhir 7 hari sebelumnya = current_start (eksklusif)")
     current_revenue: int = Field(description="Omzet pesanan valid 7 hari terakhir")
     previous_revenue: int = Field(description="Omzet pesanan valid 7 hari sebelumnya")
@@ -51,7 +51,7 @@ class SellerSummaryResponse(BaseModel):
     rejection_rate: float = Field(description="Persentase pesanan ditolak (0-100)")
     top_selling_product: Optional[str] = Field(default=None, description="Nama menu terlaris")
     sales_trend_7d: List[SalesTrendItem] = Field(description="Tren penjualan 7 hari terakhir")
-    busy_hours_distribution: List[BusyHourItem] = Field(description="Distribusi jam pesanan valid (bukan DITOLAK) 0-23")
+    busy_hours_distribution: List[BusyHourItem] = Field(description="Distribusi jam pesanan valid (bukan DITOLAK) 0-23, WIB")
     actionable_insight: str = Field(description="Insight bisnis kontekstual untuk penjual")
     period_comparison: PeriodComparison = Field(
         description="Pembanding 7 hari terakhir vs 7 hari sebelumnya, dihitung dari waktu sekarang (tidak terpengaruh filter days)"
@@ -83,8 +83,8 @@ class BasketCooccurrenceItem(BaseModel):
 class HeatmapCell(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    day_of_week: str = Field(description="Hari dalam minggu (Senin..Minggu)")
-    time_slot: str = Field(description="Blok waktu pesanan (Pagi, Siang, Sore, Malam, Dini Hari)")
+    day_of_week: str = Field(description="Hari dalam minggu menurut WIB (Senin..Minggu)")
+    time_slot: str = Field(description="Blok waktu pesanan menurut WIB (Pagi, Siang, Sore, Malam, Dini Hari)")
     order_count: int = Field(description="Jumlah pesanan pada sel hari dan waktu tersebut")
 
 

@@ -32,11 +32,11 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useSellerDashboard } from '../../hooks/useSellerDashboard.js';
 import { formatRupiah } from '../../utils/format.js';
 
-// Tanggal singkat untuk rentang pembanding, contoh "24 Nov". Memakai UTC seperti perhitungan backend.
+// Tanggal singkat untuk rentang pembanding, contoh "24 Nov". Memakai WIB seperti perhitungan backend.
 // offsetDays = -1 untuk batas akhir eksklusif, agar label menunjukkan tanggal terakhir yang dihitung.
 function formatShortDate(iso, offsetDays = 0) {
   const date = new Date(new Date(iso).getTime() + offsetDays * 24 * 60 * 60 * 1000);
-  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
 }
 
 // Selisih bertanda beserta warnanya: naik hijau, turun merah, tetap abu-abu
@@ -389,7 +389,7 @@ export default function DashboardPage() {
               <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
                 <div>
                   <h3 className="text-sm font-bold text-stone-900">Distribusi Jam Ramai</h3>
-                  <p className="text-xs text-stone-500">Jumlah pesanan valid per jam (UTC)</p>
+                  <p className="text-xs text-stone-500">Jumlah pesanan valid per jam (WIB)</p>
                 </div>
 
                 <div className="h-60 w-full">

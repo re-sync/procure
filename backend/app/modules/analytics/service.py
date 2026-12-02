@@ -24,6 +24,17 @@ from app.modules.analytics.schemas import (
 DAYS_OF_WEEK = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 TIME_SLOTS = ["Pagi", "Siang", "Sore", "Malam", "Dini Hari"]
 
+# Zona waktu analitik: WIB (UTC+7, tanpa jam musim panas). Database tetap menyimpan UTC;
+# jam, hari, tanggal, dan batas periode dihitung setelah waktu dikonversi ke WIB.
+WIB = timezone(timedelta(hours=7), "WIB")
+
+
+def _to_wib(dt: datetime) -> datetime:
+    """Konversi waktu dari database ke WIB. Nilai tanpa zona waktu (SQLite) dianggap UTC."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(WIB)
+
 
 def _get_time_slot(hour: int) -> str:
     """Mengelompokkan jam (0-23) ke dalam 5 blok waktu operasional."""
@@ -112,18 +123,20 @@ def _count_pairs(
 
 def _period_start(days: int, now: datetime) -> datetime:
     """
-    Awal periode "days hari terakhir" dalam hari kalender UTC, termasuk hari ini:
-    pukul 00.00 UTC pada tanggal (hari ini - (days - 1)). Contoh days=7: hari ini dan 6 hari sebelumnya.
+    Awal periode "days hari terakhir" dalam hari kalender WIB, termasuk hari ini:
+    pukul 00.00 WIB pada tanggal (hari ini - (days - 1)). Contoh days=7: hari ini dan 6 hari sebelumnya.
+    Dikembalikan dalam UTC agar bisa dibandingkan langsung dengan kolom created_at di database.
     Dipakai filter periode, grafik tren, dan pembanding 7 hari agar angka antar-kartu sama.
     """
-    start_date = now.date() - timedelta(days=days - 1)
-    return datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
+    start_date = _to_wib(now).date() - timedelta(days=days - 1)
+    start_wib = datetime(start_date.year, start_date.month, start_date.day, tzinfo=WIB)
+    return start_wib.astimezone(timezone.utc)
 
 
 def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> PeriodComparison:
     """
     Q1: omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, dihitung dari waktu sekarang.
-    7 hari terakhir = hari ini dan 6 tanggal sebelumnya (hari kalender UTC, sama dengan filter days=7);
+    7 hari terakhir = hari ini dan 6 tanggal sebelumnya (hari kalender WIB, sama dengan filter days=7);
     7 hari sebelumnya = 7 tanggal sebelum itu. Rentang setengah terbuka [awal, akhir). Tidak memakai filter days.
     """
     current_start = _period_start(7, now)
@@ -255,7 +268,7 @@ def _build_actionable_insight(
     if valid_orders:
         slot_counts: Dict[str, int] = {s: 0 for s in TIME_SLOTS}
         for o in valid_orders:
-            slot_counts[_get_time_slot(o.created_at.hour)] += 1
+            slot_counts[_get_time_slot(_to_wib(o.created_at).hour)] += 1
         n_valid = len(valid_orders)
         top_count = max(slot_counts.values())
         top_slots = [s for s in TIME_SLOTS if slot_counts[s] == top_count]
@@ -304,7 +317,7 @@ def get_seller_summary(
     - menu terlaris dan produk berkinerja rendah dibatasi pada kategori tersebut.
     Saran tindak lanjut dan pembanding 7 hari tetap dihitung untuk seluruh toko.
     """
-    # Filter periode dalam hari kalender UTC (hari ini + days-1 tanggal sebelumnya)
+    # Filter periode dalam hari kalender WIB (hari ini + days-1 tanggal sebelumnya)
     cutoff = _period_start(days, datetime.now(timezone.utc)) if days is not None else None
 
     # 1. Ambil pesanan untuk toko ini (opsional terfilter periode)
@@ -344,11 +357,11 @@ def get_seller_summary(
     valid_orders = [o for o in all_orders if o.status != OrderStatus.DITOLAK]
     total_revenue = sum(_order_value(o) for o in valid_orders)
 
-    # 3. Distribusi jam pesanan valid (0-23); pesanan DITOLAK tidak dihitung,
+    # 3. Distribusi jam pesanan valid (0-23, WIB); pesanan DITOLAK tidak dihitung,
     #    sama dengan definisi blok waktu di docs/pertanyaan_bisnis.md bagian 4
     hour_counts: Dict[int, int] = {h: 0 for h in range(24)}
     for o in valid_orders:
-        hour_counts[o.created_at.hour] += 1
+        hour_counts[_to_wib(o.created_at).hour] += 1
 
     busy_hours_distribution = [
         BusyHourItem(hour=h, count=hour_counts[h]) for h in range(24)
@@ -356,12 +369,12 @@ def get_seller_summary(
 
     # 4. Tren penjualan harian (default 7 hari, atau sesuai filter days)
     trend_days = days if days is not None else 7
-    today = datetime.now(timezone.utc).date()
+    today = _to_wib(datetime.now(timezone.utc)).date()
     dates_trend = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(trend_days - 1, -1, -1)]
     daily_stats = {d: {"sales": 0, "orders_count": 0} for d in dates_trend}
 
     for o in valid_orders:
-        d_str = o.created_at.strftime("%Y-%m-%d")
+        d_str = _to_wib(o.created_at).strftime("%Y-%m-%d")
         if d_str in daily_stats:
             daily_stats[d_str]["sales"] += _order_value(o)
             daily_stats[d_str]["orders_count"] += 1
@@ -453,7 +466,7 @@ def get_seller_deep_dive(
     2. Heatmap Aktivitas Pesanan: Sebaran hari (Senin-Minggu) x blok waktu (Pagi/Siang/Sore/Malam/Dini Hari).
     3. Evaluasi Model Rekomendasi: Benchmark Precision@K dan Hit Rate dari model AI.
     """
-    # Filter periode dalam hari kalender UTC (hari ini + days-1 tanggal sebelumnya)
+    # Filter periode dalam hari kalender WIB (hari ini + days-1 tanggal sebelumnya)
     cutoff = _period_start(days, datetime.now(timezone.utc)) if days is not None else None
 
     # 1. Market Basket Analysis (Co-occurrence) pada pesanan valid milik toko ini
@@ -501,8 +514,9 @@ def get_seller_deep_dive(
         orders_stmt = orders_stmt.where(Order.created_at >= cutoff)
     order_dates = session.exec(orders_stmt).all()
 
-    for dt in order_dates:
-        # dt adalah datetime object
+    for created_at in order_dates:
+        # Hari dan blok waktu menurut WIB
+        dt = _to_wib(created_at)
         day_name = DAYS_OF_WEEK[dt.weekday()]
         slot_name = _get_time_slot(dt.hour)
         heatmap_matrix[(day_name, slot_name)] += 1

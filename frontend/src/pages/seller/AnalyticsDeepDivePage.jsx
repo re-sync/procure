@@ -139,7 +139,7 @@ export default function AnalyticsDeepDivePage() {
                   <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
                     Blok{' '}
                     <strong className="text-stone-900">{busyTime.topSlots[0]}</strong> (
-                    {TIME_SLOT_DESCRIPTIONS[busyTime.topSlots[0]]} UTC) paling ramai:{' '}
+                    {TIME_SLOT_DESCRIPTIONS[busyTime.topSlots[0]]} WIB) paling ramai:{' '}
                     <strong className="text-stone-900">
                       {busyTime.slotCount} dari {busyTime.total} pesanan valid ({busyTime.percent}%)
                     </strong>
@@ -350,7 +350,7 @@ export default function AnalyticsDeepDivePage() {
                   </div>
                   <p className="text-xs sm:text-sm text-stone-600">
                     Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak. Jam dalam
-                    UTC.
+                    WIB.
                   </p>
                 </div>
               </div>

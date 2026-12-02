@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
@@ -8,6 +8,9 @@ from sqlmodel import Session
 from app.common.security import create_access_token
 from app.models.entities import Order, OrderItem, Product, Store, User
 from app.models.enums import OrderStatus, UserRole
+
+# Analitik menghitung hari dan blok waktu dalam WIB (UTC+7); database menyimpan UTC.
+WIB = timezone(timedelta(hours=7))
 
 
 @pytest.fixture(name="deepdive_setup")
@@ -169,8 +172,9 @@ def test_deep_dive_cooccurrence_and_heatmap_isolation(
     p3 = deepdive_setup["prod3"]
     pb = deepdive_setup["prod_b"]
 
-    # Order 1 (Store A): Senin 08:30 (Pagi) -> SELESAI, belanja p1 + p2
-    dt_monday_pagi = datetime(2026, 11, 16, 8, 30, tzinfo=timezone.utc)  # 2026-11-16 is Monday
+    # Order 1 (Store A): Senin 08:30 WIB (Pagi) -> SELESAI, belanja p1 + p2
+    # Disimpan sebagai UTC (Senin 01:30 UTC) seperti aplikasi; 2026-11-16 adalah Senin
+    dt_monday_pagi = datetime(2026, 11, 16, 8, 30, tzinfo=WIB).astimezone(timezone.utc)
     order1 = Order(
         store_id=store_a.id,
         sesi_id=str(uuid.uuid4()),
@@ -190,8 +194,8 @@ def test_deep_dive_cooccurrence_and_heatmap_isolation(
     session.add(oi1_a)
     session.add(oi1_b)
 
-    # Order 2 (Store A): Senin 19:45 (Malam) -> DIKONFIRMASI, belanja p1 + p2 + p3
-    dt_monday_malam = datetime(2026, 11, 16, 19, 45, tzinfo=timezone.utc)
+    # Order 2 (Store A): Senin 19:45 WIB (Malam) -> DIKONFIRMASI, belanja p1 + p2 + p3
+    dt_monday_malam = datetime(2026, 11, 16, 19, 45, tzinfo=WIB).astimezone(timezone.utc)
     order2 = Order(
         store_id=store_a.id,
         sesi_id=str(uuid.uuid4()),
