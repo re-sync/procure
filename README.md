@@ -169,6 +169,25 @@ procura/
 
 ---
 
+## 📊 Sumber Data & Label Data Dummy
+
+Procura masih berupa prototype/MVP. **Semua data transaksi di aplikasi demo dan di folder `analytics/` adalah data dummy**, bukan data penjualan nyata Pizza Gaza atau reseller mana pun. Angka di dasbor (omzet, jumlah pesanan, jam ramai) hanya menggambarkan data dummy tersebut.
+
+| Data | Jenis | Sumber / cara pembuatan | Dipakai untuk |
+|---|---|---|---|
+| `analytics/data/menu_pizza_gaza.json` | Katalog produk (106 produk, 6 kategori) | Katalog produk Pizza Gaza. Disiapkan sebagai dasar menu reseller agar tidak perlu diketik dari nol (belum menjadi fitur impor di aplikasi) | Produk pada dataset sintetis dan pelatihan model rekomendasi |
+| `analytics/data/synthetic_dataset.json` | Dummy | `analytics/scripts/generate_synthetic_data.py` (`seed=42`): 2 toko, 300 pesanan, 1.500 event dalam 30 hari s.d. 18 Nov 2026 | Pelatihan dan evaluasi model rekomendasi |
+| Database demo (`backend/scripts/seed_realistic_3months.py`) | Dummy | 1 toko contoh ("Reseller Contoh Sleman"), 8 produk contoh, 180 pesanan dan event selama 90 hari mundur dari hari seeder dijalankan (`seed=42`) | Demo etalase, pesanan, dasbor, dan analitik |
+
+**Keterbatasan:**
+- Pola jam ramai dan pasangan menu yang sering dibeli bersama dibentuk oleh aturan generator/seeder, bukan perilaku pembeli nyata. Hasil analitik dan skor model tidak boleh dibaca sebagai bukti dampak bisnis.
+- Nama, nomor HP, dan alamat pelanggan pada data dummy adalah fiktif.
+- Waktu disimpan dalam UTC; jam makan pada data dummy dan seluruh analitik memakai WIB.
+
+Rincian kamus data, cara pembuatan, dan hasil evaluasi model ada di [`analytics/README.md`](analytics/README.md) dan [`docs/pertanyaan_bisnis.md`](docs/pertanyaan_bisnis.md).
+
+---
+
 ## 🚀 Panduan Instalasi & Menjalankan Proyek
 
 ### Prasyarat Sistem
