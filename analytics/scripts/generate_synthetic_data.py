@@ -16,7 +16,11 @@ if str(backend_dir) not in sys.path:
 
 from app.models.enums import EventType, OrderStatus, UserRole
 
-# Default weights for hours of day (peaks at lunch 12-14 and dinner 18-21)
+# Jam makan ditentukan dalam WIB (UTC+7). Semua waktu dikonversi ke UTC sebelum dikembalikan,
+# sama seperti aplikasi menyimpan created_at dalam UTC.
+WIB = timezone(timedelta(hours=7), "WIB")
+
+# Default weights for hours of day in WIB (peaks at lunch 12-14 and dinner 18-21)
 HOUR_WEIGHTS = {
     0: 0.5, 1: 0.2, 2: 0.1, 3: 0.1, 4: 0.2, 5: 0.5,
     6: 1.0, 7: 1.5, 8: 2.0, 9: 3.0, 10: 4.5, 11: 7.0,
@@ -207,7 +211,8 @@ def generate_dataset(
     Includes stores, products, orders, order_items, and interaction events.
     """
     rng = random.Random(seed)
-    base_time = datetime(2026, 11, 18, 12, 0, 0, tzinfo=timezone.utc)
+    # Tanggal acuan dalam WIB; jam pesanan dari HOUR_WEIGHTS ikut WIB
+    base_time = datetime(2026, 11, 18, 12, 0, 0, tzinfo=WIB)
 
     # 1. Users
     user_pizza_gaza = {
@@ -522,6 +527,12 @@ def generate_dataset(
 
     # Sort events by created_at
     events.sort(key=lambda x: x["created_at"])
+
+    # Simpan semua waktu dalam UTC (jam makan tetap sesuai WIB setelah dikonversi balik)
+    for rows in (users, stores, products, orders, order_items, events):
+        for row in rows:
+            if isinstance(row.get("created_at"), datetime):
+                row["created_at"] = row["created_at"].astimezone(timezone.utc)
 
     return {
         "users": users,
