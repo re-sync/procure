@@ -114,16 +114,21 @@ ADDRESSES = [
 ]
 
 
+# Jam makan ditentukan dalam WIB (UTC+7), lalu disimpan sebagai UTC seperti pesanan asli aplikasi.
+WIB = timezone(timedelta(hours=7), "WIB")
+
+
 def _pick_realistic_timestamp(rng: random.Random, now: datetime, days_back: int) -> datetime:
-    # Weight recent days & weekends slightly higher, and concentrate around lunch (11-14) and dinner (18-22)
+    # Weight recent days & weekends slightly higher, and concentrate around lunch (11-14) and dinner (18-22) WIB
+    now_wib = now.astimezone(WIB)
     day_offset = rng.randint(0, days_back - 1)
-    base_date = (now - timedelta(days=day_offset)).date()
+    base_date = (now_wib - timedelta(days=day_offset)).date()
     if base_date.weekday() in (4, 5, 6) or rng.random() < 0.7:
         pass
     else:
         # Shift half of quiet weekday orders toward Fri/Sat/Sun for clear heatmap peaks
         shift = (4 - base_date.weekday()) % 7
-        base_date = min(now.date(), base_date + timedelta(days=shift))
+        base_date = min(now_wib.date(), base_date + timedelta(days=shift))
 
     hour_bucket = rng.choices(
         [9, 12, 13, 16, 19, 20, 21, 23],
@@ -131,14 +136,19 @@ def _pick_realistic_timestamp(rng: random.Random, now: datetime, days_back: int)
         k=1,
     )[0]
     minute = rng.randint(0, 59)
-    return datetime(
+    created_wib = datetime(
         base_date.year,
         base_date.month,
         base_date.day,
         hour_bucket,
         minute,
-        tzinfo=timezone.utc,
+        tzinfo=WIB,
     )
+    # Jam makan hari ini yang belum terjadi dipindah ke hari sebelumnya (jam WIB tetap),
+    # agar tidak ada pesanan bertanggal di masa depan
+    if created_wib > now_wib:
+        created_wib -= timedelta(days=1)
+    return created_wib.astimezone(timezone.utc)
 
 
 def seed_store_3months(
