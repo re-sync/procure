@@ -325,7 +325,7 @@ def main() -> None:
             demo_user = User(
                 email="seller@pizzagaza.id",
                 password_hash=hash_password("password123"),
-                full_name="Pemilik Pizza Gaza",
+                full_name="Pemilik Toko Contoh",
                 phone="081234567890",
                 role=UserRole.SELLER,
             )
@@ -333,8 +333,8 @@ def main() -> None:
             session.flush()
             demo_store = Store(
                 user_id=demo_user.id,
-                name="Pizza Gaza",
-                slug=args.store_slug or "pizza-gaza",
+                name="Reseller Contoh Sleman",
+                slug=args.store_slug or "reseller-contoh",
                 phone="081234567890",
                 address="Jl. Kaliurang KM 6, Sleman",
             )

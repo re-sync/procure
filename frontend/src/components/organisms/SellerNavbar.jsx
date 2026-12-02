@@ -44,7 +44,7 @@ export default function SellerNavbar() {
     { label: 'Analisis Penjualan', path: '/seller/analytics', icon: BarChart3 },
   ];
 
-  const storeSlug = seller?.store?.slug || 'pizza-gaza';
+  const storeSlug = seller?.store?.slug || 'reseller-contoh';
 
   return (
     <header className="bg-white border-b border-stone-200 sticky top-0 z-20">

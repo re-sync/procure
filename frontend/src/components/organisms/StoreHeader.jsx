@@ -32,7 +32,7 @@ export default function StoreHeader({ store, whatsappUrl }) {
             )}
 
             <p className="text-xs text-stone-600 mt-1 max-w-xl">
-              Etalase resmi {store.name}. Pilih menu yang ingin dipesan, lalu selesaikan pemesanan
+              Etalase {store.name}. Pilih menu yang ingin dipesan, lalu selesaikan pemesanan
               langsung via WhatsApp.
             </p>
           </div>

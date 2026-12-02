@@ -51,7 +51,7 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
 ## ✨ Fitur Utama Sistem
 
 ### 1. Etalase Konsumen Digital (Storefront)
-- **Katalog Publik Responsif**: Mengakses menu toko spesifik melalui slug URL dinamis (misal `/:slug` seperti `/pizza-gaza`).
+- **Katalog Publik Responsif**: Mengakses menu toko spesifik melalui slug URL dinamis (misal `/:slug` seperti `/reseller-contoh`).
 - **Pencarian Live & Filter Kategori**: Filter instan lintas kategori (*Pizza, Frozen Food, Minuman, Sides*) serta pencarian berbasis nama, bahan baku, dan profil rasa.
 - **Rekomendasi Menu Personalisasi**: Bagian khusus *"Rekomendasi Spesial Untuk Anda"* yang menyesuaikan rekomendasi berdasarkan interaksi sesi konsumen.
 - **Tracking Interaksi Non-Blocking**: Pencatatan log event interaksi konsumen (`VIEW` dan `ADD_TO_CART`) berbasis `X-Session-ID` tanpa memblokir antarmuka.
@@ -277,7 +277,7 @@ cd procure
 ```mermaid
 flowchart TD
     subgraph Konsumen ["🛍️ Jalur Konsumen (Guest)"]
-        A["Buka Etalase Toko<br/>localhost:5173/pizza-gaza"] --> B["Cari Menu & Lihat Rekomendasi AI"]
+        A["Buka Etalase Toko<br/>localhost:5173/reseller-contoh"] --> B["Cari Menu & Lihat Rekomendasi AI"]
         B --> C["Tambah Menu ke Keranjang Belanja"]
         C --> D["Isi Form Checkout Guest"]
         D --> E["Klik 'Konfirmasi via WhatsApp'"]
@@ -302,7 +302,7 @@ flowchart TD
 ```
 
 ### Akses Cepat Halaman:
-- **Etalase Toko Pizza Gaza**: [http://localhost:5173/pizza-gaza](http://localhost:5173/pizza-gaza)
+- **Etalase Toko Contoh (reseller)**: [http://localhost:5173/reseller-contoh](http://localhost:5173/reseller-contoh)
 - **Portal Login Seller**: [http://localhost:5173/seller/login](http://localhost:5173/seller/login)
   - *Kredensial Default Hasil Seeding:*
     - **Email**: `seller@pizzagaza.com`
