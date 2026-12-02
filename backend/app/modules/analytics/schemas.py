@@ -95,6 +95,9 @@ class ModelMetricItem(BaseModel):
     precision_at_2: float = Field(description="Presisi pada Top-2 rekomendasi (0.0 - 1.0)")
     precision_at_4: float = Field(description="Presisi pada Top-4 rekomendasi (0.0 - 1.0)")
     hit_rate: float = Field(description="Hit Rate rekomendasi (0.0 - 1.0)")
+    n_sesi_uji: Optional[int] = Field(
+        default=None, description="Jumlah sesi uji pada evaluasi offline (bila tersedia)"
+    )
 
 
 class SellerDeepDiveResponse(BaseModel):

@@ -44,6 +44,32 @@ PEAK_SLOT_MIN_PERCENT = 35  # blok ramai dipakai bila memuat >= 35% pesanan vali
 LOW_PERFORMER_SHARE = 0.2   # produk berkinerja rendah = 20% terbawah toko
 NO_DATA_TEXT = "Data belum tersedia untuk saran tindak lanjut."
 
+# Hasil evaluasi rekomendasi dengan split waktu (analytics/scripts/evaluate_temporal.py, PR #17).
+# evaluation_metrics.json sengaja tidak dibaca: skornya dinyatakan tidak valid (bocor)
+# di analytics/README.md bagian "Hasil lama dari evaluate_precision.py".
+EVALUATION_METRICS_PATH = (
+    Path(__file__).resolve().parents[4] / "analytics" / "data" / "evaluation_temporal.json"
+)
+
+
+def load_recommendation_metrics(path: Optional[Path] = None) -> List[ModelMetricItem]:
+    """
+    Memuat metrik evaluasi model rekomendasi dari file hasil evaluasi.
+    Mengembalikan daftar kosong bila file belum ada atau isinya tidak valid,
+    agar halaman analitik menampilkan "hasil evaluasi belum tersedia", bukan angka cadangan.
+    """
+    path = path or EVALUATION_METRICS_PATH
+    if not path.exists():
+        return []
+    try:
+        # utf-8-sig: tetap terbaca bila file disimpan editor Windows dengan BOM
+        with open(path, "r", encoding="utf-8-sig") as f:
+            raw_data = json.load(f)
+        items_list = raw_data if isinstance(raw_data, list) else raw_data.get("metrics", [])
+        return [ModelMetricItem.model_validate(item) for item in items_list]
+    except (OSError, ValueError, AttributeError):
+        return []
+
 
 def _count_pairs(
     session: Session, store_id: str, cutoff: Optional[datetime]
@@ -491,51 +517,8 @@ def get_seller_deep_dive(
         for s in TIME_SLOTS
     ]
 
-    # 3. Model Recommendation Metrics
-    # Coba muat dari analytics/data/evaluation_metrics.json
-    recommendation_metrics: List[ModelMetricItem] = []
-    candidates_paths = [
-        Path(__file__).resolve().parents[4] / "analytics" / "data" / "evaluation_metrics.json",
-        Path("analytics/data/evaluation_metrics.json"),
-        Path("../analytics/data/evaluation_metrics.json"),
-    ]
-
-    for p in candidates_paths:
-        if p.exists():
-            try:
-                with open(p, "r", encoding="utf-8") as f:
-                    raw_data = json.load(f)
-                    items_list = raw_data if isinstance(raw_data, list) else raw_data.get("metrics", [])
-                    recommendation_metrics = [
-                        ModelMetricItem.model_validate(item) for item in items_list
-                    ]
-                    if recommendation_metrics:
-                        break
-            except Exception:
-                pass
-
-    # Fallback default jika file evaluasi belum dieksekusi
-    if not recommendation_metrics:
-        recommendation_metrics = [
-            ModelMetricItem(
-                model_name="Baseline Popularitas",
-                precision_at_2=0.0250,
-                precision_at_4=0.0267,
-                hit_rate=0.1067,
-            ),
-            ModelMetricItem(
-                model_name="Collaborative TruncatedSVD",
-                precision_at_2=0.1233,
-                precision_at_4=0.0817,
-                hit_rate=0.3267,
-            ),
-            ModelMetricItem(
-                model_name="Item-Based Cosine Similarity",
-                precision_at_2=0.2250,
-                precision_at_4=0.1483,
-                hit_rate=0.5933,
-            ),
-        ]
+    # 3. Metrik evaluasi model rekomendasi (hasil evaluasi offline, bukan dampak ke pembeli)
+    recommendation_metrics = load_recommendation_metrics()
 
     return SellerDeepDiveResponse(
         store_id=store_id,

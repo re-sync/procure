@@ -75,15 +75,6 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
     [recommendationMetrics]
   );
 
-  const bestModel = useMemo(
-    () =>
-      recommendationMetrics.reduce(
-        (max, cur) => (cur.hit_rate > (max?.hit_rate || 0) ? cur : max),
-        recommendationMetrics[0] || null
-      ),
-    [recommendationMetrics]
-  );
-
   return {
     deepDiveData,
     days,
@@ -101,7 +92,6 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
     busyTime,
     recommendationMetrics,
     chartData,
-    bestModel,
     fetchDeepDiveData,
     handleCopyBundle,
   };

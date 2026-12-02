@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import datetime, timezone
 import pytest
@@ -148,7 +149,7 @@ def test_deep_dive_empty_store(client: TestClient, deepdive_setup: dict):
     assert len(data["heatmap"]) == 35
     assert all(cell["order_count"] == 0 for cell in data["heatmap"])
     assert data["basket_cooccurrence"] == []
-    assert len(data["recommendation_metrics"]) == 3
+    assert isinstance(data["recommendation_metrics"], list)
 
 
 def test_deep_dive_cooccurrence_and_heatmap_isolation(
@@ -302,17 +303,90 @@ def test_deep_dive_cooccurrence_and_heatmap_isolation(
     assert selasa_pagi is not None
     assert selasa_pagi["order_count"] == 0
 
-    # 3. Verifikasi Recommendation Metrics
-    metrics = data["recommendation_metrics"]
-    assert len(metrics) == 3
-    model_names = [m["model_name"] for m in metrics]
-    assert "Baseline Popularitas" in model_names
-    assert "Collaborative TruncatedSVD" in model_names
-    assert "Item-Based Cosine Similarity" in model_names
-    for m in metrics:
+    # 3. Verifikasi Recommendation Metrics (isi bergantung file evaluasi; diuji terpisah di bawah)
+    for m in data["recommendation_metrics"]:
         assert 0.0 <= m["precision_at_2"] <= 1.0
         assert 0.0 <= m["precision_at_4"] <= 1.0
         assert 0.0 <= m["hit_rate"] <= 1.0
+
+
+def test_recommendation_metrics_dibaca_dari_file_evaluasi(
+    client: TestClient, deepdive_setup: dict, tmp_path, monkeypatch
+):
+    """Metrik diambil apa adanya dari file evaluasi, termasuk jumlah sesi uji."""
+    from app.modules.analytics import service
+
+    eval_file = tmp_path / "evaluation_temporal.json"
+    eval_file.write_text(
+        json.dumps(
+            [
+                {
+                    "model_name": "Baseline Popularitas",
+                    "n_sesi_uji": 60,
+                    "hit_2": 4,
+                    "hit_4": 8,
+                    "precision_at_2": 0.0333,
+                    "precision_at_4": 0.0333,
+                    "hit_rate": 0.1333,
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(service, "EVALUATION_METRICS_PATH", eval_file)
+
+    headers = {"Authorization": f"Bearer {deepdive_setup['token_a']}"}
+    data = client.get("/api/v1/analytics/seller/deep-dive", headers=headers).json()
+
+    assert data["recommendation_metrics"] == [
+        {
+            "model_name": "Baseline Popularitas",
+            "precision_at_2": 0.0333,
+            "precision_at_4": 0.0333,
+            "hit_rate": 0.1333,
+            "n_sesi_uji": 60,
+        }
+    ]
+
+
+def test_recommendation_metrics_kosong_tanpa_file_evaluasi(
+    client: TestClient, deepdive_setup: dict, tmp_path, monkeypatch
+):
+    """Tanpa file evaluasi, metrik kosong: tidak ada angka cadangan lama (Hit Rate 59,33%)."""
+    from app.modules.analytics import service
+
+    monkeypatch.setattr(service, "EVALUATION_METRICS_PATH", tmp_path / "tidak_ada.json")
+
+    headers = {"Authorization": f"Bearer {deepdive_setup['token_a']}"}
+    data = client.get("/api/v1/analytics/seller/deep-dive", headers=headers).json()
+
+    assert data["recommendation_metrics"] == []
+
+
+def test_recommendation_metrics_kosong_bila_file_rusak(tmp_path):
+    """File evaluasi yang bukan JSON valid tidak membuat endpoint gagal."""
+    from app.modules.analytics.service import load_recommendation_metrics
+
+    rusak = tmp_path / "evaluation_temporal.json"
+    rusak.write_text("{bukan json", encoding="utf-8")
+
+    assert load_recommendation_metrics(rusak) == []
+
+
+def test_recommendation_metrics_terbaca_dengan_bom(tmp_path):
+    """File evaluasi yang disimpan dengan BOM (umum di editor Windows) tetap terbaca."""
+    from app.modules.analytics.service import load_recommendation_metrics
+
+    dengan_bom = tmp_path / "evaluation_temporal.json"
+    dengan_bom.write_text(
+        json.dumps(
+            [{"model_name": "Acak", "precision_at_2": 0.0083, "precision_at_4": 0.0083, "hit_rate": 0.0333}]
+        ),
+        encoding="utf-8-sig",
+    )
+
+    metrics = load_recommendation_metrics(dengan_bom)
+    assert [m.model_name for m in metrics] == ["Acak"]
 
 
 def test_deep_dive_days_filter(
