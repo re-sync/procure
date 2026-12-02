@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -11,20 +11,7 @@ import {
   ArrowRight,
   Info,
   Flame,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-} from 'recharts';
-
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
 import Badge from '../../components/atoms/Badge.jsx';
@@ -37,14 +24,12 @@ import {
   DAYS_OF_WEEK,
   TIME_SLOTS,
   TIME_SLOT_DESCRIPTIONS,
-  formatPercentage,
   getHeatmapCellColor,
 } from '../../utils/analyticsDeepDive.js';
 
 export default function AnalyticsDeepDivePage() {
   const { seller } = useAuth();
   const storeName = seller?.store?.name || 'Toko Anda';
-  const [showTechDetails, setShowTechDetails] = useState(false);
 
   const {
     deepDiveData,
@@ -60,8 +45,6 @@ export default function AnalyticsDeepDivePage() {
     heatmapMatrix,
     maxOrderCount,
     busyTime,
-    recommendationMetrics,
-    chartData,
     fetchDeepDiveData,
     handleCopyBundle,
   } = useAnalyticsDeepDive(storeName);
@@ -429,117 +412,6 @@ export default function AnalyticsDeepDivePage() {
                   <span>Dihitung otomatis dari pesanan valid toko Anda.</span>
                 </div>
               </div>
-            </section>
-
-            {/* 4. Detail Teknis Model AI (Opsional / Dilipat) */}
-            <section className="bg-white rounded-lg border border-stone-200 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowTechDetails((prev) => !prev)}
-                aria-expanded={showTechDetails}
-                className="w-full min-h-[48px] px-4 sm:px-6 py-3.5 flex items-center justify-between text-left hover:bg-stone-50 transition cursor-pointer"
-              >
-                <div>
-                  <h2 className="text-sm font-bold text-stone-900">
-                    Detail Teknis Akurasi Model AI
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    Metrik evaluasi Precision@K & Hit Rate untuk keperluan audit/presentasi.
-                  </p>
-                </div>
-                <span className="inline-flex items-center space-x-1 text-xs font-semibold text-amber-800 shrink-0 ml-3">
-                  <span>{showTechDetails ? 'Sembunyikan' : 'Lihat Detail'}</span>
-                  {showTechDetails ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </span>
-              </button>
-
-              {showTechDetails && recommendationMetrics.length === 0 && (
-                <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-stone-100">
-                  <p className="text-xs sm:text-sm text-stone-600">
-                    Hasil evaluasi model belum tersedia.
-                  </p>
-                </div>
-              )}
-
-              {showTechDetails && recommendationMetrics.length > 0 && (
-                <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-stone-100 space-y-4">
-                  <p className="text-xs text-stone-600 leading-relaxed">
-                    Evaluasi offline
-                    {recommendationMetrics[0]?.n_sesi_uji
-                      ? `, ${recommendationMetrics[0].n_sesi_uji} sesi uji`
-                      : ''}
-                    . Selisih antarmodel kecil dan bisa terjadi karena kebetulan, sehingga belum
-                    ada model yang dapat disebut lebih baik. Angka ini bukan ukuran dampak ke
-                    pembeli.
-                  </p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                    {recommendationMetrics.map((model) => {
-                      return (
-                        <div
-                          key={model.model_name}
-                          className="rounded-lg p-4 border border-stone-200 bg-white"
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <h3 className="text-xs sm:text-sm font-bold text-stone-900">
-                              {model.model_name}
-                            </h3>
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100">
-                            <div>
-                              <p className="text-[10px] text-stone-500">Precision@2</p>
-                              <p className="text-sm font-bold text-stone-900">
-                                {formatPercentage(model.precision_at_2)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] text-stone-500">Precision@4</p>
-                              <p className="text-sm font-bold text-stone-900">
-                                {formatPercentage(model.precision_at_4)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] text-stone-500">Hit Rate</p>
-                              <p className="text-sm font-bold text-stone-900">
-                                {formatPercentage(model.hit_rate)}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {chartData.length > 0 && (
-                    <div className="bg-stone-50 border border-stone-200 rounded-lg p-4">
-                      <h4 className="text-xs sm:text-sm font-bold text-stone-800 mb-3">
-                        Perbandingan Metrik Evaluasi Model
-                      </h4>
-                      <div className="h-64 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={chartData}
-                            margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                            <XAxis dataKey="name" tick={{ fill: '#4B5563', fontSize: 12 }} />
-                            <YAxis unit="%" tick={{ fill: '#4B5563', fontSize: 12 }} />
-                            <Tooltip formatter={(value) => [`${value}%`]} />
-                            <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                            <Bar dataKey="Precision@2 (%)" fill="#F59E0B" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Precision@4 (%)" fill="#D97706" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Hit Rate (%)" fill="#78716C" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
             </section>
           </div>
         )}

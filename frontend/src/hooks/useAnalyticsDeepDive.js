@@ -59,22 +59,6 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
   const peakSlot = useMemo(() => findPeakSlot(heatmapCells), [heatmapCells]);
   const busyTime = useMemo(() => summarizeBusyTime(heatmapCells), [heatmapCells]);
 
-  const recommendationMetrics = deepDiveData?.recommendation_metrics || [];
-  const chartData = useMemo(
-    () =>
-      recommendationMetrics.map((m) => ({
-        name: m.model_name
-          .replace('Baseline ', '')
-          .replace('Collaborative ', '')
-          .replace('Item-Based ', ''),
-        fullName: m.model_name,
-        'Precision@2 (%)': Number((m.precision_at_2 * 100).toFixed(1)),
-        'Precision@4 (%)': Number((m.precision_at_4 * 100).toFixed(1)),
-        'Hit Rate (%)': Number((m.hit_rate * 100).toFixed(1)),
-      })),
-    [recommendationMetrics]
-  );
-
   return {
     deepDiveData,
     days,
@@ -90,8 +74,6 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
     maxOrderCount,
     peakSlot,
     busyTime,
-    recommendationMetrics,
-    chartData,
     fetchDeepDiveData,
     handleCopyBundle,
   };

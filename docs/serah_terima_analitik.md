@@ -80,7 +80,7 @@ Parameter `days` sama dengan ringkasan.
 |---|---|
 | `heatmap` | Jumlah pesanan valid per hari (`Senin`..`Minggu`) dan blok waktu (`Pagi` 06-11, `Siang` 11-15, `Sore` 15-18, `Malam` 18-23, `Dini Hari`), hari dan jam dalam WIB |
 | `basket_cooccurrence` | Pasangan menu yang dibeli dalam satu pesanan valid (`pair_count`), dengan `meets_combo_threshold` dan `bundle_suggestion` |
-| `recommendation_metrics` | Metrik model rekomendasi milik tim AI, dibaca dari `analytics/data/evaluation_temporal.json` (hasil `evaluate_temporal.py`). Daftar kosong bila file belum ada; `evaluation_metrics.json` lama tidak dibaca karena skornya tidak valid. Status dan keabsahan angka lihat `analytics/README.md` |
+| `recommendation_metrics` | Metrik model rekomendasi milik tim AI, dibaca dari `analytics/data/evaluation_temporal.json` (hasil `evaluate_temporal.py`). Daftar kosong bila file belum ada; `evaluation_metrics.json` lama tidak dibaca karena skornya tidak valid. Status dan keabsahan angka lihat `analytics/README.md` Field ini tetap ada di API, tetapi tidak ditampilkan di halaman seller; hasil evaluasi model dijelaskan di `analytics/README.md`. |
 
 `meets_combo_threshold` bernilai `true` bila pasangan muncul ≥ 3 kali. Di bawah itu, `bundle_suggestion` berisi keterangan "bukti lemah" dan pasangan tersebut tidak disarankan sebagai paket combo.
 

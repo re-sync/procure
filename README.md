@@ -80,7 +80,7 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
 ### 5. Analitik Mendalam & Insight-First Data Science
 - **Ringkasan Insight Otomatis**: Kartu insight bahasa natural untuk pelaku UMKM (*Waktu Paling Ramai*, *Peluang Paket Combo*, dan *Saran Menu AI di Etalase*).
 - **Market Basket Analysis (Ko-okurensi Produk)**: Tabel berpaginasi (*3 pasangan per halaman*, maksimal 10 pasangan) yang menampilkan menu yang paling sering dibeli bersamaan. Tombol **Salin Promo WA** tersedia untuk pasangan yang dipesan bersama minimal 3 kali.
-- **Heatmap & Evaluasi Model Rekomendasi**: Visualisasi pola transaksi 7 hari x blok waktu (WIB). Bila file hasil evaluasi tersedia, ditampilkan juga skor `Precision@2`, `Precision@4`, dan `Hit Rate` dari evaluasi offline model rekomendasi (lihat `analytics/README.md`).
+- **Heatmap Jadwal Ramai**: Visualisasi pola transaksi 7 hari x blok waktu (WIB). Hasil evaluasi offline model rekomendasi (`Precision@2`, `Precision@4`, `Hit Rate`) tidak ditampilkan di halaman seller; penjelasannya ada di [`analytics/README.md`](analytics/README.md).
 
 ---
 
