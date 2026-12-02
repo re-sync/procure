@@ -82,7 +82,6 @@ export default function AnalyticsDeepDivePage() {
               Ringkasan waktu tersibuk, pasangan menu favorit untuk promo paket, dan performa saran
               menu di etalase Anda.
             </p>
-            <p className="text-[11px] text-stone-400">Data simulasi untuk demo, bukan data penjualan asli.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -195,11 +194,9 @@ export default function AnalyticsDeepDivePage() {
                   <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                   <h2 className="text-xs font-bold uppercase tracking-wide">Saran Menu AI di Etalase</h2>
                 </div>
-                {/* Sengaja tanpa angka: evaluasi offline pada data simulasi tidak mengukur dampak ke pembeli */}
+                {/* Sengaja tanpa angka: evaluasi offline tidak mengukur dampak saran ke pembelian */}
                 <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-                  Etalase menampilkan saran menu pendamping untuk pembeli. Pengaruhnya terhadap
-                  pembelian belum bisa diukur karena data masih simulasi. Ukur setelah ada pesanan
-                  asli.
+                  Etalase menampilkan saran menu pendamping untuk pembeli.
                 </p>
               </div>
             </section>
@@ -471,7 +468,7 @@ export default function AnalyticsDeepDivePage() {
               {showTechDetails && recommendationMetrics.length > 0 && (
                 <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-stone-100 space-y-4">
                   <p className="text-xs text-stone-600 leading-relaxed">
-                    Evaluasi offline pada data simulasi
+                    Evaluasi offline
                     {recommendationMetrics[0]?.n_sesi_uji
                       ? `, ${recommendationMetrics[0].n_sesi_uji} sesi uji`
                       : ''}

@@ -89,7 +89,7 @@ Parameter `days` sama dengan ringkasan.
 - Kartu "Waktu Paling Ramai" di halaman analitik menjumlahkan heatmap per blok waktu dari semua hari (fungsi `summarizeBusyTime`), sama dengan aturan saran 4, lalu menyebut hari teramai. Bila beberapa blok seri, kartu dan saran dasbor sama-sama menyebut semua blok tersebut. Persen dibulatkan .5 ke atas di backend dan frontend agar angkanya sama.
 - Label tanggal kartu pembanding diformat dalam WIB (`Asia/Jakarta`); batas akhir periode sebelumnya ditampilkan sebagai tanggal sehari sebelum `current_start` karena batas akhirnya eksklusif.
 - Urutan `basket_cooccurrence` sama dengan aturan saran 3 (jumlah terbanyak, lalu nama menu), sehingga pasangan teratas di halaman analitik sama dengan pasangan di saran dasbor.
-- Dasbor dan halaman analitik menampilkan keterangan "Data simulasi untuk demo, bukan data penjualan asli." Hapus atau ubah keterangan ini bila toko sudah memakai data asli.
+- Dasbor dan halaman analitik tidak menampilkan keterangan data simulasi. Status data dummy dinyatakan di dokumen ini, di `analytics/README.md`, dan saat demo.
 - Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.
 - Jam pada grafik jam ramai dan heatmap memakai WIB. Database tetap menyimpan UTC; konversi ke WIB dilakukan di `backend/app/modules/analytics/service.py` (`_to_wib`). Data dummy (generator dan seeder) menentukan jam makan dalam WIB lalu menyimpannya sebagai UTC, sama seperti pesanan dari aplikasi.
 - Pilihan filter kategori di dasbor diisi dari `available_categories`, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda. Saat kategori dipilih, kotak "Catatan Penjualan" diberi keterangan "(seluruh toko)".
