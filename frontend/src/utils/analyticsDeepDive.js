@@ -25,11 +25,11 @@ export const TIME_SLOT_DESCRIPTIONS = {
 };
 
 /**
- * Format desimal (0.225) ke string persentase ("22.5%").
+ * Format desimal (0.225) ke string persentase format Indonesia ("22,5%").
  */
 export function formatPercentage(val, decimals = 1) {
-  if (val === null || val === undefined || isNaN(val)) return '0.0%';
-  return `${(Number(val) * 100).toFixed(decimals)}%`;
+  const angka = val === null || val === undefined || isNaN(val) ? 0 : Number(val) * 100;
+  return `${angka.toFixed(decimals).replace('.', ',')}%`;
 }
 
 /**

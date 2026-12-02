@@ -393,7 +393,7 @@ export default function AnalyticsDeepDivePage() {
                                 className={`py-2.5 px-2 rounded-lg border text-xs transition duration-150 flex flex-col items-center justify-center ${colorClass}`}
                               >
                                 <span className="text-sm font-bold">{count}</span>
-                                <span className="text-[10px] opacity-80">order</span>
+                                <span className="text-[10px] opacity-80">pesanan</span>
                               </div>
                             </td>
                           );

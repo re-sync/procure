@@ -240,7 +240,7 @@ export default function DashboardPage() {
                 <span className="text-xs font-semibold text-stone-500">Tingkat Penolakan</span>
                 <div className="mt-2">
                   <p className="text-xl sm:text-2xl font-bold text-stone-900">
-                    {summary.rejection_rate}%
+                    {String(summary.rejection_rate).replace('.', ',')}%
                   </p>
                   <p className="text-[11px] text-stone-500 mt-0.5">Pesanan ditolak</p>
                 </div>

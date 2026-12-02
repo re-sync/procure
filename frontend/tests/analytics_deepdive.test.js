@@ -12,13 +12,13 @@ import {
   generateBundlePromoDraft,
 } from '../src/utils/analyticsDeepDive.js';
 
-test('Format Percentage: Memformat angka desimal ke string persentase dengan tepat', () => {
-  assert.equal(formatPercentage(0.225), '22.5%');
-  assert.equal(formatPercentage(0.1483, 2), '14.83%');
-  assert.equal(formatPercentage(0.0), '0.0%');
-  assert.equal(formatPercentage(1), '100.0%');
-  assert.equal(formatPercentage(null), '0.0%');
-  assert.equal(formatPercentage(undefined), '0.0%');
+test('Format Percentage: Memformat angka desimal ke persentase format Indonesia (koma)', () => {
+  assert.equal(formatPercentage(0.225), '22,5%');
+  assert.equal(formatPercentage(0.1483, 2), '14,83%');
+  assert.equal(formatPercentage(0.0), '0,0%');
+  assert.equal(formatPercentage(1), '100,0%');
+  assert.equal(formatPercentage(null), '0,0%');
+  assert.equal(formatPercentage(undefined), '0,0%');
 });
 
 test('Heatmap Matrix: Membangun matriks lengkap 7 hari x 5 time slots', () => {
