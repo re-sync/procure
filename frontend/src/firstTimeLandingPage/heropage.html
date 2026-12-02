@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hero layout (Tailwind)</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  :root { color-scheme: dark; background: #02080a; box-sizing: border-box; }
+  body { margin: 0; background: #02080a; }
+</style>
+</head>
+<body class="bg-[#02080a] font-sans text-white antialiased">
+
+<header class="relative isolate grid min-h-screen grid-rows-[80px_1fr_auto] overflow-hidden px-5 pb-20 lg:px-[clamp(20px,12.6vw,243px)]">
+  <div class="absolute inset-0 -z-20 bg-[radial-gradient(60%_70%_at_70%_45%,#3a4a55_0%,transparent_60%),linear-gradient(180deg,#050b10_0%,#07121a_100%)]"></div>
+  <div class="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(0,0,0,.65)_0%,rgba(0,0,0,.15)_55%,rgba(0,0,0,.35)_100%)]"></div>
+
+  <nav class="row-start-1 flex items-center gap-8 pt-6" aria-label="Main">
+    <a href="#" class="text-[28px] font-bold italic tracking-[-0.02em]">brand</a>
+
+    <ul class="hidden items-center gap-8 text-base font-medium lg:flex">
+      <li><a href="#">Why us</a></li>
+      <li><a href="#">Products</a></li>
+      <li><a href="#">Pricing</a></li>
+      <li><a href="#">Enterprise</a></li>
+      <li>
+        <a href="#" class="inline-flex h-11 items-center whitespace-nowrap rounded-full border-2 border-white/90 bg-black/15 px-6 text-base font-semibold text-white transition-transform duration-150 hover:-translate-y-px">Fall ’26 Edition</a>
+      </li>
+    </ul>
+
+    <div class="ml-auto flex items-center gap-7 font-medium">
+      <a href="#">Log in</a>
+      <a href="#" class="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-white px-6 text-base font-semibold text-black transition-transform duration-150 hover:-translate-y-px">Start for free</a>
+    </div>
+  </nav>
+
+  <div class="row-start-3 flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <h1 class="mb-8 text-[clamp(48px,7vw,100px)] font-medium leading-[1.05] tracking-[-0.035em]">Be the next<br>AI all-star</h1>
+      <p class="mb-10 text-[clamp(18px,1.6vw,24px)] leading-[1.35] tracking-[-0.01em]">Dream big and build fast on our platform.<br>The world’s best commerce platform.</p>
+      <a href="#" class="inline-flex h-14 items-center whitespace-nowrap rounded-full bg-white px-[26px] text-lg font-semibold text-black transition-transform duration-150 hover:-translate-y-px">Start for free</a>
+    </div>
+    <a href="#" class="inline-flex h-14 items-center whitespace-nowrap rounded-full border-2 border-white/90 bg-black/15 px-[26px] text-lg font-semibold text-white transition-transform duration-150 hover:-translate-y-px">Start with your agent</a>
+  </div>
+</header>
+
+<main>
+  <section class="-mt-12 rounded-t-[48px] bg-black px-5 pb-[120px] pt-20 lg:px-[clamp(20px,12.6vw,243px)]">
+    <h2 class="max-w-[1100px] text-[clamp(36px,5vw,72px)] font-medium leading-[1.1] tracking-[-0.03em]">Sell everywhere people shop. <span class="text-white/45">Online and in person.</span></h2>
+  </section>
+</main>
+
+</body>
+</html>
