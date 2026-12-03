@@ -18,7 +18,7 @@ export default function LandingPage() {
         </div>
         <div className="flex items-center space-x-3">
           <Link
-            to="/pizza-gaza"
+            to="/reseller-contoh"
             className="flex items-center space-x-1.5 text-xs sm:text-sm font-medium text-stone-700 hover:text-amber-700 transition-colors"
           >
             <ShoppingBag className="w-4 h-4" />
@@ -57,10 +57,10 @@ export default function LandingPage() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
-            to="/pizza-gaza"
+            to="/reseller-contoh"
             className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded font-semibold transition"
           >
-            <span>Buka Toko Contoh (Pizza Gaza)</span>
+            <span>Buka Toko Contoh (Reseller)</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
           {isAuthenticated ? (

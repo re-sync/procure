@@ -1,12 +1,15 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.common.security import create_access_token
-from app.models.entities import Order, OrderItem, Product, Store, User
-from app.models.enums import OrderStatus, UserRole
+from app.models.entities import EventInteraksi, Order, OrderItem, Product, Store, User
+from app.models.enums import EventType, OrderStatus, UserRole
+
+# Analitik menghitung jam dan tanggal dalam WIB (UTC+7); database menyimpan UTC.
+WIB = timezone(timedelta(hours=7))
 
 
 @pytest.fixture(name="seller_store_setup")
@@ -131,6 +134,7 @@ def test_seller_summary_empty_store(client: TestClient, seller_store_setup: dict
     assert len(data["busy_hours_distribution"]) == 24
     assert len(data["sales_trend_7d"]) == 7
     assert "Belum ada pesanan masuk" in data["actionable_insight"]
+    assert "Data belum tersedia" in data["actionable_insight"]
 
 
 def test_seller_summary_revenue_excludes_rejected_orders(
@@ -380,8 +384,8 @@ def test_seller_summary_busy_hours_and_sales_trend(
 ):
     store = seller_store_setup["store"]
     now = datetime.now(timezone.utc)
-    today_str = now.strftime("%Y-%m-%d")
-    current_hour = now.hour
+    today_str = now.astimezone(WIB).strftime("%Y-%m-%d")
+    current_hour = now.astimezone(WIB).hour
 
     order = Order(
         store_id=store.id,
@@ -409,7 +413,8 @@ def test_seller_summary_busy_hours_and_sales_trend(
     today_entry = next(item for item in data["sales_trend_7d"] if item["date"] == today_str)
     assert today_entry["sales"] == 75000
     assert today_entry["orders_count"] == 1
-    assert "Puncak pesanan" in data["actionable_insight"]
+    # Satu pesanan valid berarti satu blok memuat 100% pesanan, jadi aturan blok ramai yang terpenuhi
+    assert "Unggah promosi menjelang blok ramai" in data["actionable_insight"]
 
 
 def test_seller_summary_days_filter(
@@ -457,3 +462,373 @@ def test_seller_summary_days_filter(
     assert res_30.json()["total_revenue"] == 150000
     assert res_30.json()["total_orders"] == 2
     assert len(res_30.json()["sales_trend_7d"]) == 30
+
+
+# --- Saran tindak lanjut (docs/pertanyaan_bisnis.md bagian 5) ---
+
+def _add_order(session: Session, store_id: str, products: list, status: OrderStatus, created_at: datetime) -> Order:
+    """Membuat satu pesanan berisi produk-produk (masing-masing quantity 1)."""
+    total = sum(p.price for p in products)
+    order = Order(
+        store_id=store_id,
+        sesi_id=str(uuid.uuid4()),
+        customer_name="Pelanggan Uji",
+        customer_phone="081200000000",
+        customer_address="Alamat Uji",
+        total_amount=total,
+        status=status,
+        # Simpan sebagai UTC seperti aplikasi (SQLite membuang info zona waktu)
+        created_at=created_at.astimezone(timezone.utc),
+    )
+    session.add(order)
+    session.commit()
+    session.refresh(order)
+    for p in products:
+        session.add(
+            OrderItem(
+                order_id=order.id,
+                product_id=p.id,
+                product_name=p.name,
+                price_at_purchase=p.price,
+                quantity=1,
+                subtotal=p.price,
+            )
+        )
+    session.commit()
+    return order
+
+
+def _get_insight(client: TestClient, headers: dict) -> str:
+    response = client.get("/api/v1/analytics/seller/summary", headers=headers)
+    assert response.status_code == 200
+    return response.json()["actionable_insight"]
+
+
+def test_insight_high_rejection_rate_first(client: TestClient, session: Session, seller_store_setup: dict):
+    store, p1 = seller_store_setup["store"], seller_store_setup["prod1"]
+    now = datetime.now(timezone.utc)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, now)
+    _add_order(session, store.id, [p1], OrderStatus.DITOLAK, now)
+
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "Tingkat penolakan pesanan cukup tinggi (50.0%)" in insight
+
+
+def test_insight_combo_when_pair_at_least_three(client: TestClient, session: Session, seller_store_setup: dict):
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    now = datetime.now(timezone.utc)
+    for _ in range(3):
+        _add_order(session, store.id, [p1, p2], OrderStatus.SELESAI, now)
+
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "Tawarkan paket combo" in insight
+    assert "dalam 3 pesanan" in insight
+
+
+def test_insight_rejected_pairs_not_counted(client: TestClient, session: Session, seller_store_setup: dict):
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    now = datetime.now(timezone.utc)
+    # 2 pasangan valid + 1 pasangan ditolak = 3 jika ditolak ikut dihitung (tidak boleh)
+    _add_order(session, store.id, [p1, p2], OrderStatus.SELESAI, now)
+    _add_order(session, store.id, [p1, p2], OrderStatus.SELESAI, now)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, now)
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, now)
+    _add_order(session, store.id, [p1, p2], OrderStatus.DITOLAK, now)  # 1 dari 5 = 20%, tidak > 20%
+
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "paket combo" not in insight
+
+
+def test_insight_pairs_isolated_per_store(
+    client: TestClient, session: Session, seller_store_setup: dict, other_seller_store: dict
+):
+    store_a, p1 = seller_store_setup["store"], seller_store_setup["prod1"]
+    store_b = other_seller_store["store"]
+    q1 = Product(store_id=store_b.id, name="Kopi Susu", price=20000, stock=10, category="Beverages")
+    q2 = Product(store_id=store_b.id, name="Roti Bakar", price=15000, stock=10, category="Sides")
+    session.add(q1)
+    session.add(q2)
+    session.commit()
+    session.refresh(q1)
+    session.refresh(q2)
+
+    now = datetime.now(timezone.utc)
+    for _ in range(3):
+        _add_order(session, store_b.id, [q1, q2], OrderStatus.SELESAI, now)
+    _add_order(session, store_a.id, [p1], OrderStatus.SELESAI, now)
+
+    assert "Tawarkan paket combo" in _get_insight(client, other_seller_store["headers"])
+    insight_a = _get_insight(client, seller_store_setup["headers"])
+    assert "paket combo" not in insight_a
+    assert "Kopi Susu" not in insight_a
+
+
+def test_insight_low_performer_includes_unsold_and_skips_inactive(
+    client: TestClient, session: Session, seller_store_setup: dict
+):
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    unsold = Product(store_id=store.id, name="Pizza Belum Laku", price=50000, stock=5, category="Pizza", is_active=True)
+    inactive = Product(store_id=store.id, name="AAA Menu Nonaktif", price=50000, stock=5, category="Pizza", is_active=False)
+    session.add(unsold)
+    session.add(inactive)
+    session.commit()
+
+    # 4 pesanan tersebar di 4 blok (Pagi, Siang, Sore, Malam) = 25% per blok, di bawah ambang 35%
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
+    for hour, prod in [(7, p1), (12, p2), (16, p1), (20, p2)]:
+        _add_order(session, store.id, [prod], OrderStatus.SELESAI, day.replace(hour=hour))
+
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "'Pizza Belum Laku' termasuk 20% penjualan terbawah toko (0 porsi" in insight
+    assert "Nonaktif" not in insight
+
+
+def test_busy_hours_excludes_rejected_orders(client: TestClient, session: Session, seller_store_setup: dict):
+    store, p1 = seller_store_setup["store"], seller_store_setup["prod1"]
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, day.replace(hour=10))
+    _add_order(session, store.id, [p1], OrderStatus.DITOLAK, day.replace(hour=15))
+
+    response = client.get("/api/v1/analytics/seller/summary", headers=seller_store_setup["headers"])
+    hours = {item["hour"]: item["count"] for item in response.json()["busy_hours_distribution"]}
+    assert hours[10] == 1
+    assert hours[15] == 0
+
+
+def test_deep_dive_combo_threshold_at_three(client: TestClient, session: Session, seller_store_setup: dict):
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    now = datetime.now(timezone.utc)
+    for _ in range(3):
+        _add_order(session, store.id, [p1, p2], OrderStatus.SELESAI, now)
+
+    response = client.get("/api/v1/analytics/seller/deep-dive", headers=seller_store_setup["headers"])
+    assert response.status_code == 200
+    pair = response.json()["basket_cooccurrence"][0]
+    assert pair["pair_count"] == 3
+    assert pair["meets_combo_threshold"] is True
+    assert "Paket Combo" in pair["bundle_suggestion"]
+
+
+def test_period_comparison_last_7_days_from_now(client: TestClient, session: Session, seller_store_setup: dict):
+    """Q1: 7 hari terakhir vs 7 hari sebelumnya dari waktu sekarang, hanya pesanan valid, tidak ikut filter days."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    now = datetime.now(timezone.utc)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, now - timedelta(days=2))      # 7 hari terakhir
+    _add_order(session, store.id, [p2], OrderStatus.DITOLAK, now - timedelta(days=3))      # ditolak, tidak dihitung
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, now - timedelta(days=10))     # 7 hari sebelumnya
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, now - timedelta(days=20))     # di luar 14 hari
+
+    for query in ("", "?days=30"):
+        response = client.get(f"/api/v1/analytics/seller/summary{query}", headers=seller_store_setup["headers"])
+        assert response.status_code == 200
+        cmp = response.json()["period_comparison"]
+        assert cmp["current_revenue"] == 60000
+        assert cmp["previous_revenue"] == 45000
+        assert cmp["revenue_change"] == 15000
+        assert cmp["current_valid_orders"] == 1
+        assert cmp["previous_valid_orders"] == 1
+        assert cmp["valid_orders_change"] == 0
+        assert cmp["previous_end"] == cmp["current_start"]
+
+
+def test_period_comparison_empty_store(client: TestClient, seller_store_setup: dict):
+    response = client.get("/api/v1/analytics/seller/summary", headers=seller_store_setup["headers"])
+    cmp = response.json()["period_comparison"]
+    assert (cmp["current_revenue"], cmp["previous_revenue"], cmp["revenue_change"]) == (0, 0, 0)
+    assert (cmp["current_valid_orders"], cmp["previous_valid_orders"], cmp["valid_orders_change"]) == (0, 0, 0)
+    assert response.json()["low_performing_products"] == []
+
+
+def test_low_performing_products_list_sorted(client: TestClient, session: Session, seller_store_setup: dict):
+    """Q6: semua produk aktif di 20% terbawah, terurut porsi naik lalu VIEW turun; produk nonaktif tidak masuk."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    seen = Product(store_id=store.id, name="Pizza Dilihat Saja", price=50000, stock=5, category="Pizza", is_active=True)
+    unseen = Product(store_id=store.id, name="Pizza Sepi", price=50000, stock=5, category="Pizza", is_active=True)
+    once = Product(store_id=store.id, name="Pizza Sekali", price=50000, stock=5, category="Pizza", is_active=True)
+    inactive = Product(store_id=store.id, name="AAA Nonaktif", price=50000, stock=5, category="Pizza", is_active=False)
+    for p in (seen, unseen, once, inactive):
+        session.add(p)
+    session.commit()
+    for _ in range(2):
+        session.add(EventInteraksi(store_id=store.id, product_id=seen.id, sesi_id="sesi-uji", jenis=EventType.VIEW))
+    session.commit()
+
+    now = datetime.now(timezone.utc)
+    for prods in ([p1], [p1], [p1], [p2], [p2], [once]):
+        _add_order(session, store.id, prods, OrderStatus.SELESAI, now - timedelta(hours=1))
+
+    response = client.get("/api/v1/analytics/seller/summary", headers=seller_store_setup["headers"])
+    items = response.json()["low_performing_products"]
+    # 5 produk aktif -> k = ceil(0,2 x 5) = 1 -> ambang 0 porsi -> dua produk yang belum terjual
+    assert [(i["product_name"], i["quantity"], i["view_count"]) for i in items] == [
+        ("Pizza Dilihat Saja", 0, 2),
+        ("Pizza Sepi", 0, 0),
+    ]
+
+
+def _summary(client: TestClient, headers: dict, query: str = "") -> dict:
+    response = client.get(f"/api/v1/analytics/seller/summary{query}", headers=headers)
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_category_filter_counts_category_items_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Filter kategori per item: omzet = subtotal item kategori saja; pesanan = yang memuat item kategori."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # Pizza 60.000 dan 45.000
+    es_teh = Product(store_id=store.id, name="Es Teh", price=10000, stock=50, category="Minuman", is_active=True)
+    session.add(es_teh)
+    session.commit()
+    session.refresh(es_teh)
+
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    _add_order(session, store.id, [p1, es_teh], OrderStatus.SELESAI, t)  # campuran
+    _add_order(session, store.id, [es_teh], OrderStatus.SELESAI, t)      # minuman saja
+    _add_order(session, store.id, [p2], OrderStatus.DITOLAK, t)          # pizza ditolak
+
+    headers = seller_store_setup["headers"]
+    semua = _summary(client, headers)
+    pizza = _summary(client, headers, "?category=Pizza")
+    minuman = _summary(client, headers, "?category=Minuman")
+
+    assert semua["available_categories"] == ["Minuman", "Pizza"]
+    assert semua["total_revenue"] == 80000
+
+    # Pizza: pesanan campuran + pesanan ditolak; omzet hanya item pizza (bukan 70.000 pesanan utuh)
+    assert pizza["total_orders"] == 2
+    assert pizza["total_revenue"] == 60000
+    assert pizza["rejection_rate"] == 50.0
+    assert pizza["top_selling_product"] == "Pizza Rendang Spesial"
+    assert all(i["product_name"].startswith("Pizza") for i in pizza["low_performing_products"])
+
+    assert minuman["total_orders"] == 2
+    assert minuman["total_revenue"] == 20000
+    assert minuman["top_selling_product"] == "Es Teh"
+
+    # Saran dan pembanding 7 hari tetap untuk seluruh toko
+    assert pizza["actionable_insight"] == semua["actionable_insight"]
+    assert minuman["period_comparison"]["current_revenue"] == semua["period_comparison"]["current_revenue"] == 80000
+
+
+def test_category_filter_unknown_category_is_empty(client: TestClient, session: Session, seller_store_setup: dict):
+    store = seller_store_setup["store"]
+    _add_order(session, store.id, [seller_store_setup["prod1"]], OrderStatus.SELESAI, datetime.now(timezone.utc))
+    data = _summary(client, seller_store_setup["headers"], "?category=Tidak%20Ada")
+    assert data["total_orders"] == 0
+    assert data["total_revenue"] == 0
+    assert data["top_selling_product"] is None
+    assert data["low_performing_products"] == []
+    assert data["available_categories"] == ["Pizza"]
+
+
+def test_days_filter_calendar_days_revenue_equals_trend(client: TestClient, session: Session, seller_store_setup: dict):
+    """Filter 7 hari = hari ini + 6 tanggal sebelumnya (mulai 00.00 WIB); omzet = jumlah grafik tren."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    today = datetime.now(WIB).date()
+    start = datetime(today.year, today.month, today.day, tzinfo=WIB) - timedelta(days=6)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, start + timedelta(minutes=1))   # masuk
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, start - timedelta(minutes=1))   # di luar
+
+    data = _summary(client, seller_store_setup["headers"], "?days=7")
+    assert data["total_revenue"] == 60000
+    assert sum(t["sales"] for t in data["sales_trend_7d"]) == data["total_revenue"]
+    assert data["sales_trend_7d"][0]["date"] == start.strftime("%Y-%m-%d")
+    assert data["period_comparison"]["current_revenue"] == 60000
+    assert data["period_comparison"]["previous_revenue"] == 45000
+
+
+def test_deep_dive_top_pair_matches_insight_on_tie(client: TestClient, session: Session, seller_store_setup: dict):
+    """Dua pasangan seri 3x: pasangan teratas deep-dive sama dengan pasangan di saran dasbor."""
+    store = seller_store_setup["store"]
+    names = ["Zeta Pizza", "Yoga Pizza", "Alfa Pizza", "Beta Pizza"]
+    prods = []
+    for n in names:
+        p = Product(store_id=store.id, name=n, price=10000, stock=50, category="Pizza", is_active=True)
+        session.add(p)
+        prods.append(p)
+    session.commit()
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    for _ in range(3):
+        _add_order(session, store.id, [prods[0], prods[1]], OrderStatus.SELESAI, t)
+    for _ in range(3):
+        _add_order(session, store.id, [prods[2], prods[3]], OrderStatus.SELESAI, t)
+
+    headers = seller_store_setup["headers"]
+    insight = _summary(client, headers)["actionable_insight"]
+    top = client.get("/api/v1/analytics/seller/deep-dive", headers=headers).json()["basket_cooccurrence"][0]
+    assert top["pair_count"] == 3
+    assert f"'{top['product_a_name']}' dan '{top['product_b_name']}'" in insight
+
+
+def test_insight_busy_block_tie_names_all_blocks(client: TestClient, session: Session, seller_store_setup: dict):
+    """Dua blok seri (masing-masing 50%): saran menyebut keduanya, tidak memilih salah satu."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, day.replace(hour=12))
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, day.replace(hour=19))
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "Blok Siang dan Malam sama ramainya, masing-masing memuat 50% pesanan valid (1 dari 2)" in insight
+
+
+def test_insight_busy_block_percent_rounds_half_up(client: TestClient, session: Session, seller_store_setup: dict):
+    """17 dari 40 = 42,5% dibulatkan 43% (sama dengan Math.round di frontend), bukan 42%."""
+    store = seller_store_setup["store"]
+    prods = [Product(store_id=store.id, name=f"Menu {i:02d}", price=10000, stock=99, category="Pizza", is_active=True) for i in range(40)]
+    for p in prods:
+        session.add(p)
+    session.commit()
+    day = datetime.now(WIB).replace(minute=0, second=0, microsecond=0)
+    # 17 Malam, 8 Pagi, 8 Siang, 7 Sore; tiap pesanan menu berbeda agar tidak ada pasangan
+    hours = [19] * 17 + [7] * 8 + [12] * 8 + [16] * 7
+    for p, h in zip(prods, hours):
+        _add_order(session, store.id, [p], OrderStatus.SELESAI, day.replace(hour=h))
+    insight = _get_insight(client, seller_store_setup["headers"])
+    assert "Blok Malam memuat 43% pesanan valid (17 dari 40)" in insight
+
+
+def test_wib_pesanan_malam_masuk_jam_dan_blok_wib(client: TestClient, session: Session, seller_store_setup: dict):
+    """Pesanan 19.30 WIB (12.30 UTC di database) dihitung jam 19 dan blok Malam, bukan jam 12/Siang."""
+    store, p1 = seller_store_setup["store"], seller_store_setup["prod1"]
+    kemarin = datetime.now(WIB).date() - timedelta(days=1)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, datetime(kemarin.year, kemarin.month, kemarin.day, 19, 30, tzinfo=WIB))
+
+    data = _summary(client, seller_store_setup["headers"])
+    hours = {item["hour"]: item["count"] for item in data["busy_hours_distribution"]}
+    assert hours[19] == 1
+    assert hours[12] == 0
+    assert "Blok Malam memuat 100% pesanan valid (1 dari 1)" in data["actionable_insight"]
+
+    heatmap = client.get("/api/v1/analytics/seller/deep-dive", headers=seller_store_setup["headers"]).json()["heatmap"]
+    hari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"][kemarin.weekday()]
+    sel = next(c for c in heatmap if c["day_of_week"] == hari and c["time_slot"] == "Malam")
+    assert sel["order_count"] == 1
+
+
+def test_wib_batas_tengah_malam_filter_dan_tren(client: TestClient, session: Session, seller_store_setup: dict):
+    """
+    00.30 WIB hari ini (17.30 UTC kemarin) termasuk "hari ini" pada filter 1 hari dan grafik tren;
+    23.30 WIB kemarin tidak termasuk filter 1 hari dan tercatat di tanggal kemarin.
+    """
+    store, p1, p2 = seller_store_setup["store"], seller_store_setup["prod1"], seller_store_setup["prod2"]
+    hari_ini = datetime.now(WIB).date()
+    awal_hari_ini = datetime(hari_ini.year, hari_ini.month, hari_ini.day, tzinfo=WIB)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, awal_hari_ini + timedelta(minutes=30))   # 60.000, hari ini
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, awal_hari_ini - timedelta(minutes=30))   # 45.000, kemarin
+
+    satu_hari = _summary(client, seller_store_setup["headers"], "?days=1")
+    assert satu_hari["total_revenue"] == 60000
+    assert satu_hari["sales_trend_7d"] == [
+        {"date": hari_ini.strftime("%Y-%m-%d"), "sales": 60000, "orders_count": 1}
+    ]
+
+    tren = {t["date"]: t["sales"] for t in _summary(client, seller_store_setup["headers"])["sales_trend_7d"]}
+    assert tren[hari_ini.strftime("%Y-%m-%d")] == 60000
+    assert tren[(hari_ini - timedelta(days=1)).strftime("%Y-%m-%d")] == 45000

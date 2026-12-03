@@ -32,6 +32,20 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useSellerDashboard } from '../../hooks/useSellerDashboard.js';
 import { formatRupiah } from '../../utils/format.js';
 
+// Tanggal singkat untuk rentang pembanding, contoh "24 Nov". Memakai WIB seperti perhitungan backend.
+// offsetDays = -1 untuk batas akhir eksklusif, agar label menunjukkan tanggal terakhir yang dihitung.
+function formatShortDate(iso, offsetDays = 0) {
+  const date = new Date(new Date(iso).getTime() + offsetDays * 24 * 60 * 60 * 1000);
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
+}
+
+// Selisih bertanda beserta warnanya: naik hijau, turun merah, tetap abu-abu
+function formatChange(value, formatter = (v) => v) {
+  if (value > 0) return { text: `+${formatter(value)}`, className: 'text-emerald-700' };
+  if (value < 0) return { text: `-${formatter(Math.abs(value))}`, className: 'text-red-700' };
+  return { text: 'Tetap', className: 'text-stone-500' };
+}
+
 export default function DashboardPage() {
   const { seller } = useAuth();
   const storeName = seller?.store?.name || 'Toko Anda';
@@ -42,6 +56,8 @@ export default function DashboardPage() {
     products,
     days,
     setDays,
+    category,
+    setCategory,
     loading,
     error,
     formattedSalesTrend,
@@ -82,6 +98,20 @@ export default function DashboardPage() {
               <option value="7">7 Hari Terakhir</option>
               <option value="30">30 Hari Terakhir</option>
               <option value="90">90 Hari Terakhir</option>
+            </select>
+
+            <select
+              aria-label="Filter kategori ringkasan"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="bg-white text-stone-700 border border-stone-300 text-xs sm:text-sm font-medium px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+            >
+              <option value="">Semua Kategori</option>
+              {(summary?.available_categories || []).map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
             </select>
 
             <button
@@ -132,7 +162,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 block mb-0.5">
-                Catatan Penjualan
+                Catatan Penjualan{category ? ' (seluruh toko)' : ''}
               </span>
               <p className="text-xs sm:text-sm text-stone-800 leading-relaxed">
                 {summary.actionable_insight}
@@ -165,7 +195,9 @@ export default function DashboardPage() {
                   <p className="text-xl sm:text-2xl font-bold text-stone-900">
                     {formatRupiah(summary.total_revenue)}
                   </p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan berhasil</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    {category ? `Item kategori ${category}, pesanan tidak ditolak` : 'Pesanan yang tidak ditolak'}
+                  </p>
                 </div>
               </div>
 
@@ -208,10 +240,90 @@ export default function DashboardPage() {
                 <span className="text-xs font-semibold text-stone-500">Tingkat Penolakan</span>
                 <div className="mt-2">
                   <p className="text-xl sm:text-2xl font-bold text-stone-900">
-                    {summary.rejection_rate}%
+                    {String(summary.rejection_rate).replace('.', ',')}%
                   </p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan dibatalkan/ditolak</p>
+                  <p className="text-[11px] text-stone-500 mt-0.5">Pesanan ditolak</p>
                 </div>
+              </div>
+            </div>
+
+            {/* Pembanding 7 hari (Q1) dan produk berkinerja rendah (Q6) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {summary.period_comparison && (() => {
+                const cmp = summary.period_comparison;
+                const revenueChange = formatChange(cmp.revenue_change, formatRupiah);
+                const ordersChange = formatChange(cmp.valid_orders_change, (v) => `${v} pesanan`);
+                return (
+                  <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-stone-900">7 Hari Terakhir vs 7 Hari Sebelumnya</h3>
+                      <p className="text-xs text-stone-500">
+                        Pesanan valid seluruh toko, dihitung dari hari ini dan tidak terpengaruh filter
+                      </p>
+                    </div>
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead>
+                        <tr className="text-left text-stone-500 border-b border-stone-200">
+                          <th className="py-2 font-medium"></th>
+                          <th className="py-2 font-medium">
+                            {formatShortDate(cmp.current_start)} - {formatShortDate(cmp.current_end)}
+                          </th>
+                          <th className="py-2 font-medium">
+                            {formatShortDate(cmp.previous_start)} - {formatShortDate(cmp.previous_end, -1)}
+                          </th>
+                          <th className="py-2 font-medium">Selisih</th>
+                        </tr>
+                      </thead>
+                      <tbody className="text-stone-900">
+                        <tr className="border-b border-stone-100">
+                          <td className="py-2 text-stone-600">Omzet</td>
+                          <td className="py-2 font-semibold">{formatRupiah(cmp.current_revenue)}</td>
+                          <td className="py-2">{formatRupiah(cmp.previous_revenue)}</td>
+                          <td className={`py-2 font-semibold ${revenueChange.className}`}>{revenueChange.text}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2 text-stone-600">Pesanan</td>
+                          <td className="py-2 font-semibold">{cmp.current_valid_orders}</td>
+                          <td className="py-2">{cmp.previous_valid_orders}</td>
+                          <td className={`py-2 font-semibold ${ordersChange.className}`}>{ordersChange.text}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+
+              <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900">Produk dengan Penjualan Terendah</h3>
+                  <p className="text-xs text-stone-500">
+                    20% penjualan terbawah pada periode{category ? ` dan kategori ${category}` : ''} terpilih, termasuk yang belum terjual
+                  </p>
+                </div>
+                {summary.low_performing_products?.length ? (
+                  <div className="max-h-48 overflow-y-auto">
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead className="sticky top-0 bg-white">
+                        <tr className="text-left text-stone-500 border-b border-stone-200">
+                          <th className="py-2 font-medium">Produk</th>
+                          <th className="py-2 font-medium text-right">Porsi terjual</th>
+                          <th className="py-2 font-medium text-right">Dilihat</th>
+                        </tr>
+                      </thead>
+                      <tbody className="text-stone-900">
+                        {summary.low_performing_products.map((item) => (
+                          <tr key={item.product_id} className="border-b border-stone-100">
+                            <td className="py-2 pr-2">{item.product_name}</td>
+                            <td className="py-2 text-right">{item.quantity}</td>
+                            <td className="py-2 text-right">{item.view_count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-xs text-stone-500">Belum ada pesanan pada periode ini.</p>
+                )}
               </div>
             </div>
 
@@ -276,7 +388,7 @@ export default function DashboardPage() {
               <div className="bg-white p-4 sm:p-5 rounded-lg border border-stone-200 space-y-3">
                 <div>
                   <h3 className="text-sm font-bold text-stone-900">Distribusi Jam Ramai</h3>
-                  <p className="text-xs text-stone-500">Frekuensi pesanan masuk per jam</p>
+                  <p className="text-xs text-stone-500">Jumlah pesanan valid per jam (WIB)</p>
                 </div>
 
                 <div className="h-60 w-full">

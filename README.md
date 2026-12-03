@@ -51,7 +51,7 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
 ## ✨ Fitur Utama Sistem
 
 ### 1. Etalase Konsumen Digital (Storefront)
-- **Katalog Publik Responsif**: Mengakses menu toko spesifik melalui slug URL dinamis (misal `/:slug` seperti `/pizza-gaza`).
+- **Katalog Publik Responsif**: Mengakses menu toko spesifik melalui slug URL dinamis (misal `/:slug` seperti `/reseller-contoh`).
 - **Pencarian Live & Filter Kategori**: Filter instan lintas kategori (*Pizza, Frozen Food, Minuman, Sides*) serta pencarian berbasis nama, bahan baku, dan profil rasa.
 - **Rekomendasi Menu Personalisasi**: Bagian khusus *"Rekomendasi Spesial Untuk Anda"* yang menyesuaikan rekomendasi berdasarkan interaksi sesi konsumen.
 - **Tracking Interaksi Non-Blocking**: Pencatatan log event interaksi konsumen (`VIEW` dan `ADD_TO_CART`) berbasis `X-Session-ID` tanpa memblokir antarmuka.
@@ -70,7 +70,7 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
   - **Auto-Restorasi Stok**: Jika pesanan ditolak (`DITOLAK`), sistem secara otomatis mengembalikan (*rollback*) kuantitas stok produk ke basis data.
 - **Pengelolaan Katalog Produk**: Tambah menu baru, edit harga, sesuaikan stok, lihat detail, serta aktifkan/nonaktifkan status tayang produk (menu yang sudah memiliki riwayat pesanan dilindungi dari penghapusan permanen demi integritas data).
 - **Metrik Bisnis Akurat**: Total omzet bersih dan produk terlaris dihitung murni dari pesanan valid (pesanan berstatus `DITOLAK` otomatis dikecualikan).
-- **Grafik Tren Penjualan & Jam Sibuk**: Visualisasi tren penjualan 7 hari terakhir dan pola jam ramai pemesanan menggunakan Recharts.
+- **Grafik Tren Penjualan & Jam Sibuk**: Visualisasi tren penjualan sesuai filter periode (bawaan 7 hari) dan pola jam ramai pemesanan dalam WIB menggunakan Recharts.
 
 ### 4. Generator Promosi AI (Google Gemini)
 - **Pilihan Kanal Promosi**: Mendukung pembuatan copywriting khusus Status WhatsApp (ringkas, to-the-point) dan Caption Instagram (menarik, estetik, ber-hashtag).
@@ -78,9 +78,9 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
 - **Graceful Fallback**: Jika kuota API habis (Error 429) atau API key tidak diatur, sistem otomatis beralih ke mesin pembuat promosi berbasis aturan (*rule-based fallback*) tanpa menimbulkan error HTTP 500.
 
 ### 5. Analitik Mendalam & Insight-First Data Science
-- **Ringkasan Insight Otomatis**: Kartu insight bahasa natural untuk pelaku UMKM (*Waktu Paling Ramai*, *Peluang Paket Combo* terbaik, dan *Efek Saran Menu AI*).
-- **Market Basket Analysis (Ko-okurensi Produk)**: Tabel berpaginasi (*5 pasangan per halaman*) yang menampilkan menu yang paling sering dibeli bersamaan lengkap dengan tombol **Salin Promo WA** satu klik.
-- **Heatmap & Evaluasi Model Rekomendasi**: Visualisasi pola transaksi 7 hari x blok waktu serta komparasi skor `Precision@2`, `Precision@4`, dan `Hit Rate` antara model Popularitas, TruncatedSVD, dan Cosine Similarity.
+- **Ringkasan Insight Otomatis**: Kartu insight bahasa natural untuk pelaku UMKM (*Waktu Paling Ramai*, *Peluang Paket Combo*, dan *Saran Menu AI di Etalase*).
+- **Market Basket Analysis (Ko-okurensi Produk)**: Tabel berpaginasi (*3 pasangan per halaman*, maksimal 10 pasangan) yang menampilkan menu yang paling sering dibeli bersamaan. Tombol **Salin Promo WA** tersedia untuk pasangan yang dipesan bersama minimal 3 kali.
+- **Heatmap Jadwal Ramai**: Visualisasi pola transaksi 7 hari x blok waktu (WIB). Hasil evaluasi offline model rekomendasi (`Precision@2`, `Precision@4`, `Hit Rate`) tidak ditampilkan di halaman seller; penjelasannya ada di [`analytics/README.md`](analytics/README.md).
 
 ---
 
@@ -166,6 +166,25 @@ procura/
 │   └── test_reports/               # Matriks pengujian skenario Project Plan
 └── README.md                       # Dokumentasi utama proyek
 ```
+
+---
+
+## 📊 Sumber Data & Label Data Dummy
+
+Procura masih berupa prototype/MVP. **Semua data transaksi di aplikasi demo dan di folder `analytics/` adalah data dummy**, bukan data penjualan nyata Pizza Gaza atau reseller mana pun. Angka di dasbor (omzet, jumlah pesanan, jam ramai) hanya menggambarkan data dummy tersebut.
+
+| Data | Jenis | Sumber / cara pembuatan | Dipakai untuk |
+|---|---|---|---|
+| `analytics/data/menu_pizza_gaza.json` | Katalog produk (106 produk, 6 kategori) | Katalog produk Pizza Gaza. Disiapkan sebagai dasar menu reseller agar tidak perlu diketik dari nol (belum menjadi fitur impor di aplikasi) | Produk pada dataset sintetis dan pelatihan model rekomendasi |
+| `analytics/data/synthetic_dataset.json` | Dummy | `analytics/scripts/generate_synthetic_data.py` (`seed=42`): 2 toko, 300 pesanan, 1.500 event dalam 30 hari s.d. 18 Nov 2026 | Pelatihan dan evaluasi model rekomendasi |
+| Database demo (`backend/scripts/seed_realistic_3months.py`) | Dummy | 1 toko contoh ("Reseller Contoh Sleman"), 8 produk contoh, 180 pesanan dan event selama 90 hari mundur dari hari seeder dijalankan (`seed=42`) | Demo etalase, pesanan, dasbor, dan analitik |
+
+**Keterbatasan:**
+- Pola jam ramai dan pasangan menu yang sering dibeli bersama dibentuk oleh aturan generator/seeder, bukan perilaku pembeli nyata. Hasil analitik dan skor model tidak boleh dibaca sebagai bukti dampak bisnis.
+- Nama, nomor HP, dan alamat pelanggan pada data dummy adalah fiktif.
+- Waktu disimpan dalam UTC; jam makan pada data dummy dan seluruh analitik memakai WIB.
+
+Rincian kamus data, cara pembuatan, dan hasil evaluasi model ada di [`analytics/README.md`](analytics/README.md) dan [`docs/pertanyaan_bisnis.md`](docs/pertanyaan_bisnis.md).
 
 ---
 
@@ -277,7 +296,7 @@ cd procure
 ```mermaid
 flowchart TD
     subgraph Konsumen ["🛍️ Jalur Konsumen (Guest)"]
-        A["Buka Etalase Toko<br/>localhost:5173/pizza-gaza"] --> B["Cari Menu & Lihat Rekomendasi AI"]
+        A["Buka Etalase Toko<br/>localhost:5173/reseller-contoh"] --> B["Cari Menu & Lihat Rekomendasi AI"]
         B --> C["Tambah Menu ke Keranjang Belanja"]
         C --> D["Isi Form Checkout Guest"]
         D --> E["Klik 'Konfirmasi via WhatsApp'"]
@@ -302,7 +321,7 @@ flowchart TD
 ```
 
 ### Akses Cepat Halaman:
-- **Etalase Toko Pizza Gaza**: [http://localhost:5173/pizza-gaza](http://localhost:5173/pizza-gaza)
+- **Etalase Toko Contoh (reseller)**: [http://localhost:5173/reseller-contoh](http://localhost:5173/reseller-contoh)
 - **Portal Login Seller**: [http://localhost:5173/seller/login](http://localhost:5173/seller/login)
   - *Kredensial Default Hasil Seeding:*
     - **Email**: `seller@pizzagaza.com`

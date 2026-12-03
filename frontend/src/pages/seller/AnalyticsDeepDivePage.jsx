@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -11,20 +11,7 @@ import {
   ArrowRight,
   Info,
   Flame,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-} from 'recharts';
-
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
 import Badge from '../../components/atoms/Badge.jsx';
@@ -37,14 +24,12 @@ import {
   DAYS_OF_WEEK,
   TIME_SLOTS,
   TIME_SLOT_DESCRIPTIONS,
-  formatPercentage,
   getHeatmapCellColor,
 } from '../../utils/analyticsDeepDive.js';
 
 export default function AnalyticsDeepDivePage() {
   const { seller } = useAuth();
   const storeName = seller?.store?.name || 'Toko Anda';
-  const [showTechDetails, setShowTechDetails] = useState(false);
 
   const {
     deepDiveData,
@@ -59,10 +44,7 @@ export default function AnalyticsDeepDivePage() {
     setBasketPage,
     heatmapMatrix,
     maxOrderCount,
-    peakSlot,
-    recommendationMetrics,
-    chartData,
-    bestModel,
+    busyTime,
     fetchDeepDiveData,
     handleCopyBundle,
   } = useAnalyticsDeepDive(storeName);
@@ -135,15 +117,23 @@ export default function AnalyticsDeepDivePage() {
                   <Flame className="w-4 h-4 shrink-0" />
                   <h2 className="text-xs font-bold uppercase tracking-wide">Waktu Paling Ramai</h2>
                 </div>
-                {peakSlot && peakSlot.order_count > 0 ? (
+                {busyTime && busyTime.topSlots.length === 1 ? (
                   <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-                    Pesanan paling ramai terjadi pada{' '}
+                    Blok{' '}
+                    <strong className="text-stone-900">{busyTime.topSlots[0]}</strong> (
+                    {TIME_SLOT_DESCRIPTIONS[busyTime.topSlots[0]]} WIB) paling ramai:{' '}
                     <strong className="text-stone-900">
-                      {peakSlot.day_of_week} {peakSlot.time_slot}
-                    </strong>{' '}
-                    ({TIME_SLOT_DESCRIPTIONS[peakSlot.time_slot]}) dengan{' '}
-                    <strong className="text-stone-900">{peakSlot.order_count} pesanan</strong>.
-                    Siapkan stok ekstra sebelum jam ini.
+                      {busyTime.slotCount} dari {busyTime.total} pesanan valid ({busyTime.percent}%)
+                    </strong>
+                    .{busyTime.topDay ? ` Hari teramai: ${busyTime.topDay}.` : ''} Siapkan stok
+                    ekstra sebelum blok ini.
+                  </p>
+                ) : busyTime ? (
+                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    Blok{' '}
+                    <strong className="text-stone-900">{busyTime.topSlots.join(' dan ')}</strong> sama
+                    ramainya: masing-masing {busyTime.slotCount} dari {busyTime.total} pesanan valid (
+                    {busyTime.percent}%). Siapkan stok ekstra sebelum blok-blok ini.
                   </p>
                 ) : (
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
@@ -157,7 +147,7 @@ export default function AnalyticsDeepDivePage() {
                   <ShoppingBag className="w-4 h-4 shrink-0" />
                   <h2 className="text-xs font-bold uppercase tracking-wide">Peluang Paket Combo</h2>
                 </div>
-                {topPair ? (
+                {topPair && topPair.meets_combo_threshold ? (
                   <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
                     <strong className="text-stone-900">
                       {topPair.product_a_name} + {topPair.product_b_name}
@@ -165,6 +155,15 @@ export default function AnalyticsDeepDivePage() {
                     paling sering dipesan bersamaan (
                     <strong className="text-stone-900">{topPair.pair_count}x</strong>). Cocok
                     dijadikan paket promo hemat di WhatsApp.
+                  </p>
+                ) : topPair ? (
+                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    Belum ada pasangan menu yang cukup kuat untuk paket combo (minimal dipesan
+                    bersama 3x). Pasangan terbanyak saat ini:{' '}
+                    <strong className="text-stone-900">
+                      {topPair.product_a_name} + {topPair.product_b_name}
+                    </strong>{' '}
+                    ({topPair.pair_count}x).
                   </p>
                 ) : (
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
@@ -176,14 +175,11 @@ export default function AnalyticsDeepDivePage() {
               <div className="bg-white rounded-lg border border-stone-200 p-4 sm:p-5 space-y-2">
                 <div className="flex items-center space-x-2 text-stone-800">
                   <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                  <h2 className="text-xs font-bold uppercase tracking-wide">Efek Saran Menu AI</h2>
+                  <h2 className="text-xs font-bold uppercase tracking-wide">Saran Menu AI di Etalase</h2>
                 </div>
+                {/* Sengaja tanpa angka: evaluasi offline tidak mengukur dampak saran ke pembelian */}
                 <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-                  Fitur saran menu pendamping di etalase membantu sekitar{' '}
-                  <strong className="text-stone-900">
-                    {bestModel ? formatPercentage(bestModel.hit_rate) : '59%'}
-                  </strong>{' '}
-                  pembeli menemukan menu tambahan yang sesuai selera.
+                  Etalase menampilkan saran menu pendamping untuk pembeli.
                 </p>
               </div>
             </section>
@@ -225,23 +221,26 @@ export default function AnalyticsDeepDivePage() {
                           <p className="text-xs text-stone-700 bg-white border border-stone-200 rounded p-2.5">
                             {item.bundle_suggestion}
                           </p>
-                          <Button
-                            variant="primary"
-                            onClick={() => handleCopyBundle(item, pairKey)}
-                            className="w-full min-h-[44px]"
-                          >
-                            {copiedKey === pairKey ? (
-                              <>
-                                <Check className="w-4 h-4" />
-                                <span>Teks Promo Tersalin!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-4 h-4" />
-                                <span>Salin Promo WA</span>
-                              </>
-                            )}
-                          </Button>
+                          {/* Tombol promo hanya untuk pasangan yang dipesan bersama minimal 3x */}
+                          {item.meets_combo_threshold && (
+                            <Button
+                              variant="primary"
+                              onClick={() => handleCopyBundle(item, pairKey)}
+                              className="w-full min-h-[44px]"
+                            >
+                              {copiedKey === pairKey ? (
+                                <>
+                                  <Check className="w-4 h-4" />
+                                  <span>Teks Promo Tersalin!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-4 h-4" />
+                                  <span>Salin Promo WA</span>
+                                </>
+                              )}
+                            </Button>
+                          )}
                         </div>
                       );
                     })}
@@ -279,23 +278,28 @@ export default function AnalyticsDeepDivePage() {
                                 {item.bundle_suggestion}
                               </td>
                               <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                <Button
-                                  variant="primary"
-                                  onClick={() => handleCopyBundle(item, pairKey)}
-                                  className="px-3 py-1.5 text-xs whitespace-nowrap"
-                                >
-                                  {copiedKey === pairKey ? (
-                                    <>
-                                      <Check className="w-3.5 h-3.5" />
-                                      <span>Tersalin!</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="w-3.5 h-3.5" />
-                                      <span>Salin Promo WA</span>
-                                    </>
-                                  )}
-                                </Button>
+                                {/* Tombol promo hanya untuk pasangan yang dipesan bersama minimal 3x */}
+                                {item.meets_combo_threshold ? (
+                                  <Button
+                                    variant="primary"
+                                    onClick={() => handleCopyBundle(item, pairKey)}
+                                    className="px-3 py-1.5 text-xs whitespace-nowrap"
+                                  >
+                                    {copiedKey === pairKey ? (
+                                      <>
+                                        <Check className="w-3.5 h-3.5" />
+                                        <span>Tersalin!</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="w-3.5 h-3.5" />
+                                        <span>Salin Promo WA</span>
+                                      </>
+                                    )}
+                                  </Button>
+                                ) : (
+                                  <span className="text-xs text-stone-500">Belum cukup data</span>
+                                )}
                               </td>
                             </tr>
                           );
@@ -325,7 +329,8 @@ export default function AnalyticsDeepDivePage() {
                     </h2>
                   </div>
                   <p className="text-xs sm:text-sm text-stone-600">
-                    Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak.
+                    Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak. Jam dalam
+                    WIB.
                   </p>
                 </div>
               </div>
@@ -371,7 +376,7 @@ export default function AnalyticsDeepDivePage() {
                                 className={`py-2.5 px-2 rounded-lg border text-xs transition duration-150 flex flex-col items-center justify-center ${colorClass}`}
                               >
                                 <span className="text-sm font-bold">{count}</span>
-                                <span className="text-[10px] opacity-80">order</span>
+                                <span className="text-[10px] opacity-80">pesanan</span>
                               </div>
                             </td>
                           );
@@ -407,110 +412,6 @@ export default function AnalyticsDeepDivePage() {
                   <span>Dihitung otomatis dari pesanan valid toko Anda.</span>
                 </div>
               </div>
-            </section>
-
-            {/* 4. Detail Teknis Model AI (Opsional / Dilipat) */}
-            <section className="bg-white rounded-lg border border-stone-200 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowTechDetails((prev) => !prev)}
-                aria-expanded={showTechDetails}
-                className="w-full min-h-[48px] px-4 sm:px-6 py-3.5 flex items-center justify-between text-left hover:bg-stone-50 transition cursor-pointer"
-              >
-                <div>
-                  <h2 className="text-sm font-bold text-stone-900">
-                    Detail Teknis Akurasi Model AI
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    Metrik evaluasi Precision@K & Hit Rate untuk keperluan audit/presentasi.
-                  </p>
-                </div>
-                <span className="inline-flex items-center space-x-1 text-xs font-semibold text-amber-800 shrink-0 ml-3">
-                  <span>{showTechDetails ? 'Sembunyikan' : 'Lihat Detail'}</span>
-                  {showTechDetails ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </span>
-              </button>
-
-              {showTechDetails && (
-                <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-stone-100 space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    {recommendationMetrics.map((model) => {
-                      const isTop = model.model_name === bestModel?.model_name;
-                      return (
-                        <div
-                          key={model.model_name}
-                          className={`rounded-lg p-4 border ${
-                            isTop
-                              ? 'border-amber-500 bg-amber-50/40'
-                              : 'border-stone-200 bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <h3 className="text-xs sm:text-sm font-bold text-stone-900">
-                              {model.model_name}
-                            </h3>
-                            {isTop && <Badge variant="amber">TERBAIK</Badge>}
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100">
-                            <div>
-                              <p className="text-[10px] text-stone-500">Precision@2</p>
-                              <p className="text-sm font-bold text-stone-900">
-                                {formatPercentage(model.precision_at_2)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] text-stone-500">Precision@4</p>
-                              <p className="text-sm font-bold text-stone-900">
-                                {formatPercentage(model.precision_at_4)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] text-stone-500">Hit Rate</p>
-                              <p
-                                className={`text-sm font-bold ${
-                                  isTop ? 'text-amber-800' : 'text-stone-900'
-                                }`}
-                              >
-                                {formatPercentage(model.hit_rate)}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {chartData.length > 0 && (
-                    <div className="bg-stone-50 border border-stone-200 rounded-lg p-4">
-                      <h4 className="text-xs sm:text-sm font-bold text-stone-800 mb-3">
-                        Perbandingan Metrik Evaluasi Model
-                      </h4>
-                      <div className="h-64 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={chartData}
-                            margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                            <XAxis dataKey="name" tick={{ fill: '#4B5563', fontSize: 12 }} />
-                            <YAxis unit="%" tick={{ fill: '#4B5563', fontSize: 12 }} />
-                            <Tooltip formatter={(value) => [`${value}%`]} />
-                            <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                            <Bar dataKey="Precision@2 (%)" fill="#F59E0B" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Precision@4 (%)" fill="#D97706" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Hit Rate (%)" fill="#78716C" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
             </section>
           </div>
         )}

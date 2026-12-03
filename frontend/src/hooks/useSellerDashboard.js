@@ -5,14 +5,18 @@ export function useSellerDashboard() {
   const [summary, setSummary] = useState(null);
   const [products, setProducts] = useState([]);
   const [days, setDays] = useState('');
+  // Filter kategori; '' = semua kategori. Pilihan diambil dari summary.available_categories
+  const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchDashboardData = async (selectedDays = days) => {
+  const fetchDashboardData = async (selectedDays = days, selectedCategory = category) => {
     setLoading(true);
     setError(null);
     try {
-      const params = selectedDays ? { days: Number(selectedDays) } : {};
+      const params = {};
+      if (selectedDays) params.days = Number(selectedDays);
+      if (selectedCategory) params.category = selectedCategory;
       const [summaryRes, productsRes] = await Promise.all([
         apiClient.get('/analytics/seller/summary', { params }),
         apiClient.get('/products').catch(() => ({ data: { items: [] } })),
@@ -28,8 +32,8 @@ export function useSellerDashboard() {
   };
 
   useEffect(() => {
-    fetchDashboardData(days);
-  }, [days]);
+    fetchDashboardData(days, category);
+  }, [days, category]);
 
   const formattedSalesTrend = useMemo(
     () =>
@@ -57,6 +61,8 @@ export function useSellerDashboard() {
     products,
     days,
     setDays,
+    category,
+    setCategory,
     loading,
     error,
     formattedSalesTrend,
