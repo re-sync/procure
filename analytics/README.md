@@ -73,12 +73,16 @@ Skor lama dan skor baru tidak dapat dibandingkan secara langsung, karena jumlah 
 
 Seluruh data pada tahap ini adalah **data sintetis (dummy)**. Belum ada data transaksi nyata dari Pizza Gaza.
 
+**Dataset utama: v2.** Mulai Desember 2026, `synthetic_dataset_v2.json` menjadi dataset utama untuk analisis pola pesanan dan evaluasi model rekomendasi. `synthetic_dataset.json` (v1) disimpan sebagai arsip dan tidak diubah. Masa peralihan: angka di `docs/pertanyaan_bisnis.md` dan `docs/format_data.md`, skrip `train_models.py`, serta artefak model di `backend/app/artifacts` masih memakai v1 sampai diperbarui. Data demo dasbor tetap dari seeder (`backend/scripts/seed_realistic_3months.py`), bukan dari v1 atau v2.
+
 | Dataset / Skrip | Jenis & Label Data | Sumber / Cara Pembuatan | Keterbatasan Penggunaan |
 | :--- | :--- | :--- | :--- |
 | `analytics/data/menu_pizza_gaza.json` | **Data Primer (Katalog UMKM)** | Katalog menu UMKM Pizza Gaza (nama, kategori, harga, profil rasa, bahan utama), 106 produk. | Hanya mencakup metadata katalog; belum berisi riwayat transaksi riil. |
-| `analytics/data/synthetic_dataset.json` (`generate_synthetic_data.py`) | **Data Dummy / Sintetis** | Dihasilkan secara terprogram dengan distribusi bobot jam makan siang (12–14) & malam (18–21) sebanyak 300 pesanan. | Produk dalam pesanan dipilih acak seragam; tidak ada pola preferensi atau ko-okurensi yang sengaja dibuat. Tidak merepresentasikan faktor musiman jangka panjang atau promo eksternal. |
-| `analytics/data/synthetic_dataset_v2.json` (`generate_synthetic_data.py --v2`) | **Data Dummy / Sintetis Berpola** | 1.500 pesanan dalam 90 hari dengan pola yang sengaja ditanam (kombo, produk laris bertingkat, noise) untuk evaluasi model rekomendasi. Rincian di bagian "Dataset v2 berpola". | Pola dibuat oleh tim DS, sehingga skor model di data ini hanya menunjukkan pipeline mampu menemukan pola yang ditanam, bukan kinerja pada data Pizza Gaza yang asli. |
+| `analytics/data/synthetic_dataset.json` (`generate_synthetic_data.py`) | **Data Dummy / Sintetis (v1, arsip)** | Dihasilkan secara terprogram dengan distribusi bobot jam makan siang (12–14) & malam (18–21) sebanyak 300 pesanan. | Produk dalam pesanan dipilih acak seragam; tidak ada pola preferensi atau ko-okurensi yang sengaja dibuat. Tidak merepresentasikan faktor musiman jangka panjang atau promo eksternal. |
+| `analytics/data/synthetic_dataset_v2.json` (`generate_synthetic_data.py --v2`) | **Data Dummy / Sintetis Berpola (v2, dataset utama)** | 1.500 pesanan dalam 90 hari dengan pola yang sengaja ditanam (kombo, produk laris bertingkat, noise), untuk analisis pola pesanan dan evaluasi model rekomendasi. Rincian di bagian "Dataset v2 berpola". | Pola dibuat oleh tim DS, sehingga skor model dan temuan analisis (mis. pasangan produk yang sering dibeli bersama) hanya mencerminkan pola yang ditanam, bukan perilaku pembeli Pizza Gaza yang asli. |
 | `backend/scripts/seed_realistic_3months.py` | **Data Dummy Simulasi (3 Bulan)** | Mengisi data transaksi 90 hari, log event (`VIEW`, `ADD_TO_CART`), dan variasi jam ramai ke database lokal untuk demo dasbor. | Ditujukan untuk simulasi UI & pengujian analitik; bukan catatan penjualan historis asli UMKM. |
+
+*Uraian berikut sampai "Keterbatasan data" menjelaskan v1 (arsip). Dataset utama v2 dijelaskan di bagian "Dataset v2 berpola".*
 
 **Pembuat data.** `analytics/scripts/generate_synthetic_data.py` (fungsi `generate_dataset()`). Skrip ini dan `analytics/scripts/seed_database.py` memakai `seed=42`, 300 pesanan, dan 1.500 event secara default. Seed hanya mengunci pilihan acak (produk, waktu, jumlah). ID pesanan, item, dan sesi memakai `uuid4()` tanpa seed, sehingga ID berbeda di setiap pembuatan data. Tanggal acuan data adalah 18 November 2026, dengan pesanan tersebar acak dalam 30 hari sebelumnya.
 
@@ -111,7 +115,7 @@ Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bah
 
 ### Dataset v2 berpola (`synthetic_dataset_v2.json`)
 
-**Tujuan.** Pada `synthetic_dataset.json` (v1), produk tiap pesanan dipilih acak seragam, sehingga model rekomendasi tidak punya pola untuk dipelajari (Keterbatasan data no. 2). Atas permintaan tim AI Engineer, dibuat v2 dengan pola yang **sengaja ditanam dan didokumentasikan** di bawah. v1 tetap ada dan tidak diubah.
+**Tujuan.** Pada `synthetic_dataset.json` (v1), produk tiap pesanan dipilih acak seragam, sehingga model rekomendasi tidak punya pola untuk dipelajari (Keterbatasan data no. 2). Atas permintaan tim AI Engineer, dibuat v2 dengan pola yang **sengaja ditanam dan didokumentasikan** di bawah. v2 kemudian dipakai sebagai dataset utama tim (analisis dan evaluasi rekomendasi); v1 tetap ada sebagai arsip dan tidak diubah.
 
 **Cara membuat.** `python analytics\scripts\generate_synthetic_data.py --v2` (fungsi `generate_dataset_v2()`, `seed=42`). Semua ID memakai generator acak ber-seed, sehingga file yang sama persis dapat dibuat ulang. Tanpa `--v2`, skrip tetap membuat v1 seperti sebelumnya.
 
@@ -165,7 +169,7 @@ Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bah
 - Di Pizza Gaza, 10 produk terlaris menyumbang 36,0% dari 2.496 item, dan semua 106 produk pernah terjual.
 
 **Batasan khusus v2.**
-1. **Pola ditanam sendiri.** Skor model pada v2 hanya menunjukkan bahwa pipeline mampu menemukan pola yang memang dibuat di data. Skor ini bukan perkiraan kinerja pada data operasional Pizza Gaza dan tidak boleh disajikan sebagai hasil nyata.
+1. **Pola ditanam sendiri.** Skor model pada v2 hanya menunjukkan bahwa pipeline mampu menemukan pola yang memang dibuat di data. Skor ini bukan perkiraan kinerja pada data operasional Pizza Gaza dan tidak boleh disajikan sebagai hasil nyata. Hal yang sama berlaku untuk temuan analisis: pasangan produk yang sering dibeli bersama dan produk terlaris di v2 adalah pola yang ditanam (tabel kombo dan bobot laris di atas), bukan penemuan tentang pembeli.
 2. **Soal dari pesanan kombo mudah ditebak.** Bila produk utama yang menjadi target, pasangannya di konteks hampir selalu menunjuk ke produk utama itu. Bila pasangan yang menjadi target, tebakannya tinggal 2–3 pilihan. Skor tinggi pada soal ini mencerminkan aturan pembuatan data. Laporkan skor juga untuk soal di luar pesanan kombo.
 3. **Patokan yang perlu dikalahkan adalah Popularitas**, bukan hanya tebakan acak, karena bobot laris membuat Popularitas kuat dengan sendirinya.
 4. **Laporkan rentang.** Beberapa soal uji berasal dari satu pesanan dan tidak saling bebas. Rentang sebaiknya dihitung dengan bootstrap per pesanan (`sesi_id`), bukan per soal.
