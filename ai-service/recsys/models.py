@@ -4,6 +4,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.decomposition import TruncatedSVD
 
 from .data import Case
 
@@ -29,10 +30,14 @@ def make_popularity_recommender(rank: dict[str, list[str]]) -> Recommender:
     return recommend
 
 
-def build_item_similarity(matrix: pd.DataFrame) -> np.ndarray:
-    """Kemiripan cosine antar produk (kolom matriks), diagonal dinolkan."""
-    item_sim = cosine_similarity(matrix.values.T)    # .T: bandingkan produk, bukan sesi
+def build_item_similarity(matrix: pd.DataFrame, n_neighbors: int | None = None) -> np.ndarray:
+    """Kemiripan cosine antar produk, diagonal dinolkan.
+    n_neighbors: tiap produk hanya menyimpan N tetangga terdekat (None = semua)."""
+    item_sim = cosine_similarity(matrix.values.T)
     np.fill_diagonal(item_sim, 0)
+    if n_neighbors is not None and n_neighbors < item_sim.shape[0] - 1:
+        drop = np.argsort(-item_sim, axis=1, kind="stable")[:, n_neighbors:]
+        np.put_along_axis(item_sim, drop, 0, axis=1)   # nolkan semua selain N teratas
     return item_sim
 
 
@@ -53,6 +58,40 @@ def make_cosine_recommender(
         for pid, weight in case["context"].items():
             vector[index[pid]] = weight
         scores = item_sim @ vector
+        owned = set(case["owned"])
+        ranked = [
+            product_ids[i] for i in np.argsort(-scores, kind="stable")
+            if store_of[product_ids[i]] == case["store_id"]
+            and product_ids[i] not in owned
+        ]
+        return ranked[:k]
+    return recommend
+
+
+def build_svd(matrix: pd.DataFrame, n_components: int, random_state: int = 42) -> TruncatedSVD:
+    """Latih SVD pada matriks latih saja. Mengembalikan objek SVD yang sudah di-fit."""
+    svd = TruncatedSVD(n_components=n_components, random_state=random_state)
+    svd.fit(matrix.values)
+    return svd
+
+
+def make_svd_recommender(
+    svd: TruncatedSVD,
+    product_ids: list[str],
+    products: pd.DataFrame,
+    fallback: Recommender,
+) -> Recommender:
+    """Model 2: konteks -> transform (selera sesi) -> inverse_transform (skor tiap produk)."""
+    index = {p: i for i, p in enumerate(product_ids)}
+    store_of = dict(zip(products["id"], products["store_id"]))
+
+    def recommend(case: Case, k: int) -> list[str]:
+        if not case["context"]:
+            return fallback(case, k)
+        vector = np.zeros((1, len(product_ids)))
+        for pid, weight in case["context"].items():
+            vector[0, index[pid]] = weight
+        scores = svd.inverse_transform(svd.transform(vector))[0]   # hanya transform, tidak fit
         owned = set(case["owned"])
         ranked = [
             product_ids[i] for i in np.argsort(-scores, kind="stable")
