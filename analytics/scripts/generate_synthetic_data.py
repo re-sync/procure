@@ -557,7 +557,7 @@ STORE_PIZZA_GAZA_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 STORE_DAPUR_FROZEN_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
 # Porsi jenis pesanan
-V2_ORDER_TYPE_WEIGHTS = {"kombo": 0.40, "laris": 0.45, "noise": 0.15}
+V2_ORDER_TYPE_WEIGHTS = {"kombo": 0.30, "laris": 0.55, "noise": 0.15}
 V2_COMBO_EXTRA_PROB = 0.30      # peluang pesanan kombo ditambah 1 produk lain (menurut bobot laris)
 V2_RELATED_BROWSE_PROB = 0.50   # peluang produk "lain" yang dilihat sebelum membeli adalah produk terkait
 
@@ -607,20 +607,30 @@ V2_TIERS = {
     },
 }
 
-# Kombo: (kode, toko, daftar nama produk, bobot relatif dipilih di dalam tokonya)
+# Kombo: (kode, toko, produk utama, pilihan pasangan, bobot relatif dipilih di dalam tokonya).
+# Pesanan kombo = produk utama + SATU pasangan yang diundi seragam dari pilihannya.
+# Pasangan sengaja dibuat bervariasi (pola tingkat kategori, mis. "pizza + salah satu minuman"),
+# karena pasangan tetap membuat tebakan model nyaris pasti dan skornya menyesatkan.
 V2_COMBOS = [
-    ("K1", STORE_PIZZA_GAZA_ID, ["Pizza Gaza Special Meat Lovers", "Es Kopi Susu Gula Aren Gaza"], 3),
-    ("K2", STORE_PIZZA_GAZA_ID, ["Pizza Pepperoni Supreme", "Lemon Tea Segar Jeruk Nipis Dingin"], 2),
-    ("K3", STORE_PIZZA_GAZA_ID, ["Pizza BBQ Smoked Chicken", "Crispy Chicken Wings BBQ Asap (Isi 6)"], 2),
-    ("K4", STORE_PIZZA_GAZA_ID, ["Spaghetti Bolognaise Daging Sapi Cincang", "Garlic Bread Keju Panggang Crispy"], 2),
-    ("K5", STORE_PIZZA_GAZA_ID, ["Frozen Pizza Meat Lovers Ready-to-Bake",
-                                 "Frozen Mozzarella Cheese Sticks (Pack Isi 10)",
-                                 "Frozen Shoestring French Fries Beku (1 Kg)"], 1),
-    ("K6", STORE_PIZZA_GAZA_ID, ["Fettuccine Carbonara Smoked Beef Klasik", "Lychee Iced Tea Buah Leci Manis"], 1),
-    ("K7", STORE_DAPUR_FROZEN_ID, ["Frozen Dimsum Ayam Jamur Premium (Pack Isi 10)",
-                                   "Frozen Siomay Bandung Ikan Tenggiri Asli (Isi 10)"], 2),
-    ("K8", STORE_DAPUR_FROZEN_ID, ["Frozen Bakso Sapi Urat Malang (Pack 500gr)",
-                                   "Frozen Tahu Bakso Sapi Khas Ungaran (Isi 10)"], 1),
+    ("K1", STORE_PIZZA_GAZA_ID, "Pizza Gaza Special Meat Lovers",
+     ["Es Kopi Susu Gula Aren Gaza", "Es Americano Arabika Double Shot", "Es Cokelat Belgia Klasik Creamy"], 3),
+    ("K2", STORE_PIZZA_GAZA_ID, "Pizza Pepperoni Supreme",
+     ["Lemon Tea Segar Jeruk Nipis Dingin", "Lychee Iced Tea Buah Leci Manis",
+      "Teh Manis Melati Dingin Tradisional"], 2),
+    ("K3", STORE_PIZZA_GAZA_ID, "Pizza BBQ Smoked Chicken",
+     ["Crispy Chicken Wings BBQ Asap (Isi 6)", "Buffalo Hot Wings Pedas Asam (Isi 6)",
+      "Potato Wedges Garlic Herb Spesial"], 2),
+    ("K4", STORE_PIZZA_GAZA_ID, "Spaghetti Bolognaise Daging Sapi Cincang",
+     ["Garlic Bread Keju Panggang Crispy", "Garlic Butter Bread Knots Panggang"], 2),
+    ("K5", STORE_PIZZA_GAZA_ID, "Frozen Pizza Meat Lovers Ready-to-Bake",
+     ["Frozen Mozzarella Cheese Sticks (Pack Isi 10)", "Frozen Shoestring French Fries Beku (1 Kg)",
+      "Frozen Crispy Chicken Wings Marinated (500gr)"], 1),
+    ("K6", STORE_PIZZA_GAZA_ID, "Fettuccine Carbonara Smoked Beef Klasik",
+     ["Lychee Iced Tea Buah Leci Manis", "Virgin Mojito Mint & Lime Bersoda"], 1),
+    ("K7", STORE_DAPUR_FROZEN_ID, "Frozen Dimsum Ayam Jamur Premium (Pack Isi 10)",
+     ["Frozen Siomay Bandung Ikan Tenggiri Asli (Isi 10)", "Frozen Lumpia Semarang Rebung & Ayam (Isi 5 Pcs)"], 2),
+    ("K8", STORE_DAPUR_FROZEN_ID, "Frozen Bakso Sapi Urat Malang (Pack 500gr)",
+     ["Frozen Tahu Bakso Sapi Khas Ungaran (Isi 10)", "Frozen Otak-Otak Ikan Tenggiri Goreng (Pack 500gr)"], 1),
 ]
 
 
@@ -679,13 +689,19 @@ def generate_dataset_v2(
         products_by_store.setdefault(p["store_id"], []).append(p)
     weights_by_store = {sid: _product_weights(products, sid) for sid in products_by_store}
     by_name = {(p["store_id"], p["name"]): p for p in products}
+    for code, sid, anchor_name, option_names, _ in V2_COMBOS:
+        for n in [anchor_name, *option_names]:
+            if (sid, n) not in by_name:
+                raise ValueError(f"produk kombo {code} tidak ada di katalog: {n}")
     combos_by_store: Dict[str, List[tuple]] = {}
-    partners: Dict[str, set] = {}                  # product_id -> anggota kombo lain
-    for code, sid, names, weight in V2_COMBOS:
-        members = [by_name[(sid, n)] for n in names]
-        combos_by_store.setdefault(sid, []).append((code, members, weight))
-        for m in members:
-            partners.setdefault(m["id"], set()).update(x["id"] for x in members if x["id"] != m["id"])
+    partners: Dict[str, set] = {}                  # product_id -> produk yang berpasangan dalam kombo
+    for code, sid, anchor_name, option_names, weight in V2_COMBOS:
+        anchor = by_name[(sid, anchor_name)]
+        options = [by_name[(sid, n)] for n in option_names]
+        combos_by_store.setdefault(sid, []).append((code, anchor, options, weight))
+        for opt in options:
+            partners.setdefault(anchor["id"], set()).add(opt["id"])
+            partners.setdefault(opt["id"], set()).add(anchor["id"])
 
     def popular_pick(sid: str, k: int, exclude: set) -> List[dict]:
         cands = [p for p in products_by_store[sid] if p["id"] not in exclude]
@@ -712,8 +728,8 @@ def generate_dataset_v2(
 
         if otype == "kombo":
             combos = combos_by_store[store_id]
-            _, members, _ = rng.choices(combos, weights=[c[2] for c in combos], k=1)[0]
-            chosen = list(members)
+            _, anchor, options, _ = rng.choices(combos, weights=[c[3] for c in combos], k=1)[0]
+            chosen = [anchor, rng.choice(options)]
             if rng.random() < V2_COMBO_EXTRA_PROB:
                 chosen += popular_pick(store_id, 1, {p["id"] for p in chosen})
         elif otype == "laris":
