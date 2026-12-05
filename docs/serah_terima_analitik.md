@@ -34,7 +34,7 @@ Catatan:
 - **Jalankan seeder di database kosong menjelang demo.** Pesanan seeder berakhir di hari seeder dijalankan, sedangkan pembanding 7 hari dan filter periode dihitung dari waktu sekarang. Bila jarak seeding ke demo lebih dari 7 hari, kartu "7 hari terakhir" dan filter 7 hari kosong; lebih dari 14 hari, kedua kolom pembanding bernilai 0.
 - Pada hari seeder dijalankan, sebagian pesanan bisa bertanggal lebih lambat dari jam saat itu (seeder memilih jam acak). Akibatnya total filter 7 hari dapat sedikit berbeda dari kartu pembanding pada hari yang sama.
 - Jangan menjalankan seeder dengan `--force` di atas database yang sudah berisi dataset JSON. Hasilnya bercampur: dua gaya nama kategori (misalnya `Beverages` dan `Minuman`) dan menu pizza/ayam masuk ke toko frozen food.
-- Angka di `docs/pertanyaan_bisnis.md` dihitung dari `analytics/data/synthetic_dataset.json`, bukan dari seeder. Angka di dasbor demo memang berbeda.
+- Angka di `docs/pertanyaan_bisnis.md` dihitung dari `analytics/data/synthetic_dataset.json`, bukan dari seeder. Angka di dasbor demo memang berbeda. Angka itu belum dihitung ulang dari isi file saat ini dan akan diperbarui.
 
 ## 2. Akses endpoint
 Semua endpoint analitik butuh login seller. Toko ditentukan dari token, sehingga tidak ada parameter `store_id` dan seller tidak bisa membaca data toko lain.

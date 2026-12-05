@@ -4,6 +4,8 @@ Versi 1.2, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Data demo dasbor diisi dengan seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`), yang membuat tanggal pesanan mundur dari hari seeder dijalankan. Karena itu angka di dasbor demo berbeda dengan angka di dokumen ini. Semua angka di dokumen ini dihitung dari JSON agar dapat diulang.
 
+> **Catatan (Des 2026):** angka di dokumen ini belum dihitung ulang dari isi `analytics/data/synthetic_dataset.json` saat ini dan akan diperbarui dengan skrip yang dapat diulang. Sampai saat itu, hasil hitung ulang dari file dapat berbeda dengan angka di sini.
+
 Seluruh data adalah data dummy/sintetis, bukan data operasional nyata Pizza Gaza.
 
 ## 1. Masalah UMKM dan peran data

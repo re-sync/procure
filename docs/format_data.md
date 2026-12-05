@@ -64,7 +64,7 @@ Pada dataset JSON, daftar ini berkunci `events`.
 Pembelian tidak dicatat sebagai event. Sinyal beli diambil dari `orders` dan `order_items`.
 
 ## 3. Aturan integritas yang diperiksa pada dataset
-Dihitung dari `synthetic_dataset.json` pada 24 Nov 2026:
+Dihitung dari `synthetic_dataset.json` pada 24 Nov 2026 (belum dihitung ulang dari isi file saat ini; akan diperbarui):
 - Nama kolom di JSON sama dengan kolom tabel untuk enam tabel di atas (tidak ada yang kurang atau lebih).
 - Setiap pesanan punya minimal satu item (0 pesanan tanpa item).
 - `total_amount` sama dengan jumlah `subtotal` item (0 selisih dari 300 pesanan).
