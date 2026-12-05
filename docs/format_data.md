@@ -90,7 +90,7 @@ Arti setiap field, parameter, dan cara pakainya ada di `docs/serah_terima_analit
 
 ## 5. Cara memakai dataset
 1. Dataset ada di `analytics/data/synthetic_dataset.json` (kunci: `users`, `stores`, `products`, `orders`, `order_items`, `events`).
-2. Memuat ke database: `python analytics/scripts/seed_database.py --file analytics/data/synthetic_dataset.json`. Tanpa `--file`, skrip membangkitkan dataset baru dengan seed 42 (300 pesanan, 1.500 event) dan tidak membaca file JSON.
+2. Memuat ke database: `python analytics/scripts/seed_database.py --file analytics/data/synthetic_dataset.json`. Tanpa `--file`, skrip membangkitkan dataset baru dengan seed 42 (1.500 pesanan, 7.500 event) dan tidak membaca file JSON.
 3. Melatih model: `python analytics/scripts/train_models.py`.
 4. Mengevaluasi model: `python analytics/scripts/evaluate_precision.py`.
 
