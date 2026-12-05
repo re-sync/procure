@@ -87,12 +87,12 @@ Alasan pemilihan model terbaik: [ISI: Chat 2]
 
 | Library | Versi |
 |---|---|
-| Python | [ISI] |
-| pandas | [ISI] |
-| numpy | [ISI] |
-| scikit-learn | [ISI] |
-| pytest | [ISI] |
-| FastAPI | [ISI] |
+| Python | 3.12.10 |
+| pandas | 3.1.1 |
+| numpy | 2.5.5 |
+| scikit-learn | 1.9.1 |
+| pytest | 9.2.0 |
+| FastAPI | 0.165.0 |
 
 ## 6. Keputusan dan Asumsi
 
