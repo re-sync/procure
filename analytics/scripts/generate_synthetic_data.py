@@ -544,6 +544,274 @@ def generate_dataset(
     }
 
 
+# ---------------------------------------------------------------------------
+# Mode berpola (dataset v2)
+# Permintaan tim AI: v1 memilih produk acak seragam, sehingga model rekomendasi tidak
+# punya pola untuk dipelajari. v2 menanam pola yang SENGAJA dan TERDOKUMENTASI:
+# kombo yang sering dibeli bareng, produk laris yang tidak seragam, dan sisa noise.
+# Skor model di v2 hanya membuktikan pipeline mampu menemukan pola yang ditanam ini,
+# bukan perkiraan kinerja pada data operasional Pizza Gaza.
+# Semua parameter di bawah dicatat juga di kamus data (analytics/README.md).
+# ---------------------------------------------------------------------------
+STORE_PIZZA_GAZA_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+STORE_DAPUR_FROZEN_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+# Porsi jenis pesanan
+V2_ORDER_TYPE_WEIGHTS = {"kombo": 0.40, "laris": 0.45, "noise": 0.15}
+V2_COMBO_EXTRA_PROB = 0.30      # peluang pesanan kombo ditambah 1 produk lain (menurut bobot laris)
+V2_RELATED_BROWSE_PROB = 0.50   # peluang produk "lain" yang dilihat sebelum membeli adalah produk terkait
+
+# Bobot tingkat produk: laris 5, sedang 2, sisanya (biasa) 1
+V2_TIER_WEIGHTS = {"laris": 5, "sedang": 2, "biasa": 1}
+V2_TIERS = {
+    STORE_PIZZA_GAZA_ID: {
+        "laris": [
+            "Pizza Gaza Special Meat Lovers", "Es Kopi Susu Gula Aren Gaza",
+            "Pizza Pepperoni Supreme", "Lemon Tea Segar Jeruk Nipis Dingin",
+            "Pizza BBQ Smoked Chicken", "Crispy Chicken Wings BBQ Asap (Isi 6)",
+            "Spaghetti Bolognaise Daging Sapi Cincang", "Garlic Bread Keju Panggang Crispy",
+            "Pizza Margherita Klasik", "Frozen Pizza Meat Lovers Ready-to-Bake",
+        ],
+        "sedang": [
+            "Fettuccine Carbonara Smoked Beef Klasik", "Lychee Iced Tea Buah Leci Manis",
+            "Frozen Mozzarella Cheese Sticks (Pack Isi 10)", "Frozen Shoestring French Fries Beku (1 Kg)",
+            "Pizza Super Supreme Gaza", "Pizza Tuna Melt Spesial", "Pizza Sambal Matah Ayam Geprek",
+            "Pizza Hawaiian Tropical Chicken", "Pizza Sosis Keju Melted Double",
+            "Pizza Double Cheeseburger Sensation",
+            "Calzone Gaza Beef Melt Pocket", "Calzone Cheesy Chicken Delight", "Calzone Double Cheese Fold",
+            "Frozen Pizza Pepperoni Supreme Pack", "Frozen Calzone Beef Pocket (Isi 2 Pcs)",
+            "Frozen Crispy Chicken Wings Marinated (500gr)",
+            "Spaghetti Aglio Olio Smoked Tuna & Cabai Rawit", "Macaroni Schotel Keju Panggang Oven",
+            "Spaghetti Meatballs Tomato Sauce",
+            "Mozzarella Cheese Sticks Lumer (Isi 5)", "French Fries Shoestring Renyah Gurih",
+            "Potato Wedges Garlic Herb Spesial", "Chicken Popcorn Bites Renyah Gurih",
+            "Es Cokelat Belgia Klasik Creamy", "Teh Manis Melati Dingin Tradisional",
+            "Es Americano Arabika Double Shot", "Soda Gembira Nostalgia Gaza",
+            "Air Mineral Prima Botol Dingin 600ml", "Creamy Matcha Green Tea Latte Dingin",
+            "Virgin Mojito Mint & Lime Bersoda",
+        ],
+    },
+    STORE_DAPUR_FROZEN_ID: {
+        "laris": [
+            "Frozen Dimsum Ayam Jamur Premium (Pack Isi 10)",
+            "Frozen Siomay Bandung Ikan Tenggiri Asli (Isi 10)",
+            "Frozen Bakso Sapi Urat Malang (Pack 500gr)",
+        ],
+        "sedang": [
+            "Frozen Tahu Bakso Sapi Khas Ungaran (Isi 10)",
+            "Frozen Pempek Palembang Campur Cuko Asli (Isi 10)",
+            "Frozen Cireng Salju Bumbu Rujak Pedas (Isi 20)",
+            "Frozen Risoles Smoked Beef Mayo Keju (Isi 8 Pcs)",
+            "Frozen Kebab Daging Sapi Mini (Pack Isi 10)",
+        ],
+    },
+}
+
+# Kombo: (kode, toko, daftar nama produk, bobot relatif dipilih di dalam tokonya)
+V2_COMBOS = [
+    ("K1", STORE_PIZZA_GAZA_ID, ["Pizza Gaza Special Meat Lovers", "Es Kopi Susu Gula Aren Gaza"], 3),
+    ("K2", STORE_PIZZA_GAZA_ID, ["Pizza Pepperoni Supreme", "Lemon Tea Segar Jeruk Nipis Dingin"], 2),
+    ("K3", STORE_PIZZA_GAZA_ID, ["Pizza BBQ Smoked Chicken", "Crispy Chicken Wings BBQ Asap (Isi 6)"], 2),
+    ("K4", STORE_PIZZA_GAZA_ID, ["Spaghetti Bolognaise Daging Sapi Cincang", "Garlic Bread Keju Panggang Crispy"], 2),
+    ("K5", STORE_PIZZA_GAZA_ID, ["Frozen Pizza Meat Lovers Ready-to-Bake",
+                                 "Frozen Mozzarella Cheese Sticks (Pack Isi 10)",
+                                 "Frozen Shoestring French Fries Beku (1 Kg)"], 1),
+    ("K6", STORE_PIZZA_GAZA_ID, ["Fettuccine Carbonara Smoked Beef Klasik", "Lychee Iced Tea Buah Leci Manis"], 1),
+    ("K7", STORE_DAPUR_FROZEN_ID, ["Frozen Dimsum Ayam Jamur Premium (Pack Isi 10)",
+                                   "Frozen Siomay Bandung Ikan Tenggiri Asli (Isi 10)"], 2),
+    ("K8", STORE_DAPUR_FROZEN_ID, ["Frozen Bakso Sapi Urat Malang (Pack 500gr)",
+                                   "Frozen Tahu Bakso Sapi Khas Ungaran (Isi 10)"], 1),
+]
+
+
+def _rng_uuid(rng: random.Random) -> str:
+    """UUID dari rng ber-seed, supaya file bisa dibuat ulang identik (v1 memakai uuid4)."""
+    return str(uuid.UUID(int=rng.getrandbits(128), version=4))
+
+
+def _weighted_sample(rng: random.Random, items: List[dict], weights: List[float], k: int) -> List[dict]:
+    """Ambil k item berbobot tanpa pengembalian."""
+    pool, w = list(items), list(weights)
+    chosen = []
+    for _ in range(min(k, len(pool))):
+        idx = rng.choices(range(len(pool)), weights=w, k=1)[0]
+        chosen.append(pool.pop(idx))
+        w.pop(idx)
+    return chosen
+
+
+def _product_weights(products: List[dict], store_id: str) -> Dict[str, int]:
+    """Bobot laris per product_id; nama di V2_TIERS wajib ada di katalog."""
+    by_name = {p["name"]: p for p in products if p["store_id"] == store_id}
+    weights = {p["id"]: V2_TIER_WEIGHTS["biasa"] for p in by_name.values()}
+    for tier in ("laris", "sedang"):
+        for name in V2_TIERS[store_id][tier]:
+            if name not in by_name:
+                raise ValueError(f"produk tier '{tier}' tidak ada di katalog: {name}")
+            weights[by_name[name]["id"]] = V2_TIER_WEIGHTS[tier]
+    return weights
+
+
+def generate_dataset_v2(
+    num_orders: int = 1500,
+    num_events: int = 7500,
+    days: int = 90,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Dataset sintetis berpola (v2). users/stores/products sama dengan v1 (ID, nama, harga, stok);
+    hanya created_at produk dimundurkan ke tanggal toko dibuat agar tidak ada pesanan
+    sebelum produknya ada. Struktur orders/order_items/events dan nama kolom sama dengan v1.
+    """
+    # Katalog diambil dari mode v1 dengan seed yang sama -> identik dengan v1
+    catalog = generate_dataset(num_orders=0, num_events=0, seed=seed)
+    users, stores, products = catalog["users"], catalog["stores"], catalog["products"]
+    store_created = {s["id"]: s["created_at"] for s in stores}
+    for p in products:
+        p["created_at"] = store_created[p["store_id"]]
+
+    rng = random.Random(seed)
+    base_time = datetime(2026, 11, 18, 12, 0, 0, tzinfo=WIB)
+    max_days_ago = days - 1                       # 0..89 hari ke belakang = 90 hari kalender
+
+    products_by_store: Dict[str, List[dict]] = {}
+    for p in products:
+        products_by_store.setdefault(p["store_id"], []).append(p)
+    weights_by_store = {sid: _product_weights(products, sid) for sid in products_by_store}
+    by_name = {(p["store_id"], p["name"]): p for p in products}
+    combos_by_store: Dict[str, List[tuple]] = {}
+    partners: Dict[str, set] = {}                  # product_id -> anggota kombo lain
+    for code, sid, names, weight in V2_COMBOS:
+        members = [by_name[(sid, n)] for n in names]
+        combos_by_store.setdefault(sid, []).append((code, members, weight))
+        for m in members:
+            partners.setdefault(m["id"], set()).update(x["id"] for x in members if x["id"] != m["id"])
+
+    def popular_pick(sid: str, k: int, exclude: set) -> List[dict]:
+        cands = [p for p in products_by_store[sid] if p["id"] not in exclude]
+        return _weighted_sample(rng, cands, [weights_by_store[sid][p["id"]] for p in cands], k)
+
+    def make_event(sid: str, pid: str, sesi: str, jenis: str, t: datetime) -> dict:
+        return {"id": _rng_uuid(rng), "store_id": sid, "product_id": pid,
+                "sesi_id": sesi, "jenis": jenis, "created_at": t}
+
+    status_pool = (
+        [OrderStatus.SELESAI.value] * 14 + [OrderStatus.DIKONFIRMASI.value] * 3 +
+        [OrderStatus.MENUNGGU_KONFIRMASI.value] * 2 + [OrderStatus.DITOLAK.value] * 1
+    )
+    order_types = list(V2_ORDER_TYPE_WEIGHTS)
+    num_linked = int(num_orders * 0.75)            # sama dengan v1: 75% pesanan punya event sebelumnya
+
+    orders, order_items, events = [], [], []
+    for i in range(num_orders):
+        order_id, sesi_id = _rng_uuid(rng), _rng_uuid(rng)
+        store_id = STORE_PIZZA_GAZA_ID if rng.random() < 0.8 else STORE_DAPUR_FROZEN_ID
+        order_time = _sample_timestamp(base_time, rng, max_days_ago=max_days_ago)
+        status = rng.choice(status_pool)
+        otype = rng.choices(order_types, weights=list(V2_ORDER_TYPE_WEIGHTS.values()), k=1)[0]
+
+        if otype == "kombo":
+            combos = combos_by_store[store_id]
+            _, members, _ = rng.choices(combos, weights=[c[2] for c in combos], k=1)[0]
+            chosen = list(members)
+            if rng.random() < V2_COMBO_EXTRA_PROB:
+                chosen += popular_pick(store_id, 1, {p["id"] for p in chosen})
+        elif otype == "laris":
+            chosen = popular_pick(store_id, rng.randint(1, 3), set())
+        else:  # noise: acak seragam seperti v1
+            store_prods = products_by_store[store_id]
+            chosen = rng.sample(store_prods, k=min(rng.randint(1, 3), len(store_prods)))
+
+        total_amount = 0
+        for prod in chosen:
+            qty = rng.randint(1, 2) if prod["price"] > 60000 else rng.randint(1, 3)
+            subtotal = prod["price"] * qty
+            total_amount += subtotal
+            order_items.append({
+                "id": _rng_uuid(rng), "order_id": order_id, "product_id": prod["id"],
+                "product_name": prod["name"], "price_at_purchase": prod["price"],
+                "quantity": qty, "subtotal": subtotal,
+            })
+
+        orders.append({
+            "id": order_id, "store_id": store_id, "sesi_id": sesi_id,
+            "customer_name": rng.choice(CUSTOMER_NAMES),
+            "customer_phone": f"081{rng.randint(10000000, 99999999)}",
+            "customer_address": rng.choice(CUSTOMER_ADDRESSES),
+            "total_amount": total_amount, "status": status,
+            "notes": rng.choice(CUSTOMER_NOTES), "created_at": order_time,
+        })
+
+        if i >= num_linked:
+            continue
+
+        # Event sebelum memesan, struktur sama dengan v1:
+        # lihat 2-4 produk lain -> lihat produk yang dibeli -> masukkan produk utama ke keranjang.
+        bought = {p["id"] for p in chosen}
+        bought_cats = {p["category"] for p in chosen}
+        seen: set = set(bought)
+        browsed: List[dict] = []
+        for _ in range(rng.randint(2, 4)):
+            pick = None
+            if rng.random() < V2_RELATED_BROWSE_PROB:
+                # produk terkait: pasangan kombo dari produk yang dibeli, kalau tidak ada -> satu kategori
+                related_ids = set().union(*(partners.get(pid, set()) for pid in bought)) - seen
+                related = [p for p in products_by_store[store_id] if p["id"] in related_ids]
+                if not related:
+                    related = [p for p in products_by_store[store_id]
+                               if p["category"] in bought_cats and p["id"] not in seen]
+                if related:
+                    pick = rng.choice(related)
+            if pick is None:
+                got = popular_pick(store_id, 1, seen)
+                pick = got[0] if got else None
+            if pick is None:
+                break
+            seen.add(pick["id"])
+            browsed.append(pick)
+
+        for other_p in browsed:
+            t = order_time - timedelta(minutes=rng.randint(25, 55), seconds=rng.randint(0, 59))
+            events.append(make_event(store_id, other_p["id"], sesi_id, EventType.VIEW.value, t))
+        for prod in chosen:
+            t = order_time - timedelta(minutes=rng.randint(10, 24), seconds=rng.randint(0, 59))
+            events.append(make_event(store_id, prod["id"], sesi_id, EventType.VIEW.value, t))
+        cart_delay = rng.randint(1, 9)
+        t = order_time - timedelta(minutes=cart_delay, seconds=rng.randint(0, 59))
+        events.append(make_event(store_id, chosen[0]["id"], sesi_id, EventType.ADD_TO_CART.value, t))
+        if len(chosen) > 1 and rng.random() < 0.25:
+            t = order_time - timedelta(minutes=rng.randint(1, cart_delay), seconds=rng.randint(0, 59))
+            events.append(make_event(store_id, chosen[1]["id"], sesi_id, EventType.ADD_TO_CART.value, t))
+
+    # Sesi hanya melihat (tanpa pesanan) untuk mengisi sisa target event; produk menurut bobot laris.
+    # Kalau event pesanan sudah melebihi target, tidak dipangkas (supaya struktur sesi utuh).
+    target_carts = max(1, int(num_events / 5.0))
+    n_carts = sum(1 for e in events if e["jenis"] == EventType.ADD_TO_CART.value)
+    while len(events) < num_events:
+        sesi = _rng_uuid(rng)
+        session_time = _sample_timestamp(base_time, rng, max_days_ago=max_days_ago)
+        sid = STORE_PIZZA_GAZA_ID if rng.random() < 0.8 else STORE_DAPUR_FROZEN_ID
+        viewed = popular_pick(sid, rng.randint(2, 5), set())
+        for p_idx, prod in enumerate(viewed):
+            if len(events) >= num_events:
+                break
+            t = session_time + timedelta(minutes=p_idx * 3, seconds=rng.randint(0, 45))
+            events.append(make_event(sid, prod["id"], sesi, EventType.VIEW.value, t))
+        if len(events) < num_events and n_carts < target_carts and rng.random() < 0.35:
+            t = session_time + timedelta(minutes=len(viewed) * 3 + 1, seconds=rng.randint(5, 30))
+            events.append(make_event(sid, rng.choice(viewed)["id"], sesi, EventType.ADD_TO_CART.value, t))
+            n_carts += 1
+
+    orders.sort(key=lambda x: x["created_at"])
+    events.sort(key=lambda x: x["created_at"])
+    for rows in (orders, events):
+        for row in rows:
+            row["created_at"] = row["created_at"].astimezone(timezone.utc)
+
+    return {"users": users, "stores": stores, "products": products,
+            "orders": orders, "order_items": order_items, "events": events}
+
+
 def save_dataset_to_file(data: Dict[str, Any], filepath: Optional[Path] = None) -> Path:
     """
     Serializes dataset to JSON file (converts datetimes to ISO format).
@@ -566,9 +834,17 @@ def save_dataset_to_file(data: Dict[str, Any], filepath: Optional[Path] = None) 
 
 
 if __name__ == "__main__":
-    print("Generating synthetic dataset (300 orders, 1500 events)...")
-    dataset = generate_dataset(num_orders=300, num_events=1500, seed=42)
-    saved_path = save_dataset_to_file(dataset)
+    if "--v2" in sys.argv:
+        # Dataset berpola untuk evaluasi rekomendasi; tidak menimpa synthetic_dataset.json (v1)
+        print("Generating synthetic dataset v2 berpola (1500 orders, 90 hari)...")
+        dataset = generate_dataset_v2(num_orders=1500, num_events=7500, days=90, seed=42)
+        saved_path = save_dataset_to_file(
+            dataset, root_dir / "analytics" / "data" / "synthetic_dataset_v2.json"
+        )
+    else:
+        print("Generating synthetic dataset (300 orders, 1500 events)...")
+        dataset = generate_dataset(num_orders=300, num_events=1500, seed=42)
+        saved_path = save_dataset_to_file(dataset)
     print(f"Dataset generated successfully:")
     print(f"- Users: {len(dataset['users'])}")
     print(f"- Stores: {len(dataset['stores'])}")
