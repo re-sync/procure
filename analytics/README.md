@@ -73,78 +73,38 @@ Skor lama dan skor baru tidak dapat dibandingkan secara langsung, karena jumlah 
 
 Seluruh data pada tahap ini adalah **data sintetis (dummy)**. Belum ada data transaksi nyata dari Pizza Gaza.
 
-**Dataset utama: v2.** Mulai Desember 2026, `synthetic_dataset_v2.json` menjadi dataset utama untuk analisis pola pesanan dan evaluasi model rekomendasi. `synthetic_dataset.json` (v1) disimpan sebagai arsip dan tidak diubah. Masa peralihan: angka di `docs/pertanyaan_bisnis.md` dan `docs/format_data.md`, skrip `train_models.py`, serta artefak model di `backend/app/artifacts` masih memakai v1 sampai diperbarui. Data demo dasbor tetap dari seeder (`backend/scripts/seed_realistic_3months.py`), bukan dari v1 atau v2.
-
 | Dataset / Skrip | Jenis & Label Data | Sumber / Cara Pembuatan | Keterbatasan Penggunaan |
 | :--- | :--- | :--- | :--- |
 | `analytics/data/menu_pizza_gaza.json` | **Data Primer (Katalog UMKM)** | Katalog menu UMKM Pizza Gaza (nama, kategori, harga, profil rasa, bahan utama), 106 produk. | Hanya mencakup metadata katalog; belum berisi riwayat transaksi riil. |
-| `analytics/data/synthetic_dataset.json` (`generate_synthetic_data.py`) | **Data Dummy / Sintetis (v1, arsip)** | Dihasilkan secara terprogram dengan distribusi bobot jam makan siang (12–14) & malam (18–21) sebanyak 300 pesanan. | Produk dalam pesanan dipilih acak seragam; tidak ada pola preferensi atau ko-okurensi yang sengaja dibuat. Tidak merepresentasikan faktor musiman jangka panjang atau promo eksternal. |
-| `analytics/data/synthetic_dataset_v2.json` (`generate_synthetic_data.py --v2`) | **Data Dummy / Sintetis Berpola (v2, dataset utama)** | 1.500 pesanan dalam 90 hari dengan pola yang sengaja ditanam (kombo, produk laris bertingkat, noise), untuk analisis pola pesanan dan evaluasi model rekomendasi. Rincian di bagian "Dataset v2 berpola". | Pola dibuat oleh tim DS, sehingga skor model dan temuan analisis (mis. pasangan produk yang sering dibeli bersama) hanya mencerminkan pola yang ditanam, bukan perilaku pembeli Pizza Gaza yang asli. |
-| `backend/scripts/seed_realistic_3months.py` | **Data Dummy Simulasi (3 Bulan)** | Mengisi data transaksi 90 hari, log event (`VIEW`, `ADD_TO_CART`), dan variasi jam ramai ke database lokal untuk demo dasbor. | Ditujukan untuk simulasi UI & pengujian analitik; bukan catatan penjualan historis asli UMKM. |
+| `analytics/data/synthetic_dataset.json` (`generate_synthetic_data.py`) | **Data Dummy / Sintetis Berpola** | 1.500 pesanan dalam 90 hari dengan pola pembelian yang sengaja ditanam (kombo, produk laris bertingkat, noise) dan jam makan WIB. Dipakai untuk analisis pola pesanan dan evaluasi model rekomendasi. | Pola dibuat oleh tim DS, sehingga skor model dan temuan analisis (mis. pasangan produk yang sering dibeli bersama) hanya mencerminkan pola yang ditanam, bukan perilaku pembeli Pizza Gaza yang asli. |
+| `backend/scripts/seed_realistic_3months.py` | **Data Dummy Simulasi (3 Bulan)** | Mengisi data transaksi 90 hari, log event (`VIEW`, `ADD_TO_CART`), dan variasi jam ramai ke database lokal untuk demo dasbor. | Ditujukan untuk simulasi UI & pengujian analitik; bukan catatan penjualan historis asli UMKM. Data demo dasbor berasal dari seeder ini, bukan dari `synthetic_dataset.json`. |
 
-*Uraian berikut sampai "Keterbatasan data" menjelaskan v1 (arsip). Dataset utama v2 dijelaskan di bagian "Dataset v2 berpola".*
+### Cara data dibuat
 
-**Pembuat data.** `analytics/scripts/generate_synthetic_data.py` (fungsi `generate_dataset()`). Skrip ini dan `analytics/scripts/seed_database.py` memakai `seed=42`, 300 pesanan, dan 1.500 event secara default. Seed hanya mengunci pilihan acak (produk, waktu, jumlah). ID pesanan, item, dan sesi memakai `uuid4()` tanpa seed, sehingga ID berbeda di setiap pembuatan data. Tanggal acuan data adalah 18 November 2026, dengan pesanan tersebar acak dalam 30 hari sebelumnya.
-
-**Isi dataset** (hasil seeding ke database lokal): 2 user, 2 toko, 121 produk, 300 pesanan, 585 item pesanan, 1.500 event.
+**Pembuat data.** `python analytics\scripts\generate_synthetic_data.py` (fungsi `generate_dataset()`, `seed=42`, 1.500 pesanan, 7.500 event, 90 hari). `analytics/scripts/seed_database.py` memakai jumlah bawaan yang sama. Semua ID dibuat dari generator acak ber-seed, sehingga file yang sama persis dapat dibuat ulang. Tanggal acuan data adalah 18 November 2026.
 
 | Komponen | Sumber |
 |---|---|
 | Produk Pizza Gaza (106) | `analytics/data/menu_pizza_gaza.json`, enam kategori: Pizza, Calzone, Frozen Food, Pasta, Sides, Beverages |
 | Produk Dapur Frozen Mitra (15) | ditulis langsung di dalam skrip (`DAPUR_FROZEN_MENU`), semuanya Frozen Food |
-| Pesanan | sekitar 80% ke Pizza Gaza dan 20% ke Dapur Frozen Mitra; tiap pesanan berisi 1 sampai 3 produk |
+| Pesanan | sekitar 80% ke Pizza Gaza dan 20% ke Dapur Frozen Mitra; tiap pesanan berisi 1 sampai 3 produk; status SELESAI 14 : DIKONFIRMASI 3 : MENUNGGU_KONFIRMASI 2 : DITOLAK 1 |
 | Event | VIEW dan ADD_TO_CART, target rasio sekitar 4 VIEW : 1 ADD_TO_CART |
 
-Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bahan utama (`main_ingredients`), dan deskripsi.
+Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bahan utama (`main_ingredients`), dan deskripsi. User, toko, dan produk dibuat dengan generator acak tersendiri, sehingga mengubah parameter pola tidak mengubah katalog. `products.created_at` sama dengan tanggal toko dibuat (90 hari sebelum tanggal acuan), sehingga tidak ada pesanan yang lebih tua dari produknya.
 
-**Cara data dibuat:**
+**Waktu.** Pesanan tersebar di 90 hari sebelum tanggal acuan. Jam pesanan mengikuti bobot jam sibuk dalam WIB (puncak sekitar pukul 12-14 dan 18-21 WIB), lalu disimpan sebagai UTC.
 
-- Produk dalam satu pesanan dipilih **acak seragam** dari produk toko tersebut (`rng.sample`). Tidak ada produk yang sengaja dibuat lebih laris dan tidak ada pasangan produk yang sengaja sering dibeli bersama.
-- Event dibuat hanya untuk 75% pesanan pertama dalam loop pembuatan: beberapa VIEW produk lain (dipilih acak), VIEW produk yang dibeli, lalu ADD_TO_CART, semuanya sebelum waktu pesanan.
-- Jika event kurang dari target, skrip menambah sesi penelusuran mandiri tanpa pesanan. Jika berlebih, event dipangkas.
-- Jam pesanan mengikuti bobot jam sibuk dalam WIB (puncak sekitar pukul 12-14 dan 18-21 WIB), lalu disimpan sebagai UTC. Pola ini berguna untuk analitik jam ramai, bukan untuk rekomendasi.
+**Parameter pola** (konstanta di `generate_synthetic_data.py`). Pola ini sengaja ditanam agar model rekomendasi dan analisis keranjang punya pola untuk ditemukan; tanpa pola, pemilihan produk acak seragam tidak dapat dibedakan dari tebakan acak.
 
-### Keterbatasan data
-
-1. **Sintetis dan kecil.** Hasil model tidak mencerminkan perilaku pembeli nyata dan tidak boleh dibaca sebagai performa di produksi.
-2. **Pemilihan produk acak.** Riwayat pembelian hampir tidak memuat pola preferensi yang bisa dipelajari, sehingga skor rendah dan selisih kecil antar model dapat berarti noise. Model yang memakai teks produk bisa mendapat sinyal dari teks menu, bukan dari riwayat beli.
-3. **Tidak ada identitas pengguna lintas pesanan.** Setiap pesanan mendapat `sesi_id` baru, dan nama serta telepon pelanggan diacak per pesanan. Tidak ada riwayat berurutan milik satu pengguna.
-4. **Produk selalu lengkap dan aktif.** Kasus data tidak lengkap atau produk nonaktif tidak muncul dari data ini dan harus diuji terpisah.
-5. **Event produk yang dibeli dibuat sebelum pembelian.** Setiap sesi berpesanan memiliki VIEW dan ADD_TO_CART untuk produk yang kemudian dibeli, sehingga produk target mudah ditebak dari konteks sesi.
-6. **Dua toko dalam satu dataset** dengan jumlah produk (106 dan 15) dan proporsi pesanan (80:20) berbeda, yang dapat memengaruhi hasil.
-
-### Dataset v2 berpola (`synthetic_dataset_v2.json`)
-
-**Tujuan.** Pada `synthetic_dataset.json` (v1), produk tiap pesanan dipilih acak seragam, sehingga model rekomendasi tidak punya pola untuk dipelajari (Keterbatasan data no. 2). Atas permintaan tim AI Engineer, dibuat v2 dengan pola yang **sengaja ditanam dan didokumentasikan** di bawah. v2 kemudian dipakai sebagai dataset utama tim (analisis dan evaluasi rekomendasi); v1 tetap ada sebagai arsip dan tidak diubah.
-
-**Cara membuat.** `python analytics\scripts\generate_synthetic_data.py --v2` (fungsi `generate_dataset_v2()`, `seed=42`). Semua ID memakai generator acak ber-seed, sehingga file yang sama persis dapat dibuat ulang. Tanpa `--v2`, skrip tetap membuat v1 seperti sebelumnya.
-
-**Yang sama dengan v1.**
-- Tabel `users`, `stores`, dan `products` identik (ID, nama, harga, stok). Satu-satunya beda: `products.created_at` dimundurkan ke tanggal toko dibuat (90 hari sebelum tanggal acuan), agar tidak ada pesanan yang lebih tua dari produknya.
-- Nama kolom semua tabel sama, sehingga Kamus Data di bawah berlaku untuk v1 dan v2.
-- Satu pesanan = satu `sesi_id`; sekitar 80% pesanan ke Pizza Gaza dan 20% ke Dapur Frozen Mitra; distribusi status (SELESAI 14 : DIKONFIRMASI 3 : MENUNGGU_KONFIRMASI 2 : DITOLAK 1); bobot jam makan WIB, disimpan UTC; 75% pesanan punya event sebelum memesan.
-
-**Yang berbeda dari v1.**
-
-| Parameter | v1 | v2 |
-|---|---|---|
-| Jumlah pesanan | 300 | 1.500 |
-| Rentang waktu | 30 hari sebelum 18 Nov 2026 | 90 hari sebelum 18 Nov 2026 |
-| Target jumlah event | 1.500 (dipangkas bila berlebih) | 7.500 (tidak dipangkas; sisa target diisi sesi tanpa pesanan) |
-| Pemilihan produk | acak seragam | kombo, produk laris bertingkat, dan noise (lihat parameter) |
-| ID pesanan/item/sesi/event | `uuid4()` tanpa seed | dari generator acak ber-seed |
-
-**Parameter pola** (konstanta `V2_*` di `generate_synthetic_data.py`):
-
-1. **Jenis pesanan** (`V2_ORDER_TYPE_WEIGHTS`): kombo 30%, laris 55%, noise 15%.
-   - *Kombo*: produk utama + **satu** pasangan yang diundi seragam dari pilihannya. 30% pesanan kombo ditambah 1 produk lain menurut bobot laris (`V2_COMBO_EXTRA_PROB`).
+1. **Jenis pesanan** (`ORDER_TYPE_WEIGHTS`): kombo 30%, laris 55%, noise 15%.
+   - *Kombo*: produk utama + **satu** pasangan yang diundi seragam dari pilihannya. 30% pesanan kombo ditambah 1 produk lain menurut bobot laris (`COMBO_EXTRA_PROB`).
    - *Laris*: 1–3 produk diambil tanpa pengembalian menurut bobot laris.
-   - *Noise*: 1–3 produk acak seragam, sama seperti v1.
-2. **Bobot laris** (`V2_TIERS`, `V2_TIER_WEIGHTS`): laris = 5, sedang = 2, sisanya = 1.
+   - *Noise*: 1–3 produk acak seragam.
+2. **Bobot laris** (`PRODUCT_TIERS`, `TIER_WEIGHTS`): laris = 5, sedang = 2, sisanya = 1.
    - Pizza Gaza: 10 produk laris, 30 sedang, 66 biasa. Produk laris: Pizza Gaza Special Meat Lovers, Es Kopi Susu Gula Aren Gaza, Pizza Pepperoni Supreme, Lemon Tea Segar Jeruk Nipis Dingin, Pizza BBQ Smoked Chicken, Crispy Chicken Wings BBQ Asap (Isi 6), Spaghetti Bolognaise Daging Sapi Cincang, Garlic Bread Keju Panggang Crispy, Pizza Margherita Klasik, Frozen Pizza Meat Lovers Ready-to-Bake.
    - Dapur Frozen Mitra: 3 produk laris (Dimsum Ayam Jamur, Siomay Bandung, Bakso Sapi Urat), 5 sedang, 7 biasa.
-   - Daftar lengkap produk "sedang" ada di `V2_TIERS`.
-3. **Kombo** (`V2_COMBOS`). Bobot = peluang relatif kombo dipilih di tokonya. Pasangan sengaja dibuat bervariasi (pola tingkat kategori, misalnya "pizza + salah satu minuman"), karena pasangan tetap membuat tebakan model nyaris pasti. Sebagian nama produk di tabel disingkat; nama persisnya ada di `V2_COMBOS`.
+   - Daftar lengkap produk "sedang" ada di `PRODUCT_TIERS`.
+3. **Kombo** (`COMBOS`). Bobot = peluang relatif kombo dipilih di tokonya. Pasangan sengaja dibuat bervariasi (pola tingkat kategori, misalnya "pizza + salah satu minuman"), karena pasangan tetap membuat tebakan model nyaris pasti. Sebagian nama produk di tabel disingkat; nama persisnya ada di `COMBOS`.
 
 | Kode | Toko | Produk utama | Pilihan pasangan (diundi satu) | Bobot |
 |---|---|---|---|---|
@@ -157,23 +117,29 @@ Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bah
 | K7 | Dapur Frozen Mitra | Frozen Dimsum Ayam Jamur Premium | Frozen Siomay Bandung Ikan Tenggiri / Frozen Lumpia Semarang Rebung & Ayam | 2 |
 | K8 | Dapur Frozen Mitra | Frozen Bakso Sapi Urat Malang | Frozen Tahu Bakso Sapi Khas Ungaran / Frozen Otak-Otak Ikan Tenggiri Goreng | 1 |
 
-4. **Event sebelum memesan.** Strukturnya sama dengan v1: 2–4 VIEW produk lain, VIEW produk yang dibeli, lalu ADD_TO_CART produk utama (25% pesanan berisi lebih dari satu produk juga memasukkan produk kedua). Bedanya ada pada "produk lain" yang dilihat: 50% adalah produk terkait (`V2_RELATED_BROWSE_PROB`), yaitu pasangan kombo dari produk yang dibeli atau, bila tidak ada, produk satu kategori. 50% sisanya mengikuti bobot laris. Sesi tanpa pesanan juga memilih produk menurut bobot laris.
+4. **Event sebelum memesan.** 75% pesanan punya event pada sesinya: 2–4 VIEW produk lain, VIEW produk yang dibeli, lalu ADD_TO_CART produk utama (25% pesanan berisi lebih dari satu produk juga memasukkan produk kedua), semuanya sebelum waktu pesanan. Dari "produk lain" yang dilihat, 50% adalah produk terkait (`RELATED_BROWSE_PROB`), yaitu pasangan kombo dari produk yang dibeli atau, bila tidak ada, produk satu kategori; 50% sisanya mengikuti bobot laris.
+5. **Sisa target event** diisi sesi tanpa pesanan (2–5 VIEW menurut bobot laris, kadang satu ADD_TO_CART). Bila event sesi berpesanan sudah melebihi target (hanya terjadi pada jumlah kecil, misalnya di tes), event paling akhir dibuang agar jumlahnya tepat.
 
-**Isi dataset v2** (dihitung dari file):
+### Isi dataset (dihitung dari file)
+
 - 2 user, 2 toko, 121 produk, 1.500 pesanan, 3.177 item pesanan, 7.500 event.
 - Pesanan tersebar di 90 hari (21 Agu–18 Nov 2026 WIB), rata-rata 16,7 pesanan per hari. Pizza Gaza 1.189 pesanan, Dapur Frozen Mitra 311.
 - Status: SELESAI 1.030, DIKONFIRMASI 238, MENUNGGU_KONFIRMASI 157, DITOLAK 75.
 - Isi pesanan: 1 item = 329, 2 item = 665, 3 item = 506.
-- Event: 6.100 VIEW dan 1.400 ADD_TO_CART (rasio 4,36 : 1) dalam 1.230 sesi (1.125 sesi berpesanan dan 105 sesi tanpa pesanan), rata-rata 6,1 event per sesi (v1: 5,9).
+- Event: 6.100 VIEW dan 1.400 ADD_TO_CART (rasio 4,36 : 1) dalam 1.230 sesi (1.125 sesi berpesanan dan 105 sesi tanpa pesanan), rata-rata 6,1 event per sesi.
 - 517 pesanan (34,5%) memuat produk utama kombo beserta salah satu pasangannya: K1 116, K2 82, K3 53, K4 79, K5 26, K6 39, K7 78, K8 44. Angka ini sedikit di atas 30% karena pesanan jenis laris kadang membentuk kombo secara kebetulan.
 - Di Pizza Gaza, 10 produk terlaris menyumbang 36,0% dari 2.496 item, dan semua 106 produk pernah terjual.
 
-**Batasan khusus v2.**
-1. **Pola ditanam sendiri.** Skor model pada v2 hanya menunjukkan bahwa pipeline mampu menemukan pola yang memang dibuat di data. Skor ini bukan perkiraan kinerja pada data operasional Pizza Gaza dan tidak boleh disajikan sebagai hasil nyata. Hal yang sama berlaku untuk temuan analisis: pasangan produk yang sering dibeli bersama dan produk terlaris di v2 adalah pola yang ditanam (tabel kombo dan bobot laris di atas), bukan penemuan tentang pembeli.
-2. **Soal dari pesanan kombo mudah ditebak.** Bila produk utama yang menjadi target, pasangannya di konteks hampir selalu menunjuk ke produk utama itu. Bila pasangan yang menjadi target, tebakannya tinggal 2–3 pilihan. Skor tinggi pada soal ini mencerminkan aturan pembuatan data. Laporkan skor juga untuk soal di luar pesanan kombo.
+### Keterbatasan data
+
+1. **Pola ditanam sendiri.** Skor model hanya menunjukkan bahwa pipeline mampu menemukan pola yang memang dibuat di data, bukan perkiraan kinerja pada data operasional Pizza Gaza, dan tidak boleh disajikan sebagai hasil nyata. Hal yang sama berlaku untuk temuan analisis: pasangan produk yang sering dibeli bersama dan produk terlaris adalah pola yang ditanam (tabel kombo dan bobot laris di atas), bukan penemuan tentang pembeli.
+2. **Soal dari pesanan kombo mudah ditebak.** Bila produk utama yang menjadi target, pasangannya di konteks hampir selalu menunjuk ke produk utama itu. Bila pasangan yang menjadi target, tebakannya tinggal 2–3 pilihan. Skor tinggi pada soal ini mencerminkan aturan pembuatan data, sehingga skor untuk soal di luar pesanan kombo perlu dilaporkan juga.
 3. **Patokan yang perlu dikalahkan adalah Popularitas**, bukan hanya tebakan acak, karena bobot laris membuat Popularitas kuat dengan sendirinya.
 4. **Laporkan rentang.** Beberapa soal uji berasal dari satu pesanan dan tidak saling bebas. Rentang sebaiknya dihitung dengan bootstrap per pesanan (`sesi_id`), bukan per soal.
-5. Keterbatasan data v1 no. 3, 4, dan 6 tetap berlaku.
+5. **Event produk yang dibeli dibuat sebelum pembelian.** Setiap sesi berpesanan memiliki VIEW dan ADD_TO_CART untuk produk yang kemudian dibeli, sehingga produk target mudah ditebak bila event produk target tidak dibuang dari konteks evaluasi.
+6. **Tidak ada identitas pengguna lintas pesanan.** Setiap pesanan mendapat `sesi_id` baru, dan nama serta telepon pelanggan diacak per pesanan. Tidak ada riwayat berurutan milik satu pengguna.
+7. **Produk selalu lengkap dan aktif.** Kasus data tidak lengkap atau produk nonaktif tidak muncul dari data ini dan harus diuji terpisah.
+8. **Dua toko dalam satu dataset** dengan jumlah produk (106 dan 15) dan proporsi pesanan (80:20) berbeda, yang dapat memengaruhi hasil.
 
 ---
 

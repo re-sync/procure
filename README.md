@@ -176,8 +176,7 @@ Procura masih berupa prototype/MVP. **Semua data transaksi di aplikasi demo dan 
 | Data | Jenis | Sumber / cara pembuatan | Dipakai untuk |
 |---|---|---|---|
 | `analytics/data/menu_pizza_gaza.json` | Katalog produk (106 produk, 6 kategori) | Katalog produk Pizza Gaza. Disiapkan sebagai dasar menu reseller agar tidak perlu diketik dari nol (belum menjadi fitur impor di aplikasi) | Produk pada dataset sintetis dan pelatihan model rekomendasi |
-| `analytics/data/synthetic_dataset.json` | Dummy | `analytics/scripts/generate_synthetic_data.py` (`seed=42`): 2 toko, 300 pesanan, 1.500 event dalam 30 hari s.d. 18 Nov 2026 | Arsip (versi pertama). Masih dipakai angka di dokumen DS dan artefak model aplikasi sampai diperbarui ke v2 |
-| `analytics/data/synthetic_dataset_v2.json` | Dummy berpola | Skrip yang sama dengan opsi `--v2` (`seed=42`): 2 toko dan katalog yang sama dengan v1, 1.500 pesanan dan 7.500 event dalam 90 hari s.d. 18 Nov 2026, dengan pola kombo dan produk laris yang sengaja ditanam (rincian di `analytics/README.md`) | **Dataset utama**: analisis pola pesanan dan evaluasi model rekomendasi |
+| `analytics/data/synthetic_dataset.json` | Dummy berpola | `analytics/scripts/generate_synthetic_data.py` (`seed=42`): 2 toko, 121 produk, 1.500 pesanan dan 7.500 event dalam 90 hari s.d. 18 Nov 2026, dengan pola kombo dan produk laris yang sengaja ditanam (rincian di `analytics/README.md`) | Analisis pola pesanan dan evaluasi model rekomendasi |
 | Database demo (`backend/scripts/seed_realistic_3months.py`) | Dummy | 1 toko contoh ("Reseller Contoh Sleman"), 8 produk contoh, 180 pesanan dan event selama 90 hari mundur dari hari seeder dijalankan (`seed=42`) | Demo etalase, pesanan, dasbor, dan analitik |
 
 **Keterbatasan:**

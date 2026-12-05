@@ -49,8 +49,8 @@ def seed_data(
             with open(dataset_file, "r", encoding="utf-8") as f:
                 dataset = json.load(f)
         else:
-            logger.info("Generating new synthetic dataset (300 orders, 1500 events)...")
-            dataset = generate_dataset(num_orders=300, num_events=1500, seed=42)
+            logger.info("Generating new synthetic dataset (1500 orders, 7500 events)...")
+            dataset = generate_dataset(num_orders=1500, num_events=7500, seed=42)
 
     user_objs: List[User] = []
     for u in dataset.get("users", []):
@@ -184,8 +184,8 @@ def seed_data(
 def main():
     parser = argparse.ArgumentParser(description="Seed database with synthetic dataset for Pizza Gaza and comparison store.")
     parser.add_argument("--dry-run", action="store_true", help="Simulate seeding without committing to database.")
-    parser.add_argument("--orders", type=int, default=300, help="Number of orders to generate if no file specified.")
-    parser.add_argument("--events", type=int, default=1500, help="Number of events to generate if no file specified.")
+    parser.add_argument("--orders", type=int, default=1500, help="Number of orders to generate if no file specified.")
+    parser.add_argument("--events", type=int, default=7500, help="Number of events to generate if no file specified.")
     parser.add_argument("--file", type=str, default=None, help="Path to synthetic dataset JSON file.")
     parser.add_argument("--save-json", action="store_true", help="Save generated dataset to analytics/data/synthetic_dataset.json")
 
