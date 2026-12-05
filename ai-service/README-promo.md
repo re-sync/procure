@@ -1,7 +1,7 @@
 # Layanan AI Pizza Gaza, bagian promosi (A26-CS051)
 
-FastAPI: **generator teks promosi** (`/promo`) dan **cek layanan** (`/health`).
-`/recommend` baru kerangka (balas 503); modelnya dipegang Viona.
+FastAPI: **generator teks promosi** (`POST /v1/promo`), **rekomendasi produk** (`POST /v1/recommend`), dan **cek layanan** (`GET /health`).
+Route rekomendasi mengikuti kontrak Viona v0.1 dan memanggil `recsys/inference.py` (milik Viona). Selama file itu belum ada, `/v1/recommend` membalas 503.
 
 ## Struktur
 ```
@@ -22,14 +22,14 @@ export GEMINI_API_KEY="isi-kunci-tim"   # Windows CMD: set ... | PowerShell: $en
 uvicorn app.main:app --reload     # Swagger: http://localhost:8000/docs
 pytest
 ```
-Kunci **jangan** masuk kode/repo/grup. Tanpa kunci, `/promo` memakai template cadangan.
-Opsional: `GEMINI_MODEL` (default `gemini-2.5-flash`; cek nama model terbaru di Google AI Studio) dan `GEMINI_TIMEOUT_S` (default 15 detik; lewat batas -> template cadangan).
+Kunci **jangan** masuk kode/repo/grup. Tanpa kunci, `/v1/promo` memakai template cadangan.
+Opsional: `AI_SERVICE_KEY` (kalau diisi, `/v1/promo` dan `/v1/recommend` wajib header `X-API-Key` yang sama; kosong = tidak dicek; `/health` selalu terbuka). Opsional: `GEMINI_MODEL` (default `gemini-2.5-flash`; cek nama model terbaru di Google AI Studio) dan `GEMINI_TIMEOUT_S` (default 15 detik; lewat batas -> template cadangan).
 Salin `.env.example` sebagai acuan variabel lingkungan.
 
 ## Kontrak API
-**GET /health** -> `{"status": "ok", "gemini_key_set": true}`
+**GET /health** -> `{"status": "ok", "gemini_key_set": true, "recommender_ready": false}`
 
-**POST /promo**
+**POST /v1/promo**
 ```json
 {"products": [{"name": "Pizza Margherita", "price": 35000, "description": "..."}],
  "channel": "whatsapp_status", "style": "santai"}
@@ -47,17 +47,36 @@ Bila melanggar, layanan mencoba sekali lagi dengan umpan balik, lalu jatuh ke te
 Selain itu `template` (kunci belum diset, layanan gagal/kuota habis, atau hasil tidak sesuai katalog).
 Kasus itu **tetap 200**, alasannya ada di `warnings`.
 
-**POST /recommend**: kontrak ada di `docs/openapi.json`; saat ini balas `503` sampai model dipasang.
+**POST /v1/recommend** (kontrak Viona v0.1)
+```json
+{"store_id": "uuid-toko", "k": 4,
+ "session_events": [{"product_id": "uuid", "jenis": "VIEW"}, {"product_id": "uuid", "jenis": "ADD_TO_CART"}],
+ "purchased_product_ids": [], "exclude_product_ids": ["uuid"]}
+```
+- `k`: 1-50. `jenis`: `VIEW` | `ADD_TO_CART`. Tiga list opsional (default kosong), diisi backend dari `X-Session-ID`.
+
+Respons 200:
+```json
+{"strategy_used": "ITEM_BASED_COSINE", "recommendations": [{"product_id": "uuid", "score": 0.42}]}
+```
+`strategy_used`: `ITEM_BASED_COSINE` | `TRUNCATED_SVD` | `POPULARITY_FALLBACK`. Nama, harga, dan gambar dilengkapi backend dari database.
+Produk di `exclude_product_ids` tidak dikembalikan (disaring sebelum dipotong ke `k`).
+
+Antarmuka yang dipanggil dari `recsys/inference.py`:
+```python
+recommend(store_id, k, session_events, purchased_product_ids, exclude_product_ids)
+    -> (strategy_used, [(product_id, score), ...])   # toko tak dikenal: KeyError; artefak belum termuat: RuntimeError
+```
 
 **Riwayat promosi disimpan oleh backend** (tabel `promo_generations`); layanan ini tidak menyentuh database.
 
 ## Kode error
-`422` input tidak valid (produk kosong atau >10, channel/style tidak dikenal) | `503` `/recommend` belum tersedia.
+`200` sukses (termasuk fallback template di `/v1/promo`) | `401` `X-API-Key` salah (hanya bila `AI_SERVICE_KEY` diset) | `422` input tidak valid | `404` `store_id` tidak dikenal model | `503` model rekomendasi belum termuat | `500` kegagalan tak terduga.
 
 ## Batasan yang diketahui
 - Gemini belum diuji dengan kunci asli (tes memakai tiruan); uji manual dengan `scripts/uji_promo.py`.
 - Contoh few-shot di `promo.py` masih contoh umum, belum dari promosi Pizza Gaza asli.
-- Belum ada rate limit; backend sebaiknya tidak memanggil `/promo` beruntun cepat.
+- Belum ada rate limit; backend sebaiknya tidak memanggil `/v1/promo` beruntun cepat.
 - Panggilan Gemini sinkron (bisa beberapa detik); layanan memakai timeout `GEMINI_TIMEOUT_S`, backend tetap sebaiknya punya timeout sendiri (>= 20 detik).
 
 ## Deploy

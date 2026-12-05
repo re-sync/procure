@@ -17,7 +17,7 @@ KASUS = [
 ]
 
 for nama, body in KASUS:
-    r = httpx.post(f"{BASE}/promo", json=body, timeout=60)
+    r = httpx.post(f"{BASE}/v1/promo", json=body, timeout=60)
     print(f"\n=== {nama} -> HTTP {r.status_code}")
     if r.status_code == 200:
         d = r.json()

@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 from app.main import app
-from app import promo
+from app import promo, main
+import pytest
 
 PRODUK = [{"name": "Pizza Margherita", "price": 35000}, {"name": "Nugget Ayam", "price": 25000}]
 client = TestClient(app)
@@ -11,26 +12,105 @@ def test_health():
     assert d["status"] == "ok" and "gemini_key_set" in d
 
 
-def test_recommend_masih_kerangka():
-    assert client.post("/recommend", json={"user_id": 1}).status_code == 503
-    assert client.post("/recommend", json={"k": 0}).status_code == 422
+def test_recommend_tanpa_inference_503(monkeypatch):
+    monkeypatch.setattr(main, "_load_inference", lambda: None)
+    assert client.post("/v1/recommend", json={"store_id": "s1"}).status_code == 503
+
+
+@pytest.mark.parametrize("body", [
+    {"store_id": "s1", "k": 0},
+    {"store_id": "s1", "k": 51},
+    {"store_id": ""},
+    {"k": 4},
+    {"store_id": "s1", "session_events": [{"product_id": "a", "jenis": "BELI"}]},
+])
+def test_recommend_input_salah_422(body):
+    assert client.post("/v1/recommend", json=body).status_code == 422
+
+
+class FakeInference:
+    def __init__(self, hasil=None, error=None):
+        self.hasil, self.error, self.args = hasil, error, None
+
+    def recommend(self, *args):
+        self.args = args
+        if self.error:
+            raise self.error
+        return self.hasil
+
+
+def _pakai(monkeypatch, fake):
+    monkeypatch.setattr(main, "_load_inference", lambda: fake)
+
+
+def test_recommend_sukses_sesuai_kontrak(monkeypatch):
+    fake = FakeInference(("ITEM_BASED_COSINE", [("a", 0.9), ("b", 0.5)]))
+    _pakai(monkeypatch, fake)
+    r = client.post("/v1/recommend", json={"store_id": "s1", "k": 4,
+                                           "session_events": [{"product_id": "x", "jenis": "VIEW"}]})
+    assert r.status_code == 200
+    assert r.json() == {"strategy_used": "ITEM_BASED_COSINE",
+                        "recommendations": [{"product_id": "a", "score": 0.9}, {"product_id": "b", "score": 0.5}]}
+    assert fake.args[0] == "s1" and fake.args[1] == 4
+
+
+def test_recommend_exclude_dibuang_lalu_dipotong_ke_k(monkeypatch):
+    fake = FakeInference(("TRUNCATED_SVD", [("A", 0.9), ("b", 0.8), ("c", 0.7), ("d", 0.6)]))
+    _pakai(monkeypatch, fake)
+    r = client.post("/v1/recommend", json={"store_id": "s1", "k": 2, "exclude_product_ids": ["a"]}).json()
+    assert [i["product_id"] for i in r["recommendations"]] == ["b", "c"]
+
+
+def test_recommend_strategy_di_luar_kontrak_500(monkeypatch):
+    _pakai(monkeypatch, FakeInference(("RANDOM", [("a", 1.0)])))
+    assert client.post("/v1/recommend", json={"store_id": "s1"}).status_code == 500
+
+
+def test_recommend_toko_tidak_dikenal_404(monkeypatch):
+    _pakai(monkeypatch, FakeInference(error=KeyError("s9")))
+    assert client.post("/v1/recommend", json={"store_id": "s9"}).status_code == 404
+
+
+def test_recommend_artefak_belum_termuat_503(monkeypatch):
+    _pakai(monkeypatch, FakeInference(error=RuntimeError("belum termuat")))
+    assert client.post("/v1/recommend", json={"store_id": "s1"}).status_code == 503
+
+
+def test_recommend_error_tak_terduga_500(monkeypatch):
+    _pakai(monkeypatch, FakeInference(error=ValueError("boom")))
+    assert client.post("/v1/recommend", json={"store_id": "s1"}).status_code == 500
+
+
+def test_api_key_dipakai_bila_env_diset(monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_KEY", "rahasia")
+    body = {"products": PRODUK}
+    assert client.post("/v1/promo", json=body).status_code == 401
+    assert client.post("/v1/promo", json=body, headers={"X-API-Key": "salah"}).status_code == 401
+    assert client.post("/v1/promo", json=body, headers={"X-API-Key": "rahasia"}).status_code == 200
+    assert client.get("/health").status_code == 200  # health tetap terbuka
+
+
+def test_tanpa_env_api_key_tidak_dicek(monkeypatch):
+    monkeypatch.delenv("AI_SERVICE_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert client.post("/v1/promo", json={"products": PRODUK}).status_code == 200
 
 
 def test_promo_tanpa_produk_ditolak():
-    assert client.post("/promo", json={"products": []}).status_code == 422
+    assert client.post("/v1/promo", json={"products": []}).status_code == 422
 
 
 def test_promo_lebih_dari_10_produk_ditolak():
-    assert client.post("/promo", json={"products": PRODUK * 6}).status_code == 422
+    assert client.post("/v1/promo", json={"products": PRODUK * 6}).status_code == 422
 
 
 def test_promo_channel_salah_ditolak():
-    assert client.post("/promo", json={"products": PRODUK, "channel": "tiktok"}).status_code == 422
+    assert client.post("/v1/promo", json={"products": PRODUK, "channel": "tiktok"}).status_code == 422
 
 
 def test_promo_tanpa_kunci_pakai_template(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    d = client.post("/promo", json={"products": PRODUK, "channel": "instagram_caption"}).json()
+    d = client.post("/v1/promo", json={"products": PRODUK, "channel": "instagram_caption"}).json()
     assert d["source"] == "template" and d["warnings"]
     assert promo.validate(d["text"], PRODUK) == []
 

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Layanan AI Pizza Gaza",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/health": {
@@ -21,19 +21,37 @@
         }
       }
     },
-    "/promo": {
+    "/v1/promo": {
       "post": {
         "summary": "Promo",
-        "operationId": "promo_promo_post",
+        "operationId": "promo_v1_promo_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PromoRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -45,6 +63,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "X-API-Key salah (hanya bila AI_SERVICE_KEY diset)"
           },
           "422": {
             "description": "Validation Error",
@@ -59,19 +80,37 @@
         }
       }
     },
-    "/recommend": {
+    "/v1/recommend": {
       "post": {
         "summary": "Recommend",
-        "operationId": "recommend_recommend_post",
+        "operationId": "recommend_v1_recommend_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RecommendRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -84,8 +123,17 @@
               }
             }
           },
+          "401": {
+            "description": "X-API-Key salah (hanya bila AI_SERVICE_KEY diset)"
+          },
+          "404": {
+            "description": "store_id tidak dikenal model"
+          },
           "503": {
-            "description": "Model rekomendasi belum tersedia"
+            "description": "Artefak model belum termuat"
+          },
+          "500": {
+            "description": "Kegagalan tak terduga"
           },
           "422": {
             "description": "Validation Error",
@@ -230,20 +278,8 @@
       "RecommendItem": {
         "properties": {
           "product_id": {
-            "type": "integer",
+            "type": "string",
             "title": "Product Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "category": {
-            "type": "string",
-            "title": "Category"
-          },
-          "price": {
-            "type": "integer",
-            "title": "Price"
           },
           "score": {
             "type": "number",
@@ -253,112 +289,100 @@
         "type": "object",
         "required": [
           "product_id",
-          "name",
-          "category",
-          "price",
           "score"
         ],
         "title": "RecommendItem"
       },
       "RecommendRequest": {
         "properties": {
-          "user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "User Id",
-            "description": "ID konsumen; kosong/tidak dikenal -> Terpopuler"
-          },
-          "seller_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Seller Id",
-            "description": "Batasi ke produk toko ini"
+          "store_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Store Id"
           },
           "k": {
             "type": "integer",
-            "maximum": 20.0,
+            "maximum": 50.0,
             "minimum": 1.0,
             "title": "K",
-            "default": 5
+            "default": 4
           },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "popular",
-                  "cosine",
-                  "svd"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model",
-            "description": "Kosong = model terbaik hasil training"
+          "session_events": {
+            "items": {
+              "$ref": "#/components/schemas/SessionEvent"
+            },
+            "type": "array",
+            "title": "Session Events"
+          },
+          "purchased_product_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Purchased Product Ids"
           },
           "exclude_product_ids": {
             "items": {
-              "type": "integer"
+              "type": "string"
             },
             "type": "array",
-            "title": "Exclude Product Ids",
-            "description": "Produk yang sudah dibeli/ingin dibuang"
-          }
-        },
-        "type": "object",
-        "title": "RecommendRequest"
-      },
-      "RecommendResponse": {
-        "properties": {
-          "user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "User Id"
-          },
-          "model_used": {
-            "type": "string",
-            "title": "Model Used"
-          },
-          "fallback": {
-            "type": "boolean",
-            "title": "Fallback"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/RecommendItem"
-            },
-            "type": "array",
-            "title": "Items"
+            "title": "Exclude Product Ids"
           }
         },
         "type": "object",
         "required": [
-          "user_id",
-          "model_used",
-          "fallback",
-          "items"
+          "store_id"
+        ],
+        "title": "RecommendRequest"
+      },
+      "RecommendResponse": {
+        "properties": {
+          "strategy_used": {
+            "type": "string",
+            "enum": [
+              "ITEM_BASED_COSINE",
+              "TRUNCATED_SVD",
+              "POPULARITY_FALLBACK"
+            ],
+            "title": "Strategy Used"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendItem"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_used",
+          "recommendations"
         ],
         "title": "RecommendResponse"
+      },
+      "SessionEvent": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "jenis": {
+            "type": "string",
+            "enum": [
+              "VIEW",
+              "ADD_TO_CART"
+            ],
+            "title": "Jenis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "jenis"
+        ],
+        "title": "SessionEvent"
       },
       "ValidationError": {
         "properties": {
