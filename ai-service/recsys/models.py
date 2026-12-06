@@ -100,3 +100,20 @@ def make_svd_recommender(
         ]
         return ranked[:k]
     return recommend
+
+def build_cooccurrence(train_purchases: pd.DataFrame, product_ids: list[str]) -> np.ndarray:
+    """Matriks P(B|A): dari pesanan yang memuat A, berapa porsi yang juga memuat B.
+    Dihitung dari pembelian data latih saja. Hasil [a, b] = P(b | a), diagonal 0."""
+    index = {p: i for i, p in enumerate(product_ids)}
+    n = len(product_ids)
+    pair = np.zeros((n, n))      # jumlah pesanan yang memuat a DAN b
+    count = np.zeros(n)          # jumlah pesanan yang memuat a
+    for _, grp in train_purchases.groupby("order_id"):
+        idx = sorted({index[p] for p in grp["product_id"]})   # satu pesanan, tanpa duplikat
+        for a in idx:
+            count[a] += 1
+            for b in idx:
+                if a != b:
+                    pair[a, b] += 1
+    cond = np.divide(pair, count[:, None], out=np.zeros_like(pair), where=count[:, None] > 0)
+    return cond
