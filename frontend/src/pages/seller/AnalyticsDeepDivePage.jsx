@@ -1,520 +1,445 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  Sparkles,
-  ShoppingBag,
-  Calendar,
-  Check,
-  Copy,
-  RefreshCw,
-  Loader2,
-  ArrowRight,
-  Info,
-  Flame,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-} from 'recharts';
+import { Sparkles, ShoppingBag, Calendar, Check, Copy, RefreshCw, Info, Flame, ChevronDown } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
-import Badge from '../../components/atoms/Badge.jsx';
-import Button from '../../components/atoms/Button.jsx';
-import EmptyState from '../../components/molecules/EmptyState.jsx';
 import Pagination from '../../components/molecules/Pagination.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { useAnalyticsDeepDive } from '../../hooks/useAnalyticsDeepDive.js';
 import {
-  DAYS_OF_WEEK,
-  TIME_SLOTS,
-  TIME_SLOT_DESCRIPTIONS,
-  formatPercentage,
-  getHeatmapCellColor,
-} from '../../utils/analyticsDeepDive.js';
+  SellerPage,
+  PillButton,
+  PeriodSelect,
+  Tile,
+  Chip,
+  LoadingBlock,
+  EmptyBlock,
+  display,
+  focusRing,
+} from '../../components/molecules/SellerUI.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
+import { useAnalyticsDeepDive } from '../../hooks/useAnalyticsDeepDive.js';
+import { DAYS_OF_WEEK, TIME_SLOTS, TIME_SLOT_DESCRIPTIONS, formatPercentage } from '../../utils/analyticsDeepDive.js';
+
+// Heatmap levels in the palette: empty, then amber getting stronger, then terracotta at the peak.
+const HEAT_LEVELS = [
+  { label: '0', className: 'border-line bg-page text-muted' },
+  { label: 'Sepi', className: 'border-[#D4A338]/25 bg-[#D4A338]/15 text-ink' },
+  { label: 'Sedang', className: 'border-[#D4A338]/45 bg-[#D4A338]/40 text-ink' },
+  { label: 'Ramai', className: 'border-[#D4A338] bg-[#D4A338] text-[#1C1A17]' },
+  { label: 'Puncak', className: 'border-[#C85A4B] bg-[#C85A4B] text-[#FAF7F0] font-bold' },
+];
+const heatLevel = (count, max) => {
+  if (!count || !max) return 0;
+  const t = count / max;
+  if (t >= 0.85) return 4;
+  if (t >= 0.55) return 3;
+  if (t >= 0.25) return 2;
+  return 1;
+};
+
+const CHART = {
+  light: { bars: ['#D4A338', '#C85A4B', '#6E685F'], grid: '#DED6C1', tick: '#6E685F', tipBg: '#FAF7F0', tipBorder: '#DED6C1', tipText: '#1C1A17' },
+  dark: { bars: ['#D4A338', '#C85A4B', '#B7B09E'], grid: '#33302B', tick: '#B7B09E', tipBg: '#1C1A17', tipBorder: '#33302B', tipText: '#FAF7F0' },
+};
+
+function CopyPromoButton({ copied, onClick, className = '' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition cursor-pointer ${focusRing} ${
+        copied ? 'bg-[#4E8752] text-[#FAF7F0]' : 'bg-ink text-page hover:opacity-90'
+      } ${className}`}
+    >
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      <span>{copied ? 'Tersalin!' : 'Salin Promo WA'}</span>
+    </button>
+  );
+}
+
+function InsightTile({ icon: Icon, iconClass, title, children, delay }) {
+  return (
+    <Tile className="flex flex-col gap-3">
+      <div className="flex items-center gap-2.5">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-full ${iconClass}`}>
+          <Icon className="h-4 w-4" />
+        </span>
+        <h2 className="text-[15px] font-medium tracking-[-0.01em]" style={display}>
+          {title}
+        </h2>
+      </div>
+      <div className="text-sm leading-relaxed text-muted [&_strong]:font-semibold [&_strong]:text-ink">{children}</div>
+    </Tile>
+  );
+}
+
+// Last analysis shown, kept for the session
+let analyticsCache = null;
 
 export default function AnalyticsDeepDivePage() {
   const { seller } = useAuth();
+  const { theme } = useTheme();
+  const c = CHART[theme === 'dark' ? 'dark' : 'light'];
   const storeName = seller?.store?.name || 'Toko Anda';
   const [showTechDetails, setShowTechDetails] = useState(false);
 
+  const live = useAnalyticsDeepDive(storeName);
+  // Keep the last loaded analysis between visits, so coming back shows it instantly while it refreshes.
+  if (live.deepDiveData) analyticsCache = live;
+  const view = live.deepDiveData ? live : analyticsCache ?? live;
+  const { days, setDays, loading, error, copiedKey, setBasketPage, fetchDeepDiveData, handleCopyBundle } = live;
   const {
     deepDiveData,
-    days,
-    setDays,
-    loading,
-    error,
-    copiedKey,
     basketPage,
     totalBasketPages,
     paginatedBaskets,
-    setBasketPage,
     heatmapMatrix,
     maxOrderCount,
     peakSlot,
     recommendationMetrics,
     chartData,
     bestModel,
-    fetchDeepDiveData,
-    handleCopyBundle,
-  } = useAnalyticsDeepDive(storeName);
+  } = view;
 
   const topPair = deepDiveData?.basket_cooccurrence?.[0] || null;
+  const tick = { fill: c.tick, fontSize: 12 };
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
-      <SellerNavbar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <div className="bg-stone-900 rounded-lg p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+    <SellerPage navbar={<SellerNavbar />}>
+      {/* Hero: inverted card like the dashboard's Total Omzet (dark in light mode, cream in dark mode) */}
+      <section className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-page sm:p-8">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_120%_at_100%_0%,rgb(var(--muted)/0.45)_0%,transparent_60%)]" />
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <h1 className="text-[28px] font-medium leading-tight tracking-[-0.03em] sm:text-[40px]" style={display}>
               Analisis Penjualan {storeName}
             </h1>
-            <p className="text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
-              Ringkasan waktu tersibuk, pasangan menu favorit untuk promo paket, dan performa saran
-              menu di etalase Anda.
+            <p className="mt-2 text-sm leading-relaxed opacity-75">
+              Waktu tersibuk, pasangan menu favorit untuk promo paket, dan performa saran menu di etalase Anda.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter periode analisis"
-              value={days}
-              onChange={(e) => setDays(e.target.value)}
-              className="min-h-[44px] sm:min-h-0 bg-stone-800 text-white border border-stone-700 text-xs sm:text-sm font-medium px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
-            >
-              <option value="">Semua Waktu</option>
-              <option value="7">7 Hari Terakhir</option>
-              <option value="30">30 Hari Terakhir</option>
-              <option value="90">90 Hari Terakhir</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={() => fetchDeepDiveData(days)}
-              disabled={loading}
-              className="min-h-[44px] sm:min-h-0 inline-flex items-center space-x-1.5 bg-stone-800 hover:bg-stone-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded border border-stone-700 transition cursor-pointer tap-press-sm"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <div className="flex flex-wrap items-center gap-2 [&_select]:border-page/20 [&_select]:bg-page/10 [&_select]:text-page [&_button]:border-page/20 [&_button]:bg-page/10 [&_button]:text-page">
+            <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode analisis" />
+            <PillButton onClick={() => fetchDeepDiveData(days)} disabled={loading}>
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Segarkan</span>
-            </button>
-            <Link
-              to="/seller/dashboard"
-              className="min-h-[44px] sm:min-h-0 inline-flex items-center space-x-1 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded transition tap-press-sm"
-            >
-              <span>Ringkasan</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            </PillButton>
           </div>
         </div>
+      </section>
 
-        {loading && !deepDiveData && (
-          <div className="flex flex-col items-center justify-center py-16 bg-white rounded-lg border border-stone-200">
-            <Loader2 className="w-6 h-6 text-stone-500 animate-spin mb-2" />
-            <p className="text-xs text-stone-500">Menyiapkan insight penjualan...</p>
-          </div>
-        )}
+      {loading && !deepDiveData && <LoadingBlock text="Menyiapkan insight penjualan..." />}
 
-        <AlertBanner variant="error">{error}</AlertBanner>
+      <AlertBanner variant="error">{error}</AlertBanner>
 
-        {deepDiveData && (
-          <div className="space-y-6">
-            {/* 1. Insight Bahasa Awam (Langsung Bisa Dipakai) */}
-            <section aria-label="Ringkasan insight penjualan" className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-white rounded-lg border border-stone-200 p-4 sm:p-5 space-y-2">
-                <div className="flex items-center space-x-2 text-amber-800">
-                  <Flame className="w-4 h-4 shrink-0" />
-                  <h2 className="text-xs font-bold uppercase tracking-wide">Waktu Paling Ramai</h2>
-                </div>
-                {peakSlot && peakSlot.order_count > 0 ? (
-                  <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-                    Pesanan paling ramai terjadi pada{' '}
-                    <strong className="text-stone-900">
-                      {peakSlot.day_of_week} {peakSlot.time_slot}
-                    </strong>{' '}
-                    ({TIME_SLOT_DESCRIPTIONS[peakSlot.time_slot]}) dengan{' '}
-                    <strong className="text-stone-900">{peakSlot.order_count} pesanan</strong>.
-                    Siapkan stok ekstra sebelum jam ini.
-                  </p>
-                ) : (
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                    Belum ada pola jam ramai. Insight akan muncul otomatis setelah ada pesanan masuk.
-                  </p>
-                )}
-              </div>
-
-              <div className="bg-white rounded-lg border border-stone-200 p-4 sm:p-5 space-y-2">
-                <div className="flex items-center space-x-2 text-emerald-800">
-                  <ShoppingBag className="w-4 h-4 shrink-0" />
-                  <h2 className="text-xs font-bold uppercase tracking-wide">Peluang Paket Combo</h2>
-                </div>
-                {topPair ? (
-                  <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-                    <strong className="text-stone-900">
-                      {topPair.product_a_name} + {topPair.product_b_name}
-                    </strong>{' '}
-                    paling sering dipesan bersamaan (
-                    <strong className="text-stone-900">{topPair.pair_count}x</strong>). Cocok
-                    dijadikan paket promo hemat di WhatsApp.
-                  </p>
-                ) : (
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                    Belum ada pasangan menu yang sering dibeli bersamaan dalam satu pesanan.
-                  </p>
-                )}
-              </div>
-
-              <div className="bg-white rounded-lg border border-stone-200 p-4 sm:p-5 space-y-2">
-                <div className="flex items-center space-x-2 text-stone-800">
-                  <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                  <h2 className="text-xs font-bold uppercase tracking-wide">Efek Saran Menu AI</h2>
-                </div>
-                <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
-                  Fitur saran menu pendamping di etalase membantu sekitar{' '}
-                  <strong className="text-stone-900">
-                    {bestModel ? formatPercentage(bestModel.hit_rate) : '59%'}
+      {deepDiveData && (
+        <div className="space-y-6">
+          {/* 1. Plain-language insights */}
+          <section aria-label="Ringkasan insight penjualan" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <InsightTile icon={Flame} iconClass="bg-[#C85A4B]/15 text-[#C85A4B]" title="Waktu Paling Ramai" delay={60}>
+              {peakSlot && peakSlot.order_count > 0 ? (
+                <p>
+                  Pesanan paling ramai terjadi pada{' '}
+                  <strong>
+                    {peakSlot.day_of_week} {peakSlot.time_slot}
                   </strong>{' '}
-                  pembeli menemukan menu tambahan yang sesuai selera.
+                  ({TIME_SLOT_DESCRIPTIONS[peakSlot.time_slot]}) dengan <strong>{peakSlot.order_count} pesanan</strong>.
+                  Siapkan stok ekstra sebelum jam ini.
                 </p>
-              </div>
-            </section>
-
-            {/* 2. Menu yang Sering Dibeli Bersamaan */}
-            <section className="bg-white rounded-lg border border-stone-200 p-4 sm:p-6 space-y-4">
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-stone-900">
-                  Menu yang Sering Dibeli Bersamaan
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
-                  Salin teks promosi paket combo untuk dibagikan ke status atau chat WhatsApp
-                  pelanggan.
-                </p>
-              </div>
-
-              {deepDiveData.basket_cooccurrence.length === 0 ? (
-                <EmptyState
-                  icon={<ShoppingBag className="w-6 h-6" />}
-                  title="Belum ada pola pembelian multi-item"
-                  description="Saat pelanggan memesan lebih dari satu menu dalam satu transaksi, pasangan menu favorit akan muncul di sini."
-                />
               ) : (
-                <>
-                  <div className="md:hidden space-y-3">
-                    {paginatedBaskets.map((item) => {
-                      const pairKey = `${item.product_a_id}-${item.product_b_id}`;
-                      return (
-                        <div
-                          key={pairKey}
-                          className="border border-stone-200 rounded-lg p-3.5 space-y-2.5 bg-stone-50/50"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="font-semibold text-sm text-stone-900">
-                              {item.product_a_name} + {item.product_b_name}
-                            </p>
-                            <Badge variant="amber">{item.pair_count}x</Badge>
-                          </div>
-                          <p className="text-xs text-stone-700 bg-white border border-stone-200 rounded p-2.5">
-                            {item.bundle_suggestion}
+                <p>Belum ada pola jam ramai. Insight akan muncul otomatis setelah ada pesanan masuk.</p>
+              )}
+            </InsightTile>
+
+            <InsightTile icon={ShoppingBag} iconClass="bg-[#4E8752]/15 text-[#4E8752]" title="Peluang Paket Combo" delay={110}>
+              {topPair ? (
+                <p>
+                  <strong>
+                    {topPair.product_a_name} + {topPair.product_b_name}
+                  </strong>{' '}
+                  paling sering dipesan bersamaan (<strong>{topPair.pair_count}x</strong>). Cocok dijadikan paket promo
+                  hemat di WhatsApp.
+                </p>
+              ) : (
+                <p>Belum ada pasangan menu yang sering dibeli bersamaan dalam satu pesanan.</p>
+              )}
+            </InsightTile>
+
+            <InsightTile icon={Sparkles} iconClass="bg-[#D4A338]/20 text-[#B58A22] dark:text-[#E3BB5C]" title="Efek Saran Menu AI" delay={160}>
+              <p>
+                Fitur saran menu pendamping di etalase membantu sekitar{' '}
+                <strong>{bestModel ? formatPercentage(bestModel.hit_rate) : '59%'}</strong> pembeli menemukan menu
+                tambahan yang sesuai selera.
+              </p>
+            </InsightTile>
+          </section>
+
+          {/* 2. Items bought together */}
+          <Tile className="space-y-5">
+            <div>
+              <h2 className="text-xl font-medium tracking-[-0.02em]" style={display}>
+                Menu yang Sering Dibeli Bersamaan
+              </h2>
+              <p className="mt-0.5 text-sm text-muted">
+                Salin teks promosi paket combo untuk dibagikan ke status atau chat WhatsApp pelanggan.
+              </p>
+            </div>
+
+            {deepDiveData.basket_cooccurrence.length === 0 ? (
+              <EmptyBlock
+                icon={<ShoppingBag className="h-6 w-6" />}
+                title="Belum ada pola pembelian multi-item"
+                description="Saat pelanggan memesan lebih dari satu menu dalam satu transaksi, pasangan menu favorit akan muncul di sini."
+              />
+            ) : (
+              <>
+                {/* Phones */}
+                <div className="space-y-3 md:hidden">
+                  {paginatedBaskets.map((item) => {
+                    const pairKey = `${item.product_a_id}-${item.product_b_id}`;
+                    return (
+                      <div key={pairKey} className="space-y-3 rounded-3xl border border-line bg-page p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold">
+                            {item.product_a_name} <span className="text-[#C85A4B]">+</span> {item.product_b_name}
                           </p>
-                          <Button
-                            variant="primary"
-                            onClick={() => handleCopyBundle(item, pairKey)}
-                            className="w-full min-h-[44px]"
-                          >
-                            {copiedKey === pairKey ? (
-                              <>
-                                <Check className="w-4 h-4" />
-                                <span>Teks Promo Tersalin!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-4 h-4" />
-                                <span>Salin Promo WA</span>
-                              </>
-                            )}
-                          </Button>
+                          <Chip tone="warning">{item.pair_count}x</Chip>
                         </div>
-                      );
-                    })}
-                  </div>
-
-                  <div
-                    tabIndex={0}
-                    role="region"
-                    aria-label="Pasangan menu yang sering dibeli bersamaan"
-                    className="hidden md:block overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                  >
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-stone-200 bg-stone-50 text-xs font-semibold text-stone-600">
-                          <th className="py-3 px-4">Pasangan Menu</th>
-                          <th className="py-3 px-4 text-center">Dibeli Bersama</th>
-                          <th className="py-3 px-4">Saran Paket Promo</th>
-                          <th className="py-3 px-4 text-right">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-stone-100 text-sm">
-                        {paginatedBaskets.map((item) => {
-                          const pairKey = `${item.product_a_id}-${item.product_b_id}`;
-                          return (
-                            <tr key={pairKey} className="hover:bg-stone-50 transition">
-                              <td className="py-3.5 px-4 font-semibold text-stone-900">
-                                {item.product_a_name}{' '}
-                                <span className="text-amber-700 font-bold">+</span>{' '}
-                                {item.product_b_name}
-                              </td>
-                              <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                                <Badge variant="amber">{item.pair_count}x dipesan</Badge>
-                              </td>
-                              <td className="py-3.5 px-4 text-stone-700 text-xs">
-                                {item.bundle_suggestion}
-                              </td>
-                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                <Button
-                                  variant="primary"
-                                  onClick={() => handleCopyBundle(item, pairKey)}
-                                  className="px-3 py-1.5 text-xs whitespace-nowrap"
-                                >
-                                  {copiedKey === pairKey ? (
-                                    <>
-                                      <Check className="w-3.5 h-3.5" />
-                                      <span>Tersalin!</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="w-3.5 h-3.5" />
-                                      <span>Salin Promo WA</span>
-                                    </>
-                                  )}
-                                </Button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <Pagination
-                    page={basketPage}
-                    totalPages={totalBasketPages}
-                    totalItems={deepDiveData.basket_cooccurrence.length}
-                    onPageChange={setBasketPage}
-                  />
-                </>
-              )}
-            </section>
-
-            {/* 3. Jadwal Ramai Pesanan Mingguan */}
-            <section className="bg-white rounded-lg border border-stone-200 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <div className="flex items-center space-x-2">
-                    <Calendar className="w-4 h-4 text-amber-700" />
-                    <h2 className="text-base sm:text-lg font-bold text-stone-900">
-                      Jadwal Ramai Pesanan Mingguan
-                    </h2>
-                  </div>
-                  <p className="text-xs sm:text-sm text-stone-600">
-                    Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak.
-                  </p>
-                </div>
-              </div>
-
-              <div
-                tabIndex={0}
-                role="region"
-                aria-label="Heatmap jadwal ramai pesanan"
-                className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-              >
-                <table className="w-full text-center border-collapse">
-                  <thead>
-                    <tr>
-                      <th className="p-2.5 text-left text-xs font-semibold text-stone-600 bg-stone-50 border-b border-stone-200 min-w-[96px]">
-                        Hari / Waktu
-                      </th>
-                      {TIME_SLOTS.map((slot) => (
-                        <th
-                          key={slot}
-                          className="p-2.5 text-xs font-semibold text-stone-700 bg-stone-50 border-b border-stone-200 min-w-[96px]"
-                        >
-                          <div className="font-bold">{slot}</div>
-                          <div className="text-[10px] text-stone-500 font-normal">
-                            {TIME_SLOT_DESCRIPTIONS[slot]}
-                          </div>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {DAYS_OF_WEEK.map((day) => (
-                      <tr key={day} className="border-b border-stone-100 last:border-b-0">
-                        <td className="p-2.5 text-left font-semibold text-xs text-stone-800 bg-stone-50/50">
-                          {day}
-                        </td>
-                        {TIME_SLOTS.map((slot) => {
-                          const count = heatmapMatrix[day]?.[slot] || 0;
-                          const colorClass = getHeatmapCellColor(count, maxOrderCount);
-                          return (
-                            <td key={slot} className="p-1.5">
-                              <div
-                                title={`${day} ${slot}: ${count} pesanan`}
-                                className={`py-2.5 px-2 rounded-lg border text-xs transition duration-150 flex flex-col items-center justify-center ${colorClass}`}
-                              >
-                                <span className="text-sm font-bold">{count}</span>
-                                <span className="text-[10px] opacity-80">order</span>
-                              </div>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100 text-xs text-stone-500">
-                <div className="flex items-center flex-wrap gap-1.5">
-                  <span className="font-medium">Kepadatan:</span>
-                  <span className="px-2 py-0.5 bg-gray-50 border border-gray-200 text-gray-500 rounded text-[10px]">
-                    0
-                  </span>
-                  <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 rounded text-[10px]">
-                    Sepi
-                  </span>
-                  <span className="px-2 py-0.5 bg-indigo-200 border border-indigo-300 text-indigo-900 rounded text-[10px]">
-                    Sedang
-                  </span>
-                  <span className="px-2 py-0.5 bg-indigo-400 border border-indigo-500 text-white rounded text-[10px]">
-                    Ramai
-                  </span>
-                  <span className="px-2 py-0.5 bg-indigo-600 border border-indigo-700 text-white font-bold rounded text-[10px]">
-                    Puncak
-                  </span>
-                </div>
-
-                <div className="flex items-center space-x-1 text-stone-500 text-[11px]">
-                  <Info className="w-3.5 h-3.5" />
-                  <span>Dihitung otomatis dari pesanan valid toko Anda.</span>
-                </div>
-              </div>
-            </section>
-
-            {/* 4. Detail Teknis Model AI (Opsional / Dilipat) */}
-            <section className="bg-white rounded-lg border border-stone-200 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowTechDetails((prev) => !prev)}
-                aria-expanded={showTechDetails}
-                className="w-full min-h-[48px] px-4 sm:px-6 py-3.5 flex items-center justify-between text-left hover:bg-stone-50 transition cursor-pointer"
-              >
-                <div>
-                  <h2 className="text-sm font-bold text-stone-900">
-                    Detail Teknis Akurasi Model AI
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    Metrik evaluasi Precision@K & Hit Rate untuk keperluan audit/presentasi.
-                  </p>
-                </div>
-                <span className="inline-flex items-center space-x-1 text-xs font-semibold text-amber-800 shrink-0 ml-3">
-                  <span>{showTechDetails ? 'Sembunyikan' : 'Lihat Detail'}</span>
-                  {showTechDetails ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </span>
-              </button>
-
-              {showTechDetails && (
-                <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-stone-100 space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    {recommendationMetrics.map((model) => {
-                      const isTop = model.model_name === bestModel?.model_name;
-                      return (
-                        <div
-                          key={model.model_name}
-                          className={`rounded-lg p-4 border ${
-                            isTop
-                              ? 'border-amber-500 bg-amber-50/40'
-                              : 'border-stone-200 bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <h3 className="text-xs sm:text-sm font-bold text-stone-900">
-                              {model.model_name}
-                            </h3>
-                            {isTop && <Badge variant="amber">TERBAIK</Badge>}
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100">
-                            <div>
-                              <p className="text-[10px] text-stone-500">Precision@2</p>
-                              <p className="text-sm font-bold text-stone-900">
-                                {formatPercentage(model.precision_at_2)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] text-stone-500">Precision@4</p>
-                              <p className="text-sm font-bold text-stone-900">
-                                {formatPercentage(model.precision_at_4)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] text-stone-500">Hit Rate</p>
-                              <p
-                                className={`text-sm font-bold ${
-                                  isTop ? 'text-amber-800' : 'text-stone-900'
-                                }`}
-                              >
-                                {formatPercentage(model.hit_rate)}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {chartData.length > 0 && (
-                    <div className="bg-stone-50 border border-stone-200 rounded-lg p-4">
-                      <h4 className="text-xs sm:text-sm font-bold text-stone-800 mb-3">
-                        Perbandingan Metrik Evaluasi Model
-                      </h4>
-                      <div className="h-64 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={chartData}
-                            margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                            <XAxis dataKey="name" tick={{ fill: '#4B5563', fontSize: 12 }} />
-                            <YAxis unit="%" tick={{ fill: '#4B5563', fontSize: 12 }} />
-                            <Tooltip formatter={(value) => [`${value}%`]} />
-                            <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                            <Bar dataKey="Precision@2 (%)" fill="#F59E0B" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Precision@4 (%)" fill="#D97706" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Hit Rate (%)" fill="#78716C" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
+                        <p className="rounded-2xl border border-line bg-card p-3 text-xs leading-relaxed text-muted">
+                          {item.bundle_suggestion}
+                        </p>
+                        <CopyPromoButton
+                          copied={copiedKey === pairKey}
+                          onClick={() => handleCopyBundle(item, pairKey)}
+                          className="min-h-[44px] w-full"
+                        />
                       </div>
-                    </div>
-                  )}
+                    );
+                  })}
                 </div>
-              )}
-            </section>
-          </div>
-        )}
-      </main>
-    </div>
+
+                {/* Tablet and up */}
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Pasangan menu yang sering dibeli bersamaan"
+                  className="hidden overflow-x-auto rounded-2xl border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7C9B] md:block"
+                >
+                  <table className="w-full border-collapse text-left text-ink">
+                    <thead>
+                      <tr className="border-b border-line bg-page text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        <th className="px-4 py-3.5">Pasangan Menu</th>
+                        <th className="px-4 py-3.5 text-center">Dibeli Bersama</th>
+                        <th className="px-4 py-3.5">Saran Paket Promo</th>
+                        <th className="px-4 py-3.5 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line text-sm">
+                      {paginatedBaskets.map((item) => {
+                        const pairKey = `${item.product_a_id}-${item.product_b_id}`;
+                        return (
+                          <tr key={pairKey} className="transition-colors hover:bg-page/60">
+                            <td className="px-4 py-3.5 font-semibold">
+                              {item.product_a_name} <span className="font-bold text-[#C85A4B]">+</span>{' '}
+                              {item.product_b_name}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3.5 text-center">
+                              <Chip tone="warning">{item.pair_count}x dipesan</Chip>
+                            </td>
+                            <td className="px-4 py-3.5 text-xs leading-relaxed text-muted">{item.bundle_suggestion}</td>
+                            <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                              <CopyPromoButton
+                                copied={copiedKey === pairKey}
+                                onClick={() => handleCopyBundle(item, pairKey)}
+                                className="h-9"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <Pagination
+                  page={basketPage}
+                  totalPages={totalBasketPages}
+                  totalItems={deepDiveData.basket_cooccurrence.length}
+                  onPageChange={setBasketPage}
+                />
+              </>
+            )}
+          </Tile>
+
+          {/* 3. Weekly busy-hours heatmap */}
+          <Tile className="space-y-5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-page text-ink">
+                <Calendar className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-xl font-medium tracking-[-0.02em]" style={display}>
+                  Jadwal Ramai Pesanan Mingguan
+                </h2>
+                <p className="text-sm text-muted">Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak.</p>
+              </div>
+            </div>
+
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Heatmap jadwal ramai pesanan"
+              className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7C9B]"
+            >
+              <table className="w-full border-separate border-spacing-1.5 text-center text-ink">
+                <thead>
+                  <tr>
+                    <th className="min-w-[90px] p-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      Hari / Waktu
+                    </th>
+                    {TIME_SLOTS.map((slot) => (
+                      <th key={slot} className="min-w-[96px] p-2 text-xs font-semibold">
+                        <div>{slot}</div>
+                        <div className="text-[10px] font-normal text-muted">{TIME_SLOT_DESCRIPTIONS[slot]}</div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {DAYS_OF_WEEK.map((day) => (
+                    <tr key={day}>
+                      <td className="p-2 text-left text-xs font-semibold">{day}</td>
+                      {TIME_SLOTS.map((slot) => {
+                        const count = heatmapMatrix[day]?.[slot] || 0;
+                        const level = HEAT_LEVELS[heatLevel(count, maxOrderCount)];
+                        return (
+                          <td key={slot} className="p-0">
+                            <div
+                              title={`${day} ${slot}: ${count} pesanan`}
+                              className={`flex flex-col items-center justify-center rounded-2xl border px-2 py-2.5 text-xs transition duration-200 hover:scale-[1.06] motion-reduce:hover:scale-100 ${level.className}`}
+                            >
+                              <span className="text-sm font-bold">{count}</span>
+                              <span className="text-[10px] opacity-80">pesanan</span>
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-medium">Kepadatan:</span>
+                {HEAT_LEVELS.map((lvl) => (
+                  <span key={lvl.label} className={`rounded-full border px-2.5 py-0.5 text-[10px] ${lvl.className}`}>
+                    {lvl.label}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px]">
+                <Info className="h-3.5 w-3.5" />
+                <span>Dihitung otomatis dari pesanan valid toko Anda.</span>
+              </div>
+            </div>
+          </Tile>
+
+          {/* 4. Technical model details (collapsible) */}
+          <Tile className="overflow-hidden !p-0">
+            <button
+              type="button"
+              onClick={() => setShowTechDetails((prev) => !prev)}
+              aria-expanded={showTechDetails}
+              className={`flex min-h-[56px] w-full items-center justify-between px-5 py-4 text-left transition hover:bg-page/50 sm:px-6 cursor-pointer ${focusRing}`}
+            >
+              <div>
+                <h2 className="text-[15px] font-medium tracking-[-0.01em]" style={display}>
+                  Detail Teknis Akurasi Model AI
+                </h2>
+                <p className="text-xs text-muted">Metrik evaluasi Precision@K & Hit Rate untuk keperluan audit/presentasi.</p>
+              </div>
+              <span className="ml-3 inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold">
+                <span>{showTechDetails ? 'Sembunyikan' : 'Lihat Detail'}</span>
+                <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${showTechDetails ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+
+            {showTechDetails && (
+              <div className="animate-dropdown-in space-y-4 border-t border-line px-5 pb-6 pt-4 sm:px-6">
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+                  {recommendationMetrics.map((model) => {
+                    const isTop = model.model_name === bestModel?.model_name;
+                    return (
+                      <div
+                        key={model.model_name}
+                        className={`rounded-3xl border p-4 ${isTop ? 'border-[#D4A338] bg-[#D4A338]/10' : 'border-line bg-page'}`}
+                      >
+                        <div className="mb-3 flex items-center justify-between">
+                          <h3 className="text-sm font-semibold">{model.model_name}</h3>
+                          {isTop && <Chip tone="warning">TERBAIK</Chip>}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 border-t border-line pt-3">
+                          {[
+                            ['Precision@2', model.precision_at_2],
+                            ['Precision@4', model.precision_at_4],
+                            ['Hit Rate', model.hit_rate],
+                          ].map(([label, value], idx) => (
+                            <div key={label}>
+                              <p className="text-[10px] text-muted">{label}</p>
+                              <p
+                                className={`text-base font-medium tracking-[-0.01em] ${
+                                  isTop && idx === 2 ? 'text-[#B58A22] dark:text-[#E3BB5C]' : ''
+                                }`}
+                                style={display}
+                              >
+                                {formatPercentage(value)}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {chartData.length > 0 && (
+                  <div className="rounded-3xl border border-line bg-page p-4">
+                    <h4 className="mb-3 text-sm font-semibold">Perbandingan Metrik Evaluasi Model</h4>
+                    <div className="h-64 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={c.grid} />
+                          <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
+                          <YAxis unit="%" tick={tick} axisLine={false} tickLine={false} />
+                          <Tooltip
+                            cursor={{ fill: c.grid, opacity: 0.35 }}
+                            contentStyle={{
+                              backgroundColor: c.tipBg,
+                              border: `1px solid ${c.tipBorder}`,
+                              borderRadius: '12px',
+                              color: c.tipText,
+                              fontSize: '12px',
+                            }}
+                            labelStyle={{ color: c.tipText }}
+                            formatter={(value) => [`${value}%`]}
+                          />
+                          <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px', color: c.tick }} />
+                          <Bar dataKey="Precision@2 (%)" fill={c.bars[0]} isAnimationActive={false} radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="Precision@4 (%)" fill={c.bars[1]} isAnimationActive={false} radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="Hit Rate (%)" fill={c.bars[2]} isAnimationActive={false} radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </Tile>
+        </div>
+      )}
+    </SellerPage>
   );
 }

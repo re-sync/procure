@@ -2,10 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --page: 250 247 240; --ink: 28 26 23; --muted: 110 104 95;
+    --card: 235 226 204; --line: 222 214 193;
+    --brand: 74 68 59; --brand-ink: 250 247 240; --brand-hover: 51 48 43;
+  }
+  .dark {
+    --page: 28 26 23; --ink: 250 247 240; --muted: 183 176 158;
+    --card: 38 35 31; --line: 51 48 43;
+    --brand: 250 247 240; --brand-ink: 28 26 23; --brand-hover: 235 226 204;
+  }
+}
+
+/* Theme switch fade: only active for ~450ms while the theme is switching
+   (the class is added and removed by ThemeContext). */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 400ms ease,
+    color 400ms ease,
+    border-color 400ms ease,
+    fill 400ms ease,
+    stroke 400ms ease,
+    box-shadow 400ms ease !important;
+}
+
 html,
 body {
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Always show the vertical scrollbar track, so short and long pages are the same width
+   and nothing shifts sideways when switching pages. */
+html {
+  overflow-y: scroll;
 }
 
 @layer utilities {
@@ -120,7 +154,31 @@ body {
   .skeleton-pulse {
     animation: skeleton-fade 1.4s ease-in-out infinite;
   }
+
+  /* Login card: starts close and blurry, then settles flat onto the wall */
+  @keyframes wall-stick {
+    0% {
+      opacity: 0;
+      transform: scale(1.18);
+      filter: blur(6px);
+    }
+    60% {
+      opacity: 1;
+      filter: blur(0);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+
+  .animate-wall-stick {
+    animation: wall-stick 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
 }
+
 
 /* Accessibility: WCAG / prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
@@ -143,10 +201,12 @@ body {
   .animate-backdrop-in,
   .animate-modal-in,
   .animate-dropdown-in,
-  .animate-drawer-in {
+  .animate-drawer-in,
+  .animate-wall-stick {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
+    filter: none !important;
   }
 
   .skeleton-pulse {

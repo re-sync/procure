@@ -1,12 +1,47 @@
 <!DOCTYPE html>
 <html lang="id">
   <head>
+    <!-- Apply the saved theme before first paint, so dark mode never flashes light -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Procura - Multi-Seller Catalog & Order Management</title>
+
+    <title>By, your B2B2C digital solution!</title>
+    <meta name="description" content="Buka toko online dalam hitungan menit. Satu tautan untuk etalase, pesanan, dan WhatsApp." />
+
+    <!-- Link previews (WhatsApp, LinkedIn, etc.) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="By" />
+    <meta property="og:title" content="By, your B2B2C digital solution!" />
+    <meta property="og:description" content="Buka toko online dalam hitungan menit. Satu tautan untuk etalase, pesanan, dan WhatsApp." />
+
+    <!-- Favicons: tab icon (ICO + PNG), iPhone home screen, Android home screen -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Phone browser bar colour, matching the page in each theme -->
+    <meta name="theme-color" content="#FAF7F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C1A17" media="(prefers-color-scheme: dark)" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body class="bg-gray-50 text-gray-900 min-h-screen antialiased">
+  <!-- Theme tokens instead of fixed grays, so the background is right in dark mode before React loads -->
+  <body class="bg-page text-ink min-h-screen antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

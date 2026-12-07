@@ -35,6 +35,8 @@ class Store(SQLModel, table=True):
     slug: str = Field(unique=True, index=True, max_length=64)
     phone: str = Field(max_length=20)
     address: Optional[str] = Field(default=None)
+    tagline: Optional[str] = Field(default=None, max_length=70)
+
     created_at: datetime = Field(default_factory=utc_now)
 
     user: Optional[User] = Relationship(back_populates="stores")
