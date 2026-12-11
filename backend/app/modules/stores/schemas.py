@@ -56,4 +56,12 @@ class StoreUpdate(BaseModel):
         cleaned = [c.strip() for c in v if c and c.strip()]
         if any(len(c) > 64 for c in cleaned):
             raise ValueError("Nama kategori terlalu panjang")
-        return list(dict.fromkeys(cleaned))  # de-duplicate, keep order
+        # Stored as comma-separated text, so a comma inside a name would split it in two.
+        if any("," in c for c in cleaned):
+            raise ValueError("Nama kategori tidak boleh berisi koma")
+        seen, unique = set(), []
+        for c in cleaned:  # de-duplicate case-insensitively, keep first spelling and order
+            if c.lower() not in seen:
+                seen.add(c.lower())
+                unique.append(c)
+        return unique

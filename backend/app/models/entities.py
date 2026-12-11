@@ -37,6 +37,17 @@ class Store(SQLModel, table=True):
     address: Optional[str] = Field(default=None)
     tagline: Optional[str] = Field(default=None, max_length=70)
 
+
+    tagline: Optional[str] = Field(default=None, max_length=70)
+    description: Optional[str] = Field(default=None, max_length=160)
+    theme: Optional[str] = Field(default=None, max_length=20)
+    promo: Optional[str] = Field(default=None, max_length=60)
+    instagram: Optional[str] = Field(default=None, max_length=64)
+    # Comma-separated list of category labels picked during onboarding.
+    categories: Optional[str] = Field(default=None)
+
+    created_at: datetime = Field(default_factory=utc_now)
+
     created_at: datetime = Field(default_factory=utc_now)
 
     user: Optional[User] = Relationship(back_populates="stores")
