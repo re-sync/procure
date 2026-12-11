@@ -236,3 +236,51 @@ def test_promo_lokasi_hanya_boleh_bila_diberikan(monkeypatch):
     client.post("/v1/promo", json={"products": PRODUK, "store_location": "Malang"})
     assert "Lokasi toko TIDAK diketahui" in prompts[0]
     assert "Lokasi toko: Malang" in prompts[1] and "TIDAK diketahui" not in prompts[1]
+
+# ---------- foto produk (opsional) ----------
+import base64 as _b64
+
+FOTO = {"mime_type": "image/jpeg", "data": _b64.b64encode(b"\xff\xd8\xff fake-jpeg").decode()}
+
+
+def test_promo_dengan_foto_dikirim_ke_gemini(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    diterima = {}
+
+    def palsu(prompt, images=None):
+        diterima["prompt"], diterima["images"] = prompt, images
+        return "Pizza Margherita Rp35.000 dan Nugget Ayam Rp25.000, yuk pesan!"
+
+    monkeypatch.setattr(promo, "_call_gemini", palsu)
+    r = client.post("/v1/promo", json={"products": PRODUK, "images": [FOTO]})
+    assert r.status_code == 200 and r.json()["source"] == "gemini"
+    assert diterima["images"][0]["mime_type"] == "image/jpeg"
+    assert isinstance(diterima["images"][0]["data"], bytes)
+    assert "Foto produk dilampirkan" in diterima["prompt"]
+
+
+def test_promo_tanpa_foto_tetap_seperti_semula(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setattr(promo, "_call_gemini", lambda p: "Pizza Margherita Rp35.000 dan Nugget Ayam Rp25.000, yuk pesan!")
+    r = client.post("/v1/promo", json={"products": PRODUK})
+    assert r.status_code == 200 and r.json()["source"] == "gemini"
+
+
+def test_promo_foto_dengan_template_cadangan_ada_catatan(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    d = client.post("/v1/promo", json={"products": PRODUK, "images": [FOTO]}).json()
+    assert d["source"] == "template" and any("Foto" in w for w in d["warnings"])
+
+
+@pytest.mark.parametrize("foto", [
+    {"mime_type": "image/gif", "data": FOTO["data"]},
+    {"mime_type": "image/jpeg", "data": "bukan-base64!!"},
+    {"mime_type": "image/jpeg", "data": ""},
+    {"mime_type": "image/jpeg", "data": _b64.b64encode(b"x" * (2 * 1024 * 1024 + 1)).decode()},
+])
+def test_promo_foto_tidak_valid_422(foto):
+    assert client.post("/v1/promo", json={"products": PRODUK, "images": [foto]}).status_code == 422
+
+
+def test_promo_lebih_dari_3_foto_422():
+    assert client.post("/v1/promo", json={"products": PRODUK, "images": [FOTO] * 4}).status_code == 422
