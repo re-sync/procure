@@ -164,6 +164,31 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "PromoImage": {
+        "properties": {
+          "mime_type": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Mime Type"
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Data",
+            "description": "isi foto dalam base64 (tanpa awalan data:)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mime_type",
+          "data"
+        ],
+        "title": "PromoImage"
+      },
       "PromoProduct": {
         "properties": {
           "name": {
@@ -217,6 +242,15 @@
             "minItems": 1,
             "title": "Products"
           },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/PromoImage"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Images",
+            "description": "foto produk opsional, maks 3"
+          },
           "channel": {
             "type": "string",
             "enum": [
@@ -237,6 +271,45 @@
             ],
             "title": "Style",
             "default": "santai"
+          },
+          "custom_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Note",
+            "description": "pesan khusus tambahan dari seller"
+          },
+          "store_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Name",
+            "description": "nama toko, boleh disebut di teks"
+          },
+          "store_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Location",
+            "description": "kota/area toko (opsional); bila kosong AI dilarang menyebut lokasi"
           }
         },
         "type": "object",

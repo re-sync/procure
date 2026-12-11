@@ -193,3 +193,46 @@ def test_gemini_selalu_melanggar_format_jatuh_ke_template(monkeypatch):
                         lambda p: "Pizza Margherita Rp35.000 dan Nugget Ayam Rp25.000 #a #b #c")
     d = promo.generate_promo(PRODUK, "whatsapp_status", "santai")
     assert d["source"] == "template" and "hashtag" in d["warnings"][0]
+
+# ---------- custom_note, store_name, batas waktu ----------
+def test_promo_custom_note_dan_store_name_masuk_prompt(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    prompts = []
+    monkeypatch.setattr(promo, "_call_gemini", lambda p: (prompts.append(p), "Pizza Margherita Rp35.000 dan Nugget Ayam Rp25.000 di Pizza Gaza!")[1])
+    r = client.post("/v1/promo", json={"products": PRODUK, "custom_note": "Buka sampai jam 9 malam", "store_name": "Pizza Gaza"})
+    assert r.status_code == 200 and r.json()["source"] == "gemini"
+    assert "Buka sampai jam 9 malam" in prompts[0] and "Pizza Gaza" in prompts[0]
+
+
+def test_promo_harga_dari_catatan_seller_boleh_muncul(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setattr(promo, "_call_gemini", lambda p: "Pizza Margherita Rp35.000, Nugget Ayam Rp25.000. Ongkir Rp5.000!")
+    d = client.post("/v1/promo", json={"products": PRODUK, "custom_note": "Gratis ongkir potongan Rp5.000"}).json()
+    assert d["source"] == "gemini"
+
+
+def test_promo_harga_asing_tanpa_catatan_tetap_ditolak(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setattr(promo, "_call_gemini", lambda p: "Pizza Margherita Rp35.000, Nugget Ayam Rp25.000. Ongkir Rp5.000!")
+    assert client.post("/v1/promo", json={"products": PRODUK}).json()["source"] == "template"
+
+
+def test_promo_catatan_terlalu_panjang_422():
+    assert client.post("/v1/promo", json={"products": PRODUK, "custom_note": "x" * 301}).status_code == 422
+
+
+def test_promo_batas_waktu_total_pakai_template(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("GEMINI_BUDGET_S", "0")  # anggaran waktu habis sejak awal
+    monkeypatch.setattr(promo, "_call_gemini", lambda p: "Pizza Margherita 1 Nugget Ayam 2")  # hasil jelek -> coba ulang
+    d = client.post("/v1/promo", json={"products": PRODUK}).json()
+    assert d["source"] == "template"
+
+def test_promo_lokasi_hanya_boleh_bila_diberikan(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    prompts = []
+    monkeypatch.setattr(promo, "_call_gemini", lambda p: (prompts.append(p), "Pizza Margherita Rp35.000 dan Nugget Ayam Rp25.000, yuk pesan!")[1])
+    client.post("/v1/promo", json={"products": PRODUK})
+    client.post("/v1/promo", json={"products": PRODUK, "store_location": "Malang"})
+    assert "Lokasi toko TIDAK diketahui" in prompts[0]
+    assert "Lokasi toko: Malang" in prompts[1] and "TIDAK diketahui" not in prompts[1]

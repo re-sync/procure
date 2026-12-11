@@ -4,3 +4,4 @@ pydantic
 google-genai
 pytest
 httpx
+python-dotenv

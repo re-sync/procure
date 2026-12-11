@@ -16,14 +16,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app import promo  # noqa: E402
 
-# ---- Ganti dengan data katalog asli ----
-SATU = [{"name": "Pizza Margherita", "price": 35000,
-         "description": "Pizza tipis dengan keju mozzarella dan saus tomat"}]
-DUA = [{"name": "Pizza Margherita", "price": 35000},
-       {"name": "Nugget Ayam", "price": 25000}]
-TIGA = [{"name": "Pizza Margherita", "price": 35000, "description": "Keju mozzarella, adonan tipis"},
-        {"name": "Pizza Pepperoni", "price": 42000, "description": "Pepperoni sapi, keju melimpah"},
-        {"name": "Es Teh Manis", "price": 8000, "category": "Minuman"}]
+# ---- Produk asli katalog Pizza Gaza (dari analytics/data/synthetic_dataset.json) ----
+SATU = [{"name": "Pizza Gaza Special Meat Lovers", "price": 85000,
+         "description": "Kombinasi melimpah daging sapi pilihan dan sosis premium dengan lumuran keju mozzarella khas Gaza."}]
+DUA = [{"name": "Pizza Margherita Klasik", "price": 65000},
+       {"name": "Pizza Pepperoni Supreme", "price": 78000}]
+TIGA = [{"name": "Pizza BBQ Smoked Chicken", "price": 75000,
+         "description": "Ayam asap empuk dengan saus BBQ khas bergaya smoky"},
+        {"name": "Pizza Tuna Melt Spesial", "price": 72000,
+         "description": "Tuna lembut bebas amis dengan jagung manis dan mayones gurih"},
+        {"name": "Pizza Quattro Formaggi (4 Keju)", "price": 89000, "category": "Pizza"}]
 
 CHANNELS = ["whatsapp_status", "instagram_caption", "facebook_post", "tiktok_caption"]
 STYLES = ["santai", "formal", "promo"]
@@ -84,7 +86,7 @@ def main():
     if gem:
         print(f"  Dari Gemini, nama+harga OK : {sum(r['lolos_nama_harga'] for r in gem)}/{len(gem)}")
         print(f"  Dari Gemini, format OK     : {sum(r['lolos_format'] for r in gem)}/{len(gem)}")
-    print("Berikutnya: impor CSV ke Google Sheets, minta 2-3 teman mengisi kolom skor_* (1-5).")
+    print("Berikutnya: impor CSV ke Google Sheets, minta 2-3 teman mengisi kolom skor_* (1-5).")    
 
 
 if __name__ == "__main__":

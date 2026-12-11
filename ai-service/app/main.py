@@ -2,13 +2,19 @@
 
 Kontrak /v1/recommend mengikuti dokumen Viona (v0.1). Layanan ini stateless dan tidak mengakses database.
 """
+from dotenv import load_dotenv
+
+load_dotenv()
+
+import base64
+import binascii
 import importlib
 import os
 import secrets
 from typing import List, Literal, Optional, Tuple
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .promo import generate_promo
 
@@ -31,10 +37,35 @@ class PromoProduct(BaseModel):
     category: Optional[str] = None
 
 
+MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB per foto (setelah didekode)
+
+
+class PromoImage(BaseModel):
+    mime_type: Literal["image/jpeg", "image/png", "image/webp"]
+    data: str = Field(..., min_length=1, description="isi foto dalam base64 (tanpa awalan data:)")
+
+    @field_validator("data")
+    @classmethod
+    def _cek_base64(cls, v: str) -> str:
+        try:
+            raw = base64.b64decode(v, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError("data foto bukan base64 yang valid")
+        if not raw:
+            raise ValueError("data foto kosong")
+        if len(raw) > MAX_IMAGE_BYTES:
+            raise ValueError("ukuran foto melebihi 2 MB")
+        return v
+
+
 class PromoRequest(BaseModel):
     products: List[PromoProduct] = Field(..., min_length=1, max_length=10)
+    images: List[PromoImage] = Field(default_factory=list, max_length=3, description="foto produk opsional, maks 3")
     channel: Literal["whatsapp_status", "instagram_caption", "facebook_post", "tiktok_caption"] = "whatsapp_status"
     style: Literal["santai", "formal", "promo"] = "santai"
+    custom_note: Optional[str] = Field(None, max_length=300, description="pesan khusus tambahan dari seller")
+    store_name: Optional[str] = Field(None, max_length=100, description="nama toko, boleh disebut di teks")
+    store_location: Optional[str] = Field(None, max_length=100, description="kota/area toko (opsional); bila kosong AI dilarang menyebut lokasi")
 
 
 class PromoResponse(BaseModel):
@@ -100,7 +131,9 @@ def health():
 @app.post("/v1/promo", response_model=PromoResponse, dependencies=[Depends(verify_api_key)],
           responses={401: {"description": "X-API-Key salah (hanya bila AI_SERVICE_KEY diset)"}})
 def promo(req: PromoRequest):
-    return generate_promo([p.model_dump() for p in req.products], req.channel, req.style)
+    images = [{"mime_type": i.mime_type, "data": base64.b64decode(i.data)} for i in req.images]
+    return generate_promo([p.model_dump() for p in req.products], req.channel, req.style, images or None,
+                          req.custom_note or None, req.store_name or None, req.store_location or None)
 
 
 @app.post("/v1/recommend", response_model=RecommendResponse, dependencies=[Depends(verify_api_key)],
