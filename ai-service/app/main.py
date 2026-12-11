@@ -1,6 +1,11 @@
-"""Layanan AI Pizza Gaza: POST /v1/promo (Jihan), POST /v1/recommend (route Jihan, model Viona), GET /health.
+"""Layanan AI Pizza Gaza (FastAPI, stateless, tidak mengakses database).
 
-Kontrak /v1/recommend mengikuti dokumen Viona (v0.1). Layanan ini stateless dan tidak mengakses database.
+Endpoint:
+    POST /v1/promo       Membuat teks promosi dengan Gemini.
+    POST /v1/recommend   Rekomendasi produk. Model ada di recsys/inference.py.
+    GET  /health         Status layanan.
+
+Kontrak /v1/recommend mengikuti dokumen kontrak tim.
 """
 from dotenv import load_dotenv
 
@@ -74,7 +79,7 @@ class PromoResponse(BaseModel):
     warnings: List[str]
 
 
-# ---------- Skema /v1/recommend (kontrak Viona v0.1) ----------
+# ---------- Skema /v1/recommend ----------
 class SessionEvent(BaseModel):
     product_id: str = Field(..., min_length=1)
     jenis: Literal["VIEW", "ADD_TO_CART"]
@@ -98,13 +103,15 @@ class RecommendResponse(BaseModel):
     recommendations: List[RecommendItem]
 
 
-# ---------- Jembatan ke recsys/inference.py (Viona) ----------
+# ---------- Jembatan ke recsys/inference.py ----------
 def _load_inference():
-    """Muat modul recsys.inference. Mengembalikan None bila belum ada / belum bisa dimuat (-> 503).
+    """Muat modul recsys.inference.
 
-    Fungsi yang diharapkan dari Viona (nama bisa disesuaikan di sini):
+    Mengembalikan None bila modul belum ada atau tidak punya fungsi recommend (-> 503).
+
+    Kontrak fungsi recommend:
         recommend(store_id, k, session_events, purchased_product_ids, exclude_product_ids)
-            -> (strategy_used: str, [(product_id: str, score: float), ...])
+            -> (strategy_used, [(product_id, score), ...])
     Toko tidak dikenal: raise KeyError. Artefak belum termuat: raise RuntimeError.
     """
     try:
