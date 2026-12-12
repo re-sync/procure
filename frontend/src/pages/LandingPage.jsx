@@ -1689,7 +1689,7 @@ export default function FullLanding() {
             <p className="mb-10 max-w-xl text-xl leading-7">
               Mulai Usahamu. Tentukan Jalanmu.
             </p>
-            <Pill variant={lightText ? "videoSolid" : "solid"} size="lg" to="/pizza-gaza">Buka Toko Contoh</Pill>
+            <Pill variant={lightText ? "videoSolid" : "solid"} size="lg" to="/reseller-contoh">Buka Toko Contoh</Pill>
           </div>
           <Pill variant={lightText ? "videoOutline" : "outline"} size="lg" to={sellerCtaTo}>{sellerLabel}</Pill>
         </div>

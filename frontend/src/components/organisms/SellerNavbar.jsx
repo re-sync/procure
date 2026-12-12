@@ -223,7 +223,7 @@ export default function SellerNavbar() {
     { label: 'Analisis Penjualan', path: '/seller/analytics', icon: BarChart3 },
   ];
 
-  const storeSlug = seller?.store?.slug || 'pizza-gaza';
+  const storeSlug = seller?.store?.slug || 'reseller-contoh';
   const storeName = seller?.store?.name || seller?.user?.full_name || 'Penjual';
 
   return (

@@ -106,6 +106,20 @@ function Gauge({ percent }) {
 // Last data shown on the dashboard, kept for the session (see below)
 let dashboardCache = null;
 
+// Tanggal singkat untuk rentang pembanding, contoh "24 Nov". Memakai WIB seperti perhitungan backend.
+// offsetDays = -1 untuk batas akhir eksklusif, agar label menunjukkan tanggal terakhir yang dihitung.
+function formatShortDate(iso, offsetDays = 0) {
+  const date = new Date(new Date(iso).getTime() + offsetDays * 24 * 60 * 60 * 1000);
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
+}
+
+// Selisih bertanda beserta warnanya: naik hijau, turun merah, tetap abu-abu
+function formatChange(value, formatter = (v) => v) {
+  if (value > 0) return { text: `+${formatter(value)}`, className: 'text-[#4E8752] dark:text-[#8CC490]' };
+  if (value < 0) return { text: `-${formatter(Math.abs(value))}`, className: 'text-[#C85A4B] dark:text-[#E08A7D]' };
+  return { text: 'Tetap', className: 'text-muted' };
+}
+
 export default function DashboardPage() {
   const { seller } = useAuth();
   const { theme } = useTheme();
@@ -118,6 +132,8 @@ export default function DashboardPage() {
     products: liveProducts,
     days,
     setDays,
+    category,
+    setCategory,
     loading,
     error,
     formattedSalesTrend: liveTrend,
@@ -189,6 +205,19 @@ export default function DashboardPage() {
               <option value="30">30 Hari Terakhir</option>
               <option value="90">90 Hari Terakhir</option>
             </select>
+            <select
+              aria-label="Filter kategori ringkasan"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className={`${pillOutline} pr-8 focus:outline-none focus:ring-2 focus:ring-brand/20`}
+            >
+              <option value="">Semua Kategori</option>
+              {(summary?.available_categories || []).map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
             <button onClick={() => fetchDashboardData(days)} disabled={loading} className={pillOutline} title="Perbarui Data">
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Segarkan</span>
@@ -243,6 +272,9 @@ export default function DashboardPage() {
                 <div>
                   <p className="text-[40px] font-medium leading-none tracking-[-0.035em] sm:text-[52px]" style={display}>
                     {formatRupiah(summary.total_revenue)}
+                  </p>
+                  <p className="mt-2 text-xs opacity-75">
+                    {category ? `Item kategori ${category}, pesanan tidak ditolak` : 'Pesanan yang tidak ditolak'}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Badge className="bg-page/15 text-page">{periodLabel}</Badge>
@@ -312,9 +344,9 @@ export default function DashboardPage() {
 
             <Tile title="Tingkat Penolakan" action={<AlertTriangle className="h-5 w-5 text-[#C85A4B]" />} delay={200}>
               <p className="mt-auto text-[32px] font-medium leading-none tracking-[-0.03em]" style={display}>
-                {summary.rejection_rate}%
+                {String(summary.rejection_rate).replace('.', ',')}%
               </p>
-              <p className="mt-2 text-[11px] text-muted">Pesanan dibatalkan/ditolak</p>
+              <p className="mt-2 text-[11px] text-muted">Pesanan ditolak</p>
             </Tile>
 
             {/* Rows 3-4, col 1: gauge */}
@@ -347,7 +379,7 @@ export default function DashboardPage() {
 
             {/* Row 3, cols 2-3: busy hours */}
             <Tile
-              title="Jam Ramai"
+              title="Jam Ramai (WIB)"
               action={<Clock className="h-4 w-4 text-muted" />}
               className="sm:col-span-2"
               delay={280}
@@ -414,7 +446,9 @@ export default function DashboardPage() {
             >
               <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#FAF7F0]/10 blur-2xl" />
               <div className="relative flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#CFC6B1]">Catatan Penjualan</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#CFC6B1]">
+                  Catatan Penjualan{category ? ' (seluruh toko)' : ''}
+                </span>
                 <Sparkles className="h-4 w-4" />
               </div>
               <p className="relative mt-4 text-sm leading-relaxed">
@@ -428,6 +462,85 @@ export default function DashboardPage() {
                 Tulis Promosi
               </button>
             </section>
+
+            {/* Row 5, cols 1-2: last 7 days vs the 7 before (store-wide, ignores filters) */}
+            {summary.period_comparison && (() => {
+              const cmp = summary.period_comparison;
+              const revenueChange = formatChange(cmp.revenue_change, formatRupiah);
+              const ordersChange = formatChange(cmp.valid_orders_change, (v) => `${v} pesanan`);
+              return (
+                <Tile title="7 Hari Terakhir vs 7 Hari Sebelumnya" className="sm:col-span-2">
+                  <p className="-mt-2 mb-3 text-[11px] text-muted">
+                    Pesanan valid seluruh toko, dihitung dari hari ini dan tidak terpengaruh filter
+                  </p>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-line text-left text-muted">
+                          <th className="py-2 font-medium"></th>
+                          <th className="py-2 font-medium">
+                            {formatShortDate(cmp.current_start)} - {formatShortDate(cmp.current_end)}
+                          </th>
+                          <th className="py-2 font-medium">
+                            {formatShortDate(cmp.previous_start)} - {formatShortDate(cmp.previous_end, -1)}
+                          </th>
+                          <th className="py-2 font-medium">Selisih</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-line">
+                          <td className="py-2.5 text-muted">Omzet</td>
+                          <td className="py-2.5 font-semibold">{formatRupiah(cmp.current_revenue)}</td>
+                          <td className="py-2.5">{formatRupiah(cmp.previous_revenue)}</td>
+                          <td className={`py-2.5 font-semibold ${revenueChange.className}`}>{revenueChange.text}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 text-muted">Pesanan</td>
+                          <td className="py-2.5 font-semibold">{cmp.current_valid_orders}</td>
+                          <td className="py-2.5">{cmp.previous_valid_orders}</td>
+                          <td className={`py-2.5 font-semibold ${ordersChange.className}`}>{ordersChange.text}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </Tile>
+              );
+            })()}
+
+            {/* Row 5, cols 3-4: lowest-selling products */}
+            <Tile
+              title="Produk dengan Penjualan Terendah"
+              action={<AlertTriangle className="h-4 w-4 text-[#D4A338]" />}
+              className="sm:col-span-2"
+            >
+              <p className="-mt-2 mb-3 text-[11px] text-muted">
+                20% penjualan terbawah pada periode{category ? ` dan kategori ${category}` : ''} terpilih, termasuk yang belum terjual
+              </p>
+              {summary.low_performing_products?.length ? (
+                <div className="max-h-48 overflow-y-auto">
+                  <table className="w-full text-xs sm:text-sm">
+                    <thead className="sticky top-0 bg-card">
+                      <tr className="border-b border-line text-left text-muted">
+                        <th className="py-2 font-medium">Produk</th>
+                        <th className="py-2 text-right font-medium">Porsi terjual</th>
+                        <th className="py-2 text-right font-medium">Dilihat</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {summary.low_performing_products.map((item) => (
+                        <tr key={item.product_id} className="border-b border-line last:border-b-0">
+                          <td className="py-2.5 pr-2">{item.product_name}</td>
+                          <td className="py-2.5 text-right">{item.quantity}</td>
+                          <td className="py-2.5 text-right">{item.view_count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-xs text-muted">Belum ada pesanan pada periode ini.</p>
+              )}
+            </Tile>
           </div>
         )}
         {/* Store appearance: seller edits their storefront banner tagline here */}

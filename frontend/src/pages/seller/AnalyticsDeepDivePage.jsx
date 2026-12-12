@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import { Sparkles, ShoppingBag, Calendar, Check, Copy, RefreshCw, Info, Flame, ChevronDown } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import React from 'react';
+import { Sparkles, ShoppingBag, Calendar, Check, Copy, RefreshCw, Info, Flame } from 'lucide-react';
 
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
@@ -17,9 +16,8 @@ import {
   focusRing,
 } from '../../components/molecules/SellerUI.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { useTheme } from '../../context/ThemeContext.jsx';
 import { useAnalyticsDeepDive } from '../../hooks/useAnalyticsDeepDive.js';
-import { DAYS_OF_WEEK, TIME_SLOTS, TIME_SLOT_DESCRIPTIONS, formatPercentage } from '../../utils/analyticsDeepDive.js';
+import { DAYS_OF_WEEK, TIME_SLOTS, TIME_SLOT_DESCRIPTIONS } from '../../utils/analyticsDeepDive.js';
 
 // Heatmap levels in the palette: empty, then amber getting stronger, then terracotta at the peak.
 const HEAT_LEVELS = [
@@ -36,11 +34,6 @@ const heatLevel = (count, max) => {
   if (t >= 0.55) return 3;
   if (t >= 0.25) return 2;
   return 1;
-};
-
-const CHART = {
-  light: { bars: ['#D4A338', '#C85A4B', '#6E685F'], grid: '#DED6C1', tick: '#6E685F', tipBg: '#FAF7F0', tipBorder: '#DED6C1', tipText: '#1C1A17' },
-  dark: { bars: ['#D4A338', '#C85A4B', '#B7B09E'], grid: '#33302B', tick: '#B7B09E', tipBg: '#1C1A17', tipBorder: '#33302B', tipText: '#FAF7F0' },
 };
 
 function CopyPromoButton({ copied, onClick, className = '' }) {
@@ -79,10 +72,7 @@ let analyticsCache = null;
 
 export default function AnalyticsDeepDivePage() {
   const { seller } = useAuth();
-  const { theme } = useTheme();
-  const c = CHART[theme === 'dark' ? 'dark' : 'light'];
   const storeName = seller?.store?.name || 'Toko Anda';
-  const [showTechDetails, setShowTechDetails] = useState(false);
 
   const live = useAnalyticsDeepDive(storeName);
   // Keep the last loaded analysis between visits, so coming back shows it instantly while it refreshes.
@@ -96,14 +86,10 @@ export default function AnalyticsDeepDivePage() {
     paginatedBaskets,
     heatmapMatrix,
     maxOrderCount,
-    peakSlot,
-    recommendationMetrics,
-    chartData,
-    bestModel,
+    busyTime,
   } = view;
 
   const topPair = deepDiveData?.basket_cooccurrence?.[0] || null;
-  const tick = { fill: c.tick, fontSize: 12 };
 
   return (
     <SellerPage navbar={<SellerNavbar />}>
@@ -116,7 +102,7 @@ export default function AnalyticsDeepDivePage() {
               Analisis Penjualan {storeName}
             </h1>
             <p className="mt-2 text-sm leading-relaxed opacity-75">
-              Waktu tersibuk, pasangan menu favorit untuk promo paket, dan performa saran menu di etalase Anda.
+              Waktu tersibuk, pasangan menu favorit untuk promo paket, dan saran menu di etalase Anda.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 [&_select]:border-page/20 [&_select]:bg-page/10 [&_select]:text-page [&_button]:border-page/20 [&_button]:bg-page/10 [&_button]:text-page">
@@ -138,14 +124,20 @@ export default function AnalyticsDeepDivePage() {
           {/* 1. Plain-language insights */}
           <section aria-label="Ringkasan insight penjualan" className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <InsightTile icon={Flame} iconClass="bg-[#C85A4B]/15 text-[#C85A4B]" title="Waktu Paling Ramai" delay={60}>
-              {peakSlot && peakSlot.order_count > 0 ? (
+              {busyTime && busyTime.topSlots.length === 1 ? (
                 <p>
-                  Pesanan paling ramai terjadi pada{' '}
+                  Blok <strong>{busyTime.topSlots[0]}</strong> ({TIME_SLOT_DESCRIPTIONS[busyTime.topSlots[0]]} WIB) paling
+                  ramai:{' '}
                   <strong>
-                    {peakSlot.day_of_week} {peakSlot.time_slot}
-                  </strong>{' '}
-                  ({TIME_SLOT_DESCRIPTIONS[peakSlot.time_slot]}) dengan <strong>{peakSlot.order_count} pesanan</strong>.
-                  Siapkan stok ekstra sebelum jam ini.
+                    {busyTime.slotCount} dari {busyTime.total} pesanan valid ({busyTime.percent}%)
+                  </strong>
+                  .{busyTime.topDay ? ` Hari teramai: ${busyTime.topDay}.` : ''} Siapkan stok ekstra sebelum blok ini.
+                </p>
+              ) : busyTime ? (
+                <p>
+                  Blok <strong>{busyTime.topSlots.join(' dan ')}</strong> sama ramainya: masing-masing{' '}
+                  {busyTime.slotCount} dari {busyTime.total} pesanan valid ({busyTime.percent}%). Siapkan stok ekstra
+                  sebelum blok-blok ini.
                 </p>
               ) : (
                 <p>Belum ada pola jam ramai. Insight akan muncul otomatis setelah ada pesanan masuk.</p>
@@ -153,7 +145,7 @@ export default function AnalyticsDeepDivePage() {
             </InsightTile>
 
             <InsightTile icon={ShoppingBag} iconClass="bg-[#4E8752]/15 text-[#4E8752]" title="Peluang Paket Combo" delay={110}>
-              {topPair ? (
+              {topPair && topPair.meets_combo_threshold ? (
                 <p>
                   <strong>
                     {topPair.product_a_name} + {topPair.product_b_name}
@@ -161,17 +153,23 @@ export default function AnalyticsDeepDivePage() {
                   paling sering dipesan bersamaan (<strong>{topPair.pair_count}x</strong>). Cocok dijadikan paket promo
                   hemat di WhatsApp.
                 </p>
+              ) : topPair ? (
+                <p>
+                  Belum ada pasangan menu yang cukup kuat untuk paket combo (minimal dipesan bersama 3x). Pasangan
+                  terbanyak saat ini:{' '}
+                  <strong>
+                    {topPair.product_a_name} + {topPair.product_b_name}
+                  </strong>{' '}
+                  ({topPair.pair_count}x).
+                </p>
               ) : (
                 <p>Belum ada pasangan menu yang sering dibeli bersamaan dalam satu pesanan.</p>
               )}
             </InsightTile>
 
-            <InsightTile icon={Sparkles} iconClass="bg-[#D4A338]/20 text-[#B58A22] dark:text-[#E3BB5C]" title="Efek Saran Menu AI" delay={160}>
-              <p>
-                Fitur saran menu pendamping di etalase membantu sekitar{' '}
-                <strong>{bestModel ? formatPercentage(bestModel.hit_rate) : '59%'}</strong> pembeli menemukan menu
-                tambahan yang sesuai selera.
-              </p>
+            <InsightTile icon={Sparkles} iconClass="bg-[#D4A338]/20 text-[#B58A22] dark:text-[#E3BB5C]" title="Saran Menu AI di Etalase" delay={160}>
+              {/* Sengaja tanpa angka: evaluasi offline tidak mengukur dampak saran ke pembelian */}
+              <p>Etalase menampilkan saran menu pendamping untuk pembeli.</p>
             </InsightTile>
           </section>
 
@@ -209,11 +207,14 @@ export default function AnalyticsDeepDivePage() {
                         <p className="rounded-2xl border border-line bg-card p-3 text-xs leading-relaxed text-muted">
                           {item.bundle_suggestion}
                         </p>
-                        <CopyPromoButton
-                          copied={copiedKey === pairKey}
-                          onClick={() => handleCopyBundle(item, pairKey)}
-                          className="min-h-[44px] w-full"
-                        />
+                        {/* Tombol promo hanya untuk pasangan yang dipesan bersama minimal 3x */}
+                        {item.meets_combo_threshold && (
+                          <CopyPromoButton
+                            copied={copiedKey === pairKey}
+                            onClick={() => handleCopyBundle(item, pairKey)}
+                            className="min-h-[44px] w-full"
+                          />
+                        )}
                       </div>
                     );
                   })}
@@ -249,11 +250,16 @@ export default function AnalyticsDeepDivePage() {
                             </td>
                             <td className="px-4 py-3.5 text-xs leading-relaxed text-muted">{item.bundle_suggestion}</td>
                             <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                              <CopyPromoButton
-                                copied={copiedKey === pairKey}
-                                onClick={() => handleCopyBundle(item, pairKey)}
-                                className="h-9"
-                              />
+                              {/* Tombol promo hanya untuk pasangan yang dipesan bersama minimal 3x */}
+                              {item.meets_combo_threshold ? (
+                                <CopyPromoButton
+                                  copied={copiedKey === pairKey}
+                                  onClick={() => handleCopyBundle(item, pairKey)}
+                                  className="h-9"
+                                />
+                              ) : (
+                                <span className="text-xs text-muted">Belum cukup data</span>
+                              )}
                             </td>
                           </tr>
                         );
@@ -282,7 +288,7 @@ export default function AnalyticsDeepDivePage() {
                 <h2 className="text-xl font-medium tracking-[-0.02em]" style={display}>
                   Jadwal Ramai Pesanan Mingguan
                 </h2>
-                <p className="text-sm text-muted">Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak.</p>
+                <p className="text-sm text-muted">Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak. Jam dalam WIB.</p>
               </div>
             </div>
 
@@ -345,98 +351,6 @@ export default function AnalyticsDeepDivePage() {
                 <span>Dihitung otomatis dari pesanan valid toko Anda.</span>
               </div>
             </div>
-          </Tile>
-
-          {/* 4. Technical model details (collapsible) */}
-          <Tile className="overflow-hidden !p-0">
-            <button
-              type="button"
-              onClick={() => setShowTechDetails((prev) => !prev)}
-              aria-expanded={showTechDetails}
-              className={`flex min-h-[56px] w-full items-center justify-between px-5 py-4 text-left transition hover:bg-page/50 sm:px-6 cursor-pointer ${focusRing}`}
-            >
-              <div>
-                <h2 className="text-[15px] font-medium tracking-[-0.01em]" style={display}>
-                  Detail Teknis Akurasi Model AI
-                </h2>
-                <p className="text-xs text-muted">Metrik evaluasi Precision@K & Hit Rate untuk keperluan audit/presentasi.</p>
-              </div>
-              <span className="ml-3 inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold">
-                <span>{showTechDetails ? 'Sembunyikan' : 'Lihat Detail'}</span>
-                <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${showTechDetails ? 'rotate-180' : ''}`} />
-              </span>
-            </button>
-
-            {showTechDetails && (
-              <div className="animate-dropdown-in space-y-4 border-t border-line px-5 pb-6 pt-4 sm:px-6">
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
-                  {recommendationMetrics.map((model) => {
-                    const isTop = model.model_name === bestModel?.model_name;
-                    return (
-                      <div
-                        key={model.model_name}
-                        className={`rounded-3xl border p-4 ${isTop ? 'border-[#D4A338] bg-[#D4A338]/10' : 'border-line bg-page'}`}
-                      >
-                        <div className="mb-3 flex items-center justify-between">
-                          <h3 className="text-sm font-semibold">{model.model_name}</h3>
-                          {isTop && <Chip tone="warning">TERBAIK</Chip>}
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 border-t border-line pt-3">
-                          {[
-                            ['Precision@2', model.precision_at_2],
-                            ['Precision@4', model.precision_at_4],
-                            ['Hit Rate', model.hit_rate],
-                          ].map(([label, value], idx) => (
-                            <div key={label}>
-                              <p className="text-[10px] text-muted">{label}</p>
-                              <p
-                                className={`text-base font-medium tracking-[-0.01em] ${
-                                  isTop && idx === 2 ? 'text-[#B58A22] dark:text-[#E3BB5C]' : ''
-                                }`}
-                                style={display}
-                              >
-                                {formatPercentage(value)}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {chartData.length > 0 && (
-                  <div className="rounded-3xl border border-line bg-page p-4">
-                    <h4 className="mb-3 text-sm font-semibold">Perbandingan Metrik Evaluasi Model</h4>
-                    <div className="h-64 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={c.grid} />
-                          <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
-                          <YAxis unit="%" tick={tick} axisLine={false} tickLine={false} />
-                          <Tooltip
-                            cursor={{ fill: c.grid, opacity: 0.35 }}
-                            contentStyle={{
-                              backgroundColor: c.tipBg,
-                              border: `1px solid ${c.tipBorder}`,
-                              borderRadius: '12px',
-                              color: c.tipText,
-                              fontSize: '12px',
-                            }}
-                            labelStyle={{ color: c.tipText }}
-                            formatter={(value) => [`${value}%`]}
-                          />
-                          <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px', color: c.tick }} />
-                          <Bar dataKey="Precision@2 (%)" fill={c.bars[0]} isAnimationActive={false} radius={[6, 6, 0, 0]} />
-                          <Bar dataKey="Precision@4 (%)" fill={c.bars[1]} isAnimationActive={false} radius={[6, 6, 0, 0]} />
-                          <Bar dataKey="Hit Rate (%)" fill={c.bars[2]} isAnimationActive={false} radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </Tile>
         </div>
       )}

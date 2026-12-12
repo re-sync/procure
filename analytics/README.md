@@ -97,7 +97,7 @@ Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bah
 - Produk dalam satu pesanan dipilih **acak seragam** dari produk toko tersebut (`rng.sample`). Tidak ada produk yang sengaja dibuat lebih laris dan tidak ada pasangan produk yang sengaja sering dibeli bersama.
 - Event dibuat hanya untuk 75% pesanan pertama dalam loop pembuatan: beberapa VIEW produk lain (dipilih acak), VIEW produk yang dibeli, lalu ADD_TO_CART, semuanya sebelum waktu pesanan.
 - Jika event kurang dari target, skrip menambah sesi penelusuran mandiri tanpa pesanan. Jika berlebih, event dipangkas.
-- Jam pesanan mengikuti bobot jam sibuk (puncak sekitar pukul 12-14 dan 18-21). Pola ini berguna untuk analitik jam ramai, bukan untuk rekomendasi.
+- Jam pesanan mengikuti bobot jam sibuk dalam WIB (puncak sekitar pukul 12-14 dan 18-21 WIB), lalu disimpan sebagai UTC. Pola ini berguna untuk analitik jam ramai, bukan untuk rekomendasi.
 
 ### Keterbatasan data
 
@@ -156,7 +156,7 @@ Skrip: `analytics/scripts/train_models.py`.
 | `orders` | `sesi_id` | `string (max 128)` | UUID sesi browser untuk evaluasi & rekomendasi | `"sess-123"` |
 | `orders` | `total_amount` | `integer` | Total belanja terhitung server (Rupiah) | `110000` |
 | `orders` | `status` | `OrderStatus` | `MENUNGGU_KONFIRMASI`, `DIKONFIRMASI`, `SELESAI`, `DITOLAK` | `"SELESAI"` |
-| `orders` | `created_at` | `datetime (UTC)` | Waktu transaksi dibuat (dasar heatmap & tren) | `"2026-11-20T12:30:00Z"` |
+| `orders` | `created_at` | `datetime (UTC)` | Waktu transaksi dibuat, disimpan UTC; analitik (heatmap, jam ramai, tren) membacanya dalam WIB | `"2026-11-20T12:30:00Z"` (= 19.30 WIB) |
 | `order_items` | `order_id` | `string (UUID)` | Foreign key ke `orders.id` | `"ord-uuid"` |
 | `order_items` | `product_id` | `string (UUID)` | Foreign key ke `products.id` | `"prod-uuid"` |
 | `order_items` | `product_name` | `string (max 128)` | Snapshot nama menu saat transaksi | `"Pizza Meat Lovers"` |
@@ -171,6 +171,6 @@ Skrip: `analytics/scripts/train_models.py`.
 | `event_interaksi` | `product_id` | `string (UUID)` | Foreign key produk yang diinteraksi | `"prod-uuid"` |
 | `event_interaksi` | `sesi_id` | `string (max 128)` | UUID sesi pengunjung anonim | `"sess-123"` |
 | `event_interaksi` | `jenis` | `EventType` | Jenis interaksi (`VIEW` atau `ADD_TO_CART`) | `"ADD_TO_CART"` |
-| `event_interaksi` | `created_at` | `datetime (UTC)` | Timestamp kejadian interaksi | `"2026-11-20T12:25:00Z"` |
+| `event_interaksi` | `created_at` | `datetime (UTC)` | Timestamp kejadian interaksi, disimpan UTC | `"2026-11-20T12:25:00Z"` (= 19.25 WIB) |
 | `promotions` | `channel` | `PromoChannel` | Kanal target (`WHATSAPP` atau `INSTAGRAM`) | `"WHATSAPP"` |
 | `promotions` | `generated_text` | `string` | Teks materi promosi hasil Gemini / rule-based fallback | `"Promo spesial..."` |

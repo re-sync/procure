@@ -7,17 +7,18 @@ import {
   formatPercentage,
   buildHeatmapMatrix,
   findPeakSlot,
+  summarizeBusyTime,
   getHeatmapCellColor,
   generateBundlePromoDraft,
 } from '../src/utils/analyticsDeepDive.js';
 
-test('Format Percentage: Memformat angka desimal ke string persentase dengan tepat', () => {
-  assert.equal(formatPercentage(0.225), '22.5%');
-  assert.equal(formatPercentage(0.1483, 2), '14.83%');
-  assert.equal(formatPercentage(0.0), '0.0%');
-  assert.equal(formatPercentage(1), '100.0%');
-  assert.equal(formatPercentage(null), '0.0%');
-  assert.equal(formatPercentage(undefined), '0.0%');
+test('Format Percentage: Memformat angka desimal ke persentase format Indonesia (koma)', () => {
+  assert.equal(formatPercentage(0.225), '22,5%');
+  assert.equal(formatPercentage(0.1483, 2), '14,83%');
+  assert.equal(formatPercentage(0.0), '0,0%');
+  assert.equal(formatPercentage(1), '100,0%');
+  assert.equal(formatPercentage(null), '0,0%');
+  assert.equal(formatPercentage(undefined), '0,0%');
 });
 
 test('Heatmap Matrix: Membangun matriks lengkap 7 hari x 5 time slots', () => {
@@ -54,6 +55,33 @@ test('Heatmap Peak Slot: Menemukan jam dan hari transaksi tersibuk', () => {
   assert.equal(peak.day_of_week, 'Sabtu');
   assert.equal(peak.time_slot, 'Malam');
   assert.equal(peak.order_count, 25);
+});
+
+test('Busy Time Summary: blok teramai dijumlahkan dari semua hari, seperti aturan saran 4', () => {
+  const cells = [
+    { day_of_week: 'Jumat', time_slot: 'Malam', order_count: 7 },
+    { day_of_week: 'Senin', time_slot: 'Siang', order_count: 6 },
+    { day_of_week: 'Selasa', time_slot: 'Siang', order_count: 6 },
+    { day_of_week: 'Rabu', time_slot: 'Siang', order_count: 4 },
+  ];
+  const busy = summarizeBusyTime(cells);
+  // Sel tertinggi Jumat Malam (7), tetapi blok teramai Siang (16 dari 23)
+  assert.deepEqual(busy.topSlots, ['Siang']);
+  assert.equal(busy.slotCount, 16);
+  assert.equal(busy.total, 23);
+  assert.equal(busy.percent, 70);
+  assert.equal(busy.topDay, 'Jumat');
+});
+
+test('Busy Time Summary: seri dilaporkan, kosong mengembalikan null', () => {
+  const tie = summarizeBusyTime([
+    { day_of_week: 'Senin', time_slot: 'Siang', order_count: 1 },
+    { day_of_week: 'Selasa', time_slot: 'Malam', order_count: 1 },
+  ]);
+  assert.deepEqual(tie.topSlots, ['Siang', 'Malam']);
+  assert.equal(tie.topDay, null);
+  assert.equal(summarizeBusyTime([]), null);
+  assert.equal(summarizeBusyTime([{ day_of_week: 'Senin', time_slot: 'Pagi', order_count: 0 }]), null);
 });
 
 test('Heatmap Cell Color: Mengembalikan kelas warna proporsional terhadap maksimum', () => {

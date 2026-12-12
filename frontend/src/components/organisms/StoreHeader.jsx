@@ -55,7 +55,7 @@ export default function StoreHeader({ store, whatsappUrl }) {
 
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
               {store.description ||
-                `Etalase resmi ${store.name}. Pilih menu yang ingin dipesan, lalu selesaikan pemesanan langsung via WhatsApp.`}
+                `Etalase ${store.name}. Pilih menu yang ingin dipesan, lalu selesaikan pemesanan langsung via WhatsApp.`}
             </p>
           </div>
         </div>
