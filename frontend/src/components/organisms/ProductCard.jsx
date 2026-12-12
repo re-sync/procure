@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Plus, Check, ShoppingBag, AlertCircle } from 'lucide-react';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
@@ -34,7 +34,7 @@ export function TasteChips({ tasteProfile, className = '' }) {
 }
 
 // "Pesan" pill. Briefly turns into a green check after adding, so the shopper sees it worked.
-export function AddToCartButton({ onAdd, disabled = false, className = '' }) {
+export function AddToCartButton({ onAdd, disabled = false, disabledLabel = 'Habis', className = '' }) {
   const [added, setAdded] = useState(false);
   useEffect(() => {
     if (!added) return;
@@ -49,8 +49,7 @@ export function AddToCartButton({ onAdd, disabled = false, className = '' }) {
       onClick={(e) => {
         e.stopPropagation();
         if (disabled) return;
-        onAdd();
-        setAdded(true);
+        if (onAdd()) setAdded(true);
       }}
       className={`inline-flex min-h-[38px] min-w-[84px] items-center justify-center gap-1 rounded-full px-4 text-xs font-semibold transition ${focusRing} ${
         disabled
@@ -61,33 +60,36 @@ export function AddToCartButton({ onAdd, disabled = false, className = '' }) {
       } ${className}`}
     >
       {disabled ? null : added ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-      <span>{disabled ? 'Habis' : added ? 'Ditambah' : 'Pesan'}</span>
+      <span>{added ? 'Ditambah' : disabled ? disabledLabel : 'Pesan'}</span>
     </button>
   );
 }
 
 export default function ProductCard({ product, storeId, onProductClick }) {
-  const { addToCart } = useCart();
+  const { items, addToCart } = useCart();
   const [imageError, setImageError] = useState(false);
   const cardRef = useRef(null);
   const viewLoggedRef = useRef(false);
 
   const effectiveStoreId = storeId || product?.store_id;
   const isOutOfStock = (product?.stock !== undefined && product?.stock <= 0) || product?.is_active === false;
+  const quantity = items.find((item) => item.id === product.id)?.quantity ?? 0;
+  const isStockLimit = quantity >= product.stock;
 
-  // Log a VIEW event once, when the card is first seen (unchanged)
-  useEffect(() => {
+  const logView = useCallback(() => {
     if (!product?.id || !effectiveStoreId || viewLoggedRef.current) return;
+    viewLoggedRef.current = true;
+    apiClient.post('/events', { store_id: effectiveStoreId, product_id: product.id, jenis: 'VIEW' })
+      .catch((err) => console.debug('Gagal mencatat VIEW:', err?.message));
+  }, [product?.id, effectiveStoreId]);
+
+  useEffect(() => {
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (entry && entry.isIntersecting && !viewLoggedRef.current) {
-          viewLoggedRef.current = true;
-          apiClient
-            .post('/events', { store_id: effectiveStoreId, product_id: product.id, jenis: 'VIEW' })
-            .catch(() => {});
+      ([entry]) => {
+        if (entry?.isIntersecting && entry.intersectionRatio >= 0.2) {
+          logView();
           observer.disconnect();
         }
       },
@@ -96,30 +98,16 @@ export default function ProductCard({ product, storeId, onProductClick }) {
 
     if (cardRef.current) observer.observe(cardRef.current);
     return () => observer.disconnect();
-  }, [product?.id, effectiveStoreId]);
+  }, [logView]);
 
   const handleCardClick = () => {
-    if (!viewLoggedRef.current && product?.id && effectiveStoreId) {
-      viewLoggedRef.current = true;
-      apiClient
-        .post('/events', { store_id: effectiveStoreId, product_id: product.id, jenis: 'VIEW' })
-        .catch(() => {});
-    }
+    logView();
     if (onProductClick) onProductClick(product);
   };
 
   const handleAddToCart = () => {
-    if (isOutOfStock) return;
-    addToCart(
-      {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image_url: product.image_url,
-        max_stock: product.stock ?? product.max_stock,
-      },
-      effectiveStoreId
-    );
+    logView();
+    return addToCart(product.id);
   };
 
   return (
@@ -167,7 +155,9 @@ export default function ProductCard({ product, storeId, onProductClick }) {
       <div className="flex flex-1 flex-col justify-between px-4 pb-4 pt-2">
         <div>
           <h3 className="line-clamp-2 text-base font-medium leading-snug tracking-[-0.01em]" style={display}>
-            {product?.name}
+            <button type="button" className={`text-left ${focusRing}`} aria-label={`Lihat detail ${product.name}`}>
+              {product.name}
+            </button>
           </h3>
           {product?.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{product.description}</p>}
           <TasteChips tasteProfile={product?.taste_profile} className="mt-2.5" />
@@ -180,7 +170,11 @@ export default function ProductCard({ product, storeId, onProductClick }) {
               {formatRupiah(product?.price)}
             </span>
           </div>
-          <AddToCartButton onAdd={handleAddToCart} disabled={isOutOfStock} />
+          <AddToCartButton
+            onAdd={handleAddToCart}
+            disabled={isOutOfStock || isStockLimit}
+            disabledLabel={isOutOfStock ? 'Habis' : 'Stok maksimal'}
+          />
         </div>
       </div>
     </article>

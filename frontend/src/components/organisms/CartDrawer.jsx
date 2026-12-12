@@ -8,7 +8,7 @@ const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A7C9B]';
 
 export default function CartDrawer({ isOpen, onClose, onCheckoutClick }) {
-  const { items, totalCount, totalAmount, updateQuantity, removeFromCart, clearCart } = useCart();
+  const { items, totalCount, totalAmount, changeQuantity, removeFromCart, clearCart } = useCart();
 
   // Close on Escape
   useEffect(() => {
@@ -118,7 +118,7 @@ export default function CartDrawer({ isOpen, onClose, onCheckoutClick }) {
                           <div className="flex items-center rounded-full border border-line bg-page p-0.5">
                             <button
                               type="button"
-                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              onClick={() => changeQuantity(item.id, -1)}
                               className={`flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-card cursor-pointer ${focusRing}`}
                               aria-label={`Kurangi jumlah ${item.name}`}
                             >
@@ -127,7 +127,7 @@ export default function CartDrawer({ isOpen, onClose, onCheckoutClick }) {
                             <span className="w-8 text-center text-sm font-semibold">{item.quantity}</span>
                             <button
                               type="button"
-                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              onClick={() => changeQuantity(item.id, 1)}
                               disabled={isMaxReached}
                               title={isMaxReached ? 'Stok maksimal tercapai' : ''}
                               aria-label={`Tambah jumlah ${item.name}`}
