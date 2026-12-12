@@ -71,6 +71,15 @@ class PromoRequest(BaseModel):
     custom_note: Optional[str] = Field(None, max_length=300, description="pesan khusus tambahan dari seller")
     store_name: Optional[str] = Field(None, max_length=100, description="nama toko, boleh disebut di teks")
     store_location: Optional[str] = Field(None, max_length=100, description="kota/area toko (opsional); bila kosong AI dilarang menyebut lokasi")
+    model_config = {"json_schema_extra": {"examples": [{
+        "products": [
+            {"name": "Pizza Margherita Klasik", "price": 65000},
+            {"name": "Pizza Pepperoni Supreme", "price": 78000},
+        ],
+        "channel": "instagram_caption",
+        "style": "promo",
+        "store_name": "Pizza Gaza",
+    }]}}
 
 
 class PromoResponse(BaseModel):
@@ -91,6 +100,12 @@ class RecommendRequest(BaseModel):
     session_events: List[SessionEvent] = Field(default_factory=list)
     purchased_product_ids: List[str] = Field(default_factory=list)
     exclude_product_ids: List[str] = Field(default_factory=list)
+    model_config = {"json_schema_extra": {"examples": [{
+        "store_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "k": 4,
+        "session_events": [{"product_id": "00000001-0000-4000-8000-000000000000", "jenis": "ADD_TO_CART"}],
+        "exclude_product_ids": ["00000001-0000-4000-8000-000000000000"],
+    }]}}
 
 
 class RecommendItem(BaseModel):

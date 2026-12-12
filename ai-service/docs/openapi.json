@@ -316,7 +316,24 @@
         "required": [
           "products"
         ],
-        "title": "PromoRequest"
+        "title": "PromoRequest",
+        "examples": [
+          {
+            "channel": "instagram_caption",
+            "products": [
+              {
+                "name": "Pizza Margherita Klasik",
+                "price": 65000
+              },
+              {
+                "name": "Pizza Pepperoni Supreme",
+                "price": 78000
+              }
+            ],
+            "store_name": "Pizza Gaza",
+            "style": "promo"
+          }
+        ]
       },
       "PromoResponse": {
         "properties": {
@@ -406,7 +423,22 @@
         "required": [
           "store_id"
         ],
-        "title": "RecommendRequest"
+        "title": "RecommendRequest",
+        "examples": [
+          {
+            "exclude_product_ids": [
+              "00000001-0000-4000-8000-000000000000"
+            ],
+            "k": 4,
+            "session_events": [
+              {
+                "jenis": "ADD_TO_CART",
+                "product_id": "00000001-0000-4000-8000-000000000000"
+              }
+            ],
+            "store_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+          }
+        ]
       },
       "RecommendResponse": {
         "properties": {
