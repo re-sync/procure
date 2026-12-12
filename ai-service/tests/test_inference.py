@@ -64,3 +64,10 @@ def test_produk_tak_dikenal_diabaikan(mini):
 def test_k_membatasi_jumlah(mini):
     _, hasil = inference.recommend("s1", 1, [], [], [])
     assert len(hasil) == 1
+
+def test_skor_nol_diurutkan_menurut_popularitas(mini):
+    # VIEW b: a berskor 0.8, sedangkan b dan c sama-sama 0.
+    # popularitas ["c", "b", "a"], jadi c harus mendahului b.
+    ev = [{"product_id": "b", "jenis": "VIEW"}]
+    _, hasil = inference.recommend("s1", 3, ev, [], [])
+    assert [p for p, _ in hasil] == ["a", "c", "b"]

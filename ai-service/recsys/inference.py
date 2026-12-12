@@ -62,9 +62,11 @@ def recommend(store_id, k, session_events, purchased_product_ids, exclude_produc
             vector[index[pid]] = w
         scores = store["similarity"] @ vector
         if scores.max() > 0:
-            urut = np.argsort(-scores, kind="stable")
-            hasil = [(store["product_ids"][i], float(scores[i])) for i in urut
-                     if store["product_ids"][i] not in buang]
+            pids = store["product_ids"]
+            rank = {p: i for i, p in enumerate(store["popularity"])}
+            # skor tertinggi dulu; seri (termasuk skor 0) diurutkan menurut popularitas
+            urut = sorted(range(len(pids)), key=lambda i: (-scores[i], rank.get(pids[i], len(pids))))
+            hasil = [(pids[i], float(scores[i])) for i in urut if pids[i] not in buang]
             return "ITEM_BASED_COSINE", hasil[:k]
 
     # tanpa riwayat (atau semua skor 0): popularitas
