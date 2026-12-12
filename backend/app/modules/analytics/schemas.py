@@ -20,14 +20,14 @@ class BusyHourItem(BaseModel):
 class PeriodComparison(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    current_start: str = Field(description="Awal 7 hari terakhir = 00.00 WIB, ditulis ISO 8601 UTC (inklusif)")
-    current_end: str = Field(description="Akhir 7 hari terakhir = waktu permintaan (ISO 8601 UTC, eksklusif)")
+    current_start: str = Field(description="Awal 7 hari penuh terakhir = 00.00 WIB tujuh tanggal sebelum hari ini, ditulis ISO 8601 UTC (inklusif)")
+    current_end: str = Field(description="Akhir 7 hari penuh terakhir = 00.00 WIB hari ini (ISO 8601 UTC, eksklusif); tanggal terakhir yang dihitung = kemarin")
     previous_start: str = Field(description="Awal 7 hari sebelumnya = 00.00 WIB, ditulis ISO 8601 UTC (inklusif)")
     previous_end: str = Field(description="Akhir 7 hari sebelumnya = current_start (eksklusif)")
-    current_revenue: int = Field(description="Omzet pesanan valid 7 hari terakhir")
+    current_revenue: int = Field(description="Omzet pesanan valid 7 hari penuh terakhir (tanpa hari ini)")
     previous_revenue: int = Field(description="Omzet pesanan valid 7 hari sebelumnya")
     revenue_change: int = Field(description="Selisih omzet: current_revenue - previous_revenue")
-    current_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari terakhir")
+    current_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari penuh terakhir (tanpa hari ini)")
     previous_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari sebelumnya")
     valid_orders_change: int = Field(description="Selisih pesanan valid: current - previous")
 
