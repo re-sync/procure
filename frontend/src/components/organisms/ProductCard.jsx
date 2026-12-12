@@ -1,8 +1,70 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, ShoppingBag, AlertCircle } from 'lucide-react';
+import { Plus, Check, ShoppingBag, AlertCircle } from 'lucide-react';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
 import apiClient from '../../api/client.js';
+
+const display = { fontFamily: "'Inter Tight', 'Inter', sans-serif" };
+const focusRing =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A7C9B]';
+
+// Taste chips in palette colours: pedas = terracotta, gurih = amber, manis = green, others neutral.
+export function TasteChips({ tasteProfile, className = '' }) {
+  if (!tasteProfile) return null;
+  const tastes = tasteProfile
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const tone = (t) => {
+    const lower = t.toLowerCase();
+    if (lower.includes('pedas')) return 'border-[#C85A4B]/35 bg-[#C85A4B]/12 text-[#A94738] dark:text-[#E08A7D]';
+    if (lower.includes('gurih')) return 'border-[#D4A338]/35 bg-[#D4A338]/15 text-[#9A7418] dark:text-[#E3BB5C]';
+    if (lower.includes('manis')) return 'border-[#4E8752]/30 bg-[#4E8752]/12 text-[#3E7342] dark:text-[#8CC490]';
+    return 'border-line bg-page text-muted';
+  };
+  return (
+    <div className={`flex flex-wrap gap-1 ${className}`}>
+      {tastes.map((taste, i) => (
+        <span key={i} className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tone(taste)}`}>
+          {taste}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// "Pesan" pill. Briefly turns into a green check after adding, so the shopper sees it worked.
+export function AddToCartButton({ onAdd, disabled = false, className = '' }) {
+  const [added, setAdded] = useState(false);
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(false), 1200);
+    return () => clearTimeout(t);
+  }, [added]);
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (disabled) return;
+        onAdd();
+        setAdded(true);
+      }}
+      className={`inline-flex min-h-[38px] min-w-[84px] items-center justify-center gap-1 rounded-full px-4 text-xs font-semibold transition ${focusRing} ${
+        disabled
+          ? 'cursor-not-allowed bg-line text-muted'
+          : added
+            ? 'bg-[#4E8752] text-[#FAF7F0] cursor-pointer'
+            : 'bg-ink text-page hover:opacity-90 cursor-pointer tap-press'
+      } ${className}`}
+    >
+      {disabled ? null : added ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+      <span>{disabled ? 'Habis' : added ? 'Ditambah' : 'Pesan'}</span>
+    </button>
+  );
+}
 
 export default function ProductCard({ product, storeId, onProductClick }) {
   const { addToCart } = useCart();
@@ -11,9 +73,9 @@ export default function ProductCard({ product, storeId, onProductClick }) {
   const viewLoggedRef = useRef(false);
 
   const effectiveStoreId = storeId || product?.store_id;
-  const isOutOfStock =
-    (product?.stock !== undefined && product?.stock <= 0) || product?.is_active === false;
+  const isOutOfStock = (product?.stock !== undefined && product?.stock <= 0) || product?.is_active === false;
 
+  // Log a VIEW event once, when the card is first seen (unchanged)
   useEffect(() => {
     if (!product?.id || !effectiveStoreId || viewLoggedRef.current) return;
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
@@ -24,11 +86,7 @@ export default function ProductCard({ product, storeId, onProductClick }) {
         if (entry && entry.isIntersecting && !viewLoggedRef.current) {
           viewLoggedRef.current = true;
           apiClient
-            .post('/events', {
-              store_id: effectiveStoreId,
-              product_id: product.id,
-              jenis: 'VIEW',
-            })
+            .post('/events', { store_id: effectiveStoreId, product_id: product.id, jenis: 'VIEW' })
             .catch(() => {});
           observer.disconnect();
         }
@@ -36,10 +94,7 @@ export default function ProductCard({ product, storeId, onProductClick }) {
       { threshold: 0.2 }
     );
 
-    if (cardRef.current) {
-      observer.observe(cardRef.current);
-    }
-
+    if (cardRef.current) observer.observe(cardRef.current);
     return () => observer.disconnect();
   }, [product?.id, effectiveStoreId]);
 
@@ -47,22 +102,14 @@ export default function ProductCard({ product, storeId, onProductClick }) {
     if (!viewLoggedRef.current && product?.id && effectiveStoreId) {
       viewLoggedRef.current = true;
       apiClient
-        .post('/events', {
-          store_id: effectiveStoreId,
-          product_id: product.id,
-          jenis: 'VIEW',
-        })
+        .post('/events', { store_id: effectiveStoreId, product_id: product.id, jenis: 'VIEW' })
         .catch(() => {});
     }
-    if (onProductClick) {
-      onProductClick(product);
-    }
+    if (onProductClick) onProductClick(product);
   };
 
-  const handleAddToCart = (e) => {
-    e.stopPropagation();
+  const handleAddToCart = () => {
     if (isOutOfStock) return;
-
     addToCart(
       {
         id: product.id,
@@ -75,117 +122,65 @@ export default function ProductCard({ product, storeId, onProductClick }) {
     );
   };
 
-  const renderTasteBadges = () => {
-    if (!product?.taste_profile) return null;
-    const tastes = product.taste_profile
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
-
-    return (
-      <div className="flex flex-wrap gap-1 mt-2">
-        {tastes.map((taste, index) => {
-          const lower = taste.toLowerCase();
-          let colorClass = 'bg-stone-100 text-stone-700 border-stone-200';
-          if (lower.includes('pedas')) {
-            colorClass = 'bg-red-50 text-red-700 border-red-200';
-          } else if (lower.includes('gurih')) {
-            colorClass = 'bg-amber-50 text-amber-900 border-amber-200';
-          } else if (lower.includes('manis')) {
-            colorClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
-          }
-
-          return (
-            <span
-              key={index}
-              className={`text-[11px] font-medium px-2 py-0.5 rounded border ${colorClass}`}
-            >
-              {taste}
-            </span>
-          );
-        })}
-      </div>
-    );
-  };
-
   return (
     <article
       ref={cardRef}
       onClick={handleCardClick}
-      className={`group bg-white rounded-lg border border-stone-200 hover:border-amber-400 overflow-hidden transition-colors flex flex-col justify-between cursor-pointer relative ${
-        isOutOfStock ? 'opacity-70 bg-stone-50' : ''
+      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-[28px] border border-line bg-card text-ink transition duration-300 hover:-translate-y-1 hover:shadow-[0_1px_2px_rgba(110,104,95,0.18),0_12px_24px_-8px_rgba(110,104,95,0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+        isOutOfStock ? 'opacity-70' : ''
       }`}
     >
-      <div className="relative aspect-[4/3] w-full bg-stone-100 overflow-hidden">
+      {/* Photo */}
+      <div className="relative m-2 aspect-[4/3] overflow-hidden rounded-[22px] bg-page">
         {product?.image_url && !imageError ? (
           <img
             src={product.image_url}
             alt={product.name}
             onError={() => setImageError(true)}
-            className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-200"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05] motion-reduce:group-hover:scale-100"
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-400 p-4">
-            <ShoppingBag className="w-8 h-8 text-stone-400 mb-1" />
-            <span className="text-xs text-stone-600 font-medium text-center line-clamp-1">
-              {product?.category || 'Menu Toko'}
-            </span>
+          <div className="flex h-full w-full flex-col items-center justify-center p-4 text-muted">
+            <ShoppingBag className="mb-1 h-8 w-8" />
+            <span className="line-clamp-1 text-center text-xs font-medium">{product?.category || 'Menu Toko'}</span>
           </div>
         )}
 
         {product?.category && (
-          <span className="absolute top-2 left-2 bg-stone-900/80 text-white text-[11px] font-medium px-2 py-0.5 rounded">
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#1C1A17]/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#FAF7F0] backdrop-blur">
             {product.category}
           </span>
         )}
 
         {isOutOfStock && (
-          <div className="absolute inset-0 bg-stone-900/50 flex items-center justify-center p-2">
-            <span className="bg-red-700 text-white text-xs font-bold px-2.5 py-1 rounded inline-flex items-center space-x-1">
-              <AlertCircle className="w-3.5 h-3.5 mr-1" />
+          <div className="absolute inset-0 flex items-center justify-center bg-[#1C1A17]/55 p-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#C85A4B] px-3 py-1 text-xs font-bold text-[#FAF7F0]">
+              <AlertCircle className="h-3.5 w-3.5" />
               Habis Sementara
             </span>
           </div>
         )}
       </div>
 
-      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
+      {/* Text */}
+      <div className="flex flex-1 flex-col justify-between px-4 pb-4 pt-2">
         <div>
-          <h3 className="font-semibold text-stone-900 group-hover:text-amber-700 transition-colors text-sm sm:text-base line-clamp-2 leading-snug">
+          <h3 className="line-clamp-2 text-base font-medium leading-snug tracking-[-0.01em]" style={display}>
             {product?.name}
           </h3>
-
-          {product?.description && (
-            <p className="text-xs text-stone-600 line-clamp-2 mt-1 leading-relaxed">
-              {product.description}
-            </p>
-          )}
-
-          {renderTasteBadges()}
+          {product?.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{product.description}</p>}
+          <TasteChips tasteProfile={product?.taste_profile} className="mt-2.5" />
         </div>
 
-        <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
           <div>
-            <span className="text-[11px] text-stone-500 block">Harga</span>
-            <span className="text-sm sm:text-base font-bold text-stone-900">
+            <span className="block text-[11px] text-muted">Harga</span>
+            <span className="text-lg font-medium tracking-[-0.02em]" style={display}>
               {formatRupiah(product?.price)}
             </span>
           </div>
-
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className={`min-h-[38px] min-w-[76px] inline-flex items-center justify-center space-x-1 px-3 py-1.5 rounded text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 ${
-              isOutOfStock
-                ? 'bg-stone-200 text-stone-500 cursor-not-allowed'
-                : 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer tap-press'
-            }`}
-          >
-            {!isOutOfStock && <Plus className="w-3.5 h-3.5" />}
-            <span>{isOutOfStock ? 'Habis' : 'Pesan'}</span>
-          </button>
+          <AddToCartButton onAdd={handleAddToCart} disabled={isOutOfStock} />
         </div>
       </div>
     </article>

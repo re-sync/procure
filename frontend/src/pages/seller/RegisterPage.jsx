@@ -1,9 +1,87 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Store, UserPlus, AlertCircle } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
-import FormField from '../../components/molecules/FormField.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import ThemeToggle from '../../components/atoms/ThemeToggle.jsx';
+
+const BRAND_NAME = 'RE:SYNC';
+const SUPPORT_EMAIL = 'support@resync.com';
+
+// Side panel video, in frontend/public/. Leave null to show the empty panel for now.
+// Example: const PANEL_VIDEO_SRC = '/register-panel.webm';
+const PANEL_VIDEO_SRC = '/video2flower.mp4'; 
+
+// Blurred background video behind the whole page (same one as the login page).
+const BG_VIDEO_SRC = '/autoplaypagelogin.mp4';
+
+const display = { fontFamily: "'Inter Tight', 'Inter', sans-serif" };
+
+function PageVideo() {
+  const [ok, setOk] = useState(Boolean(BG_VIDEO_SRC));
+  if (!ok) return null; // missing file: the gradient shows instead
+
+  return (
+    <>
+      <video
+        className="absolute inset-0 -z-20 h-full w-full scale-110 object-cover blur-md motion-reduce:hidden"
+        src={BG_VIDEO_SRC}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        onError={() => setOk(false)}
+      />
+      <div className="absolute inset-0 -z-10 bg-stone-950/30 dark:bg-stone-950/55" />
+    </>
+  );
+}
+
+// Video-only side panel. Empty (plain colour) until PANEL_VIDEO_SRC is set.
+function PanelVideo() {
+  if (!PANEL_VIDEO_SRC) return null;
+  return (
+    <video
+      className="absolute inset-0 h-full w-full object-cover"
+      src={PANEL_VIDEO_SRC}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-hidden="true"
+    />
+  );
+}
+
+// Themed form field (label + input or textarea). Local to this page so it follows light and dark mode
+// without changing the shared FormField used elsewhere.
+const inputCls =
+  'w-full rounded-lg border border-line bg-page px-3 text-sm text-ink placeholder:text-muted outline-none transition ' +
+  'focus:border-brand focus:ring-2 focus:ring-brand/20 ' +
+  // Chrome autofill paints inputs light blue; this keeps them on the theme colours instead
+  'autofill:shadow-[inset_0_0_0_1000px_rgb(var(--page))] autofill:[-webkit-text-fill-color:rgb(var(--ink))]';
+
+function FormField({ id, label, as = 'input', ...props }) {
+  const Tag = as;
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-semibold text-ink mb-1.5">
+        {label}
+        {props.required && <span className="text-[#C85A4B]"> *</span>}
+      </label>
+      <Tag
+        id={id}
+        className={`${inputCls} ${as === 'textarea' ? 'py-2.5 resize-y' : 'min-h-[42px]'}`}
+        {...props}
+      />
+    </div>
+  );
+}
+
+const toSlug = (str) => str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -31,8 +109,8 @@ export default function RegisterPage() {
     setFormData((prev) => {
       const updated = { ...prev, [name]: value };
       // Auto-generate slug from store_name if store_slug hasn't been manually diverged
-      if (name === 'store_name' && (!prev.store_slug || prev.store_slug === prev.store_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''))) {
-        updated.store_slug = value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      if (name === 'store_name' && (!prev.store_slug || prev.store_slug === toSlug(prev.store_name))) {
+        updated.store_slug = toSlug(value);
       }
       return updated;
     });
@@ -49,128 +127,150 @@ export default function RegisterPage() {
 
     const res = await register(formData);
     if (res.success) {
-      navigate('/seller/dashboard');
+      navigate('/seller/onboarding');
     } else {
       setError(res.error);
     }
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4 py-8">
-      <div className="max-w-lg w-full bg-white border border-stone-200 rounded-lg p-6 sm:p-8">
-        <div className="text-center mb-6">
-          <div className="inline-flex p-2.5 bg-amber-50 text-amber-700 rounded mb-2">
-            <Store className="w-6 h-6" />
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Daftarkan Toko Kuliner</h1>
-          <p className="text-xs sm:text-sm text-stone-600 mt-1">Buka etalase digital untuk usaha makanan & minuman Anda</p>
+    <div className="relative isolate overflow-hidden min-h-screen bg-gradient-to-br from-card via-page to-card flex items-center justify-center p-4 sm:p-6">
+      <PageVideo />
+      {/* Kartu utama */}
+      <div className="animate-wall-stick flex w-full max-w-5xl rounded-2xl bg-page shadow-xl shadow-black/10 ring-1 ring-line lg:min-h-[640px] lg:p-2">
+        {/* Kiri: form */}
+        <div className="flex flex-1 flex-col px-5 py-5 sm:px-8 sm:py-6">
+          <header className="flex items-center justify-end gap-4">
+            <p className="text-xs text-muted">
+              Sudah punya toko?{' '}
+              <Link to="/seller/login" className="font-semibold text-ink underline-offset-2 hover:underline">
+                Masuk
+              </Link>
+            </p>
+            <ThemeToggle />
+          </header>
+
+          <main className="flex flex-1 items-center justify-center py-8">
+            <div className="w-full max-w-md">
+              <div className="text-center mb-6">
+                <h1 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-ink" style={display}>
+                  Daftarkan Toko Kuliner
+                </h1>
+                <p className="text-xs sm:text-sm text-muted mt-1">
+                  Buka etalase digital untuk usaha makanan & minuman Anda
+                </p>
+              </div>
+
+              <AlertBanner variant="error" className="mb-4">
+                {error}
+              </AlertBanner>
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FormField
+                    id="reg_name"
+                    label="Nama Pemilik"
+                    type="text"
+                    name="full_name"
+                    required
+                    value={formData.full_name}
+                    onChange={handleChange}
+                    placeholder="Nama lengkap pemilik"
+                  />
+                  <FormField
+                    id="reg_phone"
+                    label="Nomor WhatsApp Toko"
+                    type="tel"
+                    name="phone"
+                    required
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="081234567890"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FormField
+                    id="reg_email"
+                    label="Email Akun Toko"
+                    type="email"
+                    name="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="kontak@tokomu.com"
+                  />
+                  <FormField
+                    id="reg_pass"
+                    label="Kata Sandi"
+                    type="password"
+                    name="password"
+                    required
+                    minLength={6}
+                    value={formData.password}
+                    onChange={handleChange}
+                    placeholder="Minimal 6 karakter"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FormField
+                    id="reg_store_name"
+                    label="Nama Usaha / Toko"
+                    type="text"
+                    name="store_name"
+                    required
+                    value={formData.store_name}
+                    onChange={handleChange}
+                    placeholder="Contoh: Pizza Gaza"
+                  />
+                  <FormField
+                    id="reg_slug"
+                    label="Tautan Web (Slug)"
+                    type="text"
+                    name="store_slug"
+                    required
+                    value={formData.store_slug}
+                    onChange={handleChange}
+                    placeholder="pizza-gaza"
+                  />
+                </div>
+
+                <FormField
+                  id="reg_address"
+                  label="Alamat Dapur / Toko (Opsional)"
+                  as="textarea"
+                  name="address"
+                  rows={2}
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="Jalan, kelurahan, kota untuk patokan pembeli"
+                />
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full min-h-[42px] mt-2 flex items-center justify-center gap-2 rounded-lg bg-brand hover:bg-brand-hover text-brand-ink font-semibold text-sm transition disabled:opacity-50 cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>{loading ? 'Mendaftarkan Toko...' : 'Daftar Toko Sekarang'}</span>
+                </button>
+              </form>
+            </div>
+          </main>
+
+          <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted">
+            <span>© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved.</span>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="underline-offset-2 hover:text-ink hover:underline">
+              {SUPPORT_EMAIL}
+            </a>
+          </footer>
         </div>
 
-        {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-800 p-3 rounded text-xs sm:text-sm flex items-start space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField
-              id="reg_name"
-              label="Nama Pemilik"
-              type="text"
-              name="full_name"
-              required
-              value={formData.full_name}
-              onChange={handleChange}
-              placeholder="Nama lengkap pemilik"
-            />
-            <FormField
-              id="reg_phone"
-              label="Nomor WhatsApp Toko"
-              type="tel"
-              name="phone"
-              required
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="081234567890"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField
-              id="reg_email"
-              label="Email Akun Toko"
-              type="email"
-              name="email"
-              required
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="kontak@tokomu.com"
-            />
-            <FormField
-              id="reg_pass"
-              label="Kata Sandi"
-              type="password"
-              name="password"
-              required
-              minLength={6}
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Minimal 6 karakter"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField
-              id="reg_store_name"
-              label="Nama Usaha / Toko"
-              type="text"
-              name="store_name"
-              required
-              value={formData.store_name}
-              onChange={handleChange}
-              placeholder="Contoh: Pizza Gaza"
-            />
-            <FormField
-              id="reg_slug"
-              label="Tautan Web (Slug)"
-              type="text"
-              name="store_slug"
-              required
-              value={formData.store_slug}
-              onChange={handleChange}
-              placeholder="pizza-gaza"
-            />
-          </div>
-
-          <FormField
-            id="reg_address"
-            label="Alamat Dapur / Toko (Opsional)"
-            as="textarea"
-            name="address"
-            rows={2}
-            value={formData.address}
-            onChange={handleChange}
-            placeholder="Jalan, kelurahan, kota untuk patokan pembeli"
-          />
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full min-h-[42px] flex items-center justify-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 rounded transition disabled:opacity-50 mt-2 text-sm cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{loading ? 'Mendaftarkan Toko...' : 'Daftar Toko Sekarang'}</span>
-          </button>
-        </form>
-
-        <div className="mt-5 text-center text-xs text-stone-600">
-          Sudah memiliki akun toko?{' '}
-          <Link to="/seller/login" className="text-amber-800 font-semibold hover:underline">
-            Masuk di sini
-          </Link>
-        </div>
+        {/* Kanan: panel video, hanya di layar lg ke atas */}
+        <aside className="relative hidden flex-1 overflow-hidden rounded-xl bg-card lg:block">
+          <PanelVideo />
+        </aside>
       </div>
     </div>
   );

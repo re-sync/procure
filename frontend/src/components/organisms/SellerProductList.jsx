@@ -1,211 +1,223 @@
 import React from 'react';
 import { Package, Sparkles, Edit2, Eye, Trash2 } from 'lucide-react';
-import Badge from '../atoms/Badge.jsx';
 import { formatRupiah } from '../../utils/format.js';
 
-const stockBadgeVariant = (stock) => (stock > 5 ? 'emerald' : stock > 0 ? 'amber' : 'red');
+const display = { fontFamily: "'Inter Tight', 'Inter', sans-serif" };
+const focusRing =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A7C9B]';
 
-function ProductThumb({ product, sizeClass = 'w-10 h-10' }) {
+// Small rounded labels. Stock uses the palette's status colours: Success, Warning, Error.
+function Chip({ tone = 'neutral', children }) {
+  const tones = {
+    neutral: 'border-line bg-page text-muted',
+    success: 'border-[#4E8752]/30 bg-[#4E8752]/12 text-[#3E7342] dark:text-[#8CC490]',
+    warning: 'border-[#D4A338]/35 bg-[#D4A338]/15 text-[#9A7418] dark:text-[#E3BB5C]',
+    error: 'border-[#C85A4B]/35 bg-[#C85A4B]/12 text-[#A94738] dark:text-[#E08A7D]',
+  };
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+const stockTone = (stock) => (stock > 5 ? 'success' : stock > 0 ? 'warning' : 'error');
+
+function ProductThumb({ product, sizeClass = 'w-11 h-11' }) {
   if (product.image_url) {
     return (
       <img
         src={product.image_url}
         alt={product.name}
-        className={`${sizeClass} object-cover rounded border border-stone-200 shrink-0`}
+        className={`${sizeClass} shrink-0 rounded-2xl border border-line object-cover`}
       />
     );
   }
   return (
-    <div
-      className={`${sizeClass} bg-stone-100 text-stone-500 rounded flex items-center justify-center shrink-0`}
-    >
-      <Package className="w-4 h-4" />
+    <div className={`${sizeClass} flex shrink-0 items-center justify-center rounded-2xl border border-line bg-page text-muted`}>
+      <Package className="h-4 w-4" />
     </div>
   );
 }
 
+// Show/hide toggle as a real switch: the knob slides and the label changes.
 function StatusToggleButton({ product, onToggle }) {
+  const on = Boolean(product.is_active);
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={on}
       onClick={() => onToggle(product)}
-      className={`inline-flex items-center space-x-1.5 text-xs font-medium px-2.5 py-1 rounded border transition cursor-pointer ${
-        product.is_active
-          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-          : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'
-      }`}
-      title={`Klik untuk ${product.is_active ? 'sembunyikan' : 'tampilkan'} menu`}
+      title={`Klik untuk ${on ? 'sembunyikan' : 'tampilkan'} menu`}
       aria-label={`Ubah status ketersediaan ${product.name}`}
+      className={`group inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs font-semibold transition cursor-pointer ${focusRing} ${
+        on ? 'bg-[#4E8752]/12 text-[#3E7342] dark:text-[#8CC490]' : 'bg-line text-muted'
+      }`}
     >
       <span
-        className={`w-2 h-2 rounded-full ${product.is_active ? 'bg-emerald-600' : 'bg-stone-500'}`}
-      />
-      <span>{product.is_active ? 'Tampil' : 'Disembunyikan'}</span>
+        className={`relative h-5 w-9 rounded-full transition-colors duration-300 ${on ? 'bg-[#4E8752]' : 'bg-muted/40'}`}
+      >
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#FAF7F0] shadow transition-[left] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+            on ? 'left-[18px]' : 'left-0.5'
+          }`}
+        />
+      </span>
+      <span>{on ? 'Tampil' : 'Disembunyikan'}</span>
     </button>
   );
 }
 
-export default function SellerProductList({
-  products,
-  onToggleActive,
-  onViewDetail,
-  onEdit,
-  onDelete,
-  onPromo,
-}) {
+// Round icon button with a hidden-but-readable label for screen readers.
+function IconAction({ label, onClick, danger = false, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer ${focusRing} ${
+        danger
+          ? 'border-[#C85A4B]/30 text-[#C85A4B] hover:bg-[#C85A4B] hover:text-[#FAF7F0]'
+          : 'border-line text-ink hover:bg-ink hover:text-page'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function PromoButton({ onClick, className = '' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-semibold text-page transition hover:opacity-90 cursor-pointer ${focusRing} ${className}`}
+    >
+      <Sparkles className="h-3.5 w-3.5" />
+      <span>Promosi</span>
+    </button>
+  );
+}
+
+export default function SellerProductList({ products, onToggleActive, onViewDetail, onEdit, onDelete, onPromo }) {
   return (
     <>
-      <div className="md:hidden space-y-3">
-        {products.map((product) => (
-          <div key={product.id} className="bg-white border border-stone-200 rounded-lg p-3.5 space-y-3">
+      {/* Phones: one card per menu item */}
+      <div className="space-y-3 md:hidden">
+        {products.map((product, i) => (
+          <div
+            key={product.id}
+            className="space-y-4 rounded-3xl border border-line bg-card p-4 text-ink"
+          >
             <div className="flex items-start gap-3">
-              <ProductThumb product={product} sizeClass="w-12 h-12" />
+              <ProductThumb product={product} sizeClass="w-14 h-14" />
               <div className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => onViewDetail(product)}
-                  className="font-semibold text-sm text-stone-900 hover:text-amber-700 truncate block text-left w-full cursor-pointer"
+                  className={`block w-full truncate rounded text-left text-base font-medium tracking-[-0.01em] hover:underline cursor-pointer ${focusRing}`}
+                  style={display}
                 >
                   {product.name}
                 </button>
-                <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                  <Badge variant="neutral">{product.category}</Badge>
-                  <Badge variant={stockBadgeVariant(product.stock)}>{product.stock} porsi</Badge>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <Chip>{product.category}</Chip>
+                  <Chip tone={stockTone(product.stock)}>{product.stock} porsi</Chip>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-stone-100">
-              <span className="text-sm font-bold text-stone-900">{formatRupiah(product.price)}</span>
+            <div className="flex items-center justify-between border-t border-line pt-3">
+              <span className="text-lg font-medium tracking-[-0.02em]" style={display}>
+                {formatRupiah(product.price)}
+              </span>
               <StatusToggleButton product={product} onToggle={onToggleActive} />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => onViewDetail(product)}
-                className="min-h-[44px] inline-flex items-center justify-center space-x-1.5 text-xs font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 px-3 py-2 rounded transition cursor-pointer tap-press-sm"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Detail</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onPromo(product.id)}
-                className="min-h-[44px] inline-flex items-center justify-center space-x-1.5 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-2 rounded transition cursor-pointer tap-press-sm"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-                <span>Promosi</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onEdit(product)}
-                className="min-h-[44px] inline-flex items-center justify-center space-x-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 px-3 py-2 rounded transition cursor-pointer tap-press-sm"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-                <span>Edit</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(product)}
-                className="min-h-[44px] inline-flex items-center justify-center space-x-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-2 rounded transition cursor-pointer tap-press-sm"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Hapus</span>
-              </button>
+            <div className="flex items-center gap-2">
+              <PromoButton onClick={() => onPromo(product.id)} className="min-h-[44px] flex-1" />
+              <IconAction label={`Lihat detail ${product.name}`} onClick={() => onViewDetail(product)}>
+                <Eye className="h-4 w-4" />
+              </IconAction>
+              <IconAction label={`Edit ${product.name}`} onClick={() => onEdit(product)}>
+                <Edit2 className="h-4 w-4" />
+              </IconAction>
+              <IconAction label={`Hapus ${product.name}`} onClick={() => onDelete(product)} danger>
+                <Trash2 className="h-4 w-4" />
+              </IconAction>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="hidden md:block bg-white rounded-lg border border-stone-200 overflow-hidden">
+      {/* Tablet and up: table inside a rounded tile */}
+      <div className="hidden overflow-hidden rounded-[28px] border border-line bg-card text-ink md:block">
         <div
           tabIndex={0}
           role="region"
           aria-label="Daftar menu toko"
-          className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7C9B]"
         >
-          <table className="w-full text-left text-xs sm:text-sm text-stone-700">
-            <thead className="bg-stone-50 border-b border-stone-200 text-xs font-semibold text-stone-700">
+          <table className="w-full text-left text-sm text-ink">
+            <thead className="border-b border-line text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
-                <th className="px-4 py-3">Menu</th>
-                <th className="px-4 py-3">Kategori</th>
-                <th className="px-4 py-3">Harga</th>
-                <th className="px-4 py-3">Stok</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
+                <th className="px-5 py-4">Menu</th>
+                <th className="px-5 py-4">Kategori</th>
+                <th className="px-5 py-4">Harga</th>
+                <th className="px-5 py-4">Stok</th>
+                <th className="px-5 py-4">Status</th>
+                <th className="px-5 py-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
-              {products.map((product) => (
-                <tr key={product.id} className="hover:bg-stone-50 transition">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center space-x-2.5">
+            <tbody className="divide-y divide-line">
+              {products.map((product, i) => (
+                <tr
+                  key={product.id}
+                  className="transition-colors hover:bg-page/60"
+                >
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3">
                       <ProductThumb product={product} />
                       <div className="min-w-0">
-                        <p className="font-semibold text-stone-900 truncate">{product.name}</p>
+                        <button
+                          type="button"
+                          onClick={() => onViewDetail(product)}
+                          className={`block max-w-[260px] truncate rounded text-left font-semibold hover:underline cursor-pointer ${focusRing}`}
+                        >
+                          {product.name}
+                        </button>
                         {product.taste_profile && (
-                          <p className="text-[11px] text-stone-600 truncate">
-                            Rasa: {product.taste_profile}
-                          </p>
+                          <p className="max-w-[260px] truncate text-[11px] text-muted">Rasa: {product.taste_profile}</p>
                         )}
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <Badge variant="neutral" className="text-xs">
-                      {product.category}
-                    </Badge>
+                  <td className="whitespace-nowrap px-5 py-3.5">
+                    <Chip>{product.category}</Chip>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap font-bold text-stone-900">
+                  <td className="whitespace-nowrap px-5 py-3.5 font-medium tracking-[-0.01em]" style={display}>
                     {formatRupiah(product.price)}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <Badge variant={stockBadgeVariant(product.stock)} className="text-xs">
-                      {product.stock} porsi
-                    </Badge>
+                  <td className="whitespace-nowrap px-5 py-3.5">
+                    <Chip tone={stockTone(product.stock)}>{product.stock} porsi</Chip>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-5 py-3.5">
                     <StatusToggleButton product={product} onToggle={onToggleActive} />
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-right">
-                    <div className="inline-flex items-center space-x-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onViewDetail(product)}
-                        title={`Lihat detail ${product.name}`}
-                        aria-label={`Lihat detail ${product.name}`}
-                        className="inline-flex items-center space-x-1 text-xs font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 px-2.5 py-1 rounded transition cursor-pointer"
-                      >
-                        <Eye className="w-3 h-3" />
-                        <span>Detail</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onPromo(product.id)}
-                        className="inline-flex items-center space-x-1 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded transition cursor-pointer"
-                      >
-                        <Sparkles className="w-3 h-3 text-amber-700" />
-                        <span>Promosi</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onEdit(product)}
-                        className="inline-flex items-center space-x-1 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 px-2.5 py-1 rounded transition cursor-pointer"
-                      >
-                        <Edit2 className="w-3 h-3" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(product)}
-                        title={`Hapus ${product.name}`}
-                        aria-label={`Hapus ${product.name}`}
-                        className="inline-flex items-center space-x-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded transition cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Hapus</span>
-                      </button>
+                  <td className="whitespace-nowrap px-5 py-3.5">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <PromoButton onClick={() => onPromo(product.id)} className="h-9" />
+                      <IconAction label={`Lihat detail ${product.name}`} onClick={() => onViewDetail(product)}>
+                        <Eye className="h-4 w-4" />
+                      </IconAction>
+                      <IconAction label={`Edit ${product.name}`} onClick={() => onEdit(product)}>
+                        <Edit2 className="h-4 w-4" />
+                      </IconAction>
+                      <IconAction label={`Hapus ${product.name}`} onClick={() => onDelete(product)} danger>
+                        <Trash2 className="h-4 w-4" />
+                      </IconAction>
                     </div>
                   </td>
                 </tr>
