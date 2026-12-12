@@ -1,0 +1,534 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Layanan AI Pizza Gaza",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/promo": {
+      "post": {
+        "summary": "Promo",
+        "operationId": "promo_v1_promo_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "X-API-Key salah (hanya bila AI_SERVICE_KEY diset)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recommend": {
+      "post": {
+        "summary": "Recommend",
+        "operationId": "recommend_v1_recommend_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "X-API-Key salah (hanya bila AI_SERVICE_KEY diset)"
+          },
+          "404": {
+            "description": "store_id tidak dikenal model"
+          },
+          "503": {
+            "description": "Artefak model belum termuat"
+          },
+          "500": {
+            "description": "Kegagalan tak terduga"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "PromoImage": {
+        "properties": {
+          "mime_type": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Mime Type"
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Data",
+            "description": "isi foto dalam base64 (tanpa awalan data:)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mime_type",
+          "data"
+        ],
+        "title": "PromoImage"
+      },
+      "PromoProduct": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Price"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "price"
+        ],
+        "title": "PromoProduct"
+      },
+      "PromoRequest": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/PromoProduct"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Products"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/PromoImage"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Images",
+            "description": "foto produk opsional, maks 3"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp_status",
+              "instagram_caption",
+              "facebook_post",
+              "tiktok_caption"
+            ],
+            "title": "Channel",
+            "default": "whatsapp_status"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "santai",
+              "formal",
+              "promo"
+            ],
+            "title": "Style",
+            "default": "santai"
+          },
+          "custom_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Note",
+            "description": "pesan khusus tambahan dari seller"
+          },
+          "store_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Name",
+            "description": "nama toko, boleh disebut di teks"
+          },
+          "store_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Location",
+            "description": "kota/area toko (opsional); bila kosong AI dilarang menyebut lokasi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products"
+        ],
+        "title": "PromoRequest",
+        "examples": [
+          {
+            "channel": "instagram_caption",
+            "products": [
+              {
+                "name": "Pizza Margherita Klasik",
+                "price": 65000
+              },
+              {
+                "name": "Pizza Pepperoni Supreme",
+                "price": 78000
+              }
+            ],
+            "store_name": "Pizza Gaza",
+            "style": "promo"
+          }
+        ]
+      },
+      "PromoResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "template"
+            ],
+            "title": "Source"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "source",
+          "warnings"
+        ],
+        "title": "PromoResponse"
+      },
+      "RecommendItem": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "score"
+        ],
+        "title": "RecommendItem"
+      },
+      "RecommendRequest": {
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Store Id"
+          },
+          "k": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "K",
+            "default": 4
+          },
+          "session_events": {
+            "items": {
+              "$ref": "#/components/schemas/SessionEvent"
+            },
+            "type": "array",
+            "title": "Session Events"
+          },
+          "purchased_product_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Purchased Product Ids"
+          },
+          "exclude_product_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclude Product Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "store_id"
+        ],
+        "title": "RecommendRequest",
+        "examples": [
+          {
+            "exclude_product_ids": [
+              "00000001-0000-4000-8000-000000000000"
+            ],
+            "k": 4,
+            "session_events": [
+              {
+                "jenis": "ADD_TO_CART",
+                "product_id": "00000001-0000-4000-8000-000000000000"
+              }
+            ],
+            "store_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+          }
+        ]
+      },
+      "RecommendResponse": {
+        "properties": {
+          "strategy_used": {
+            "type": "string",
+            "enum": [
+              "ITEM_BASED_COSINE",
+              "TRUNCATED_SVD",
+              "POPULARITY_FALLBACK"
+            ],
+            "title": "Strategy Used"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendItem"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy_used",
+          "recommendations"
+        ],
+        "title": "RecommendResponse"
+      },
+      "SessionEvent": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "jenis": {
+            "type": "string",
+            "enum": [
+              "VIEW",
+              "ADD_TO_CART"
+            ],
+            "title": "Jenis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "jenis"
+        ],
+        "title": "SessionEvent"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
