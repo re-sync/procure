@@ -72,14 +72,17 @@ export function normalizePhone(phone) {
 export function validateCheckoutForm(formData = {}) {
   const errors = {};
   const name = (formData.customer_name || '').trim();
+  const nameLength = Array.from(name).length;
   const phone = formData.customer_phone ? String(formData.customer_phone).trim() : '';
   const address = (formData.customer_address || '').trim();
 
   // Validasi Nama
   if (!name) {
     errors.customer_name = 'Nama lengkap wajib diisi';
-  } else if (name.length < 2) {
+  } else if (nameLength < 2) {
     errors.customer_name = 'Nama lengkap minimal 2 karakter';
+  } else if (nameLength > 128) {
+    errors.customer_name = 'Nama lengkap maksimal 128 karakter';
   }
 
   // Validasi Nomor WhatsApp

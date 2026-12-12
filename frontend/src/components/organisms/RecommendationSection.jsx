@@ -32,8 +32,8 @@ function Panel({ children, className = '' }) {
   );
 }
 
-export default function RecommendationSection({ storeId }) {
-  const { addToCart } = useCart();
+export default function RecommendationSection({ storeId, products }) {
+  const { items, addToCart } = useCart();
   const [recommendations, setRecommendations] = useState([]);
   const [strategy, setStrategy] = useState('');
   const [loading, setLoading] = useState(true);
@@ -83,7 +83,11 @@ export default function RecommendationSection({ storeId }) {
     );
   }
 
-  if (recommendations.length === 0) return null;
+  const catalog = new Map(products.map((product) => [product.id, product]));
+  const availableRecommendations = recommendations
+    .map(({ id }) => catalog.get(id))
+    .filter((product) => product?.stock > 0);
+  if (availableRecommendations.length === 0) return null;
 
   return (
     <Panel>
@@ -101,7 +105,7 @@ export default function RecommendationSection({ storeId }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {recommendations.map((item) => (
+        {availableRecommendations.map((item) => (
           <div
             key={item.id}
             className="group flex flex-col overflow-hidden rounded-[24px] border border-line bg-card text-ink transition duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
@@ -141,12 +145,9 @@ export default function RecommendationSection({ storeId }) {
                   {formatRupiah(item.price)}
                 </span>
                 <AddToCartButton
-                  onAdd={() =>
-                    addToCart(
-                      { id: item.id, name: item.name, price: item.price, image_url: item.image_url, max_stock: 99 },
-                      storeId
-                    )
-                  }
+                  onAdd={() => addToCart(item.id)}
+                  disabled={(items.find(({ id }) => id === item.id)?.quantity ?? 0) >= item.stock}
+                  disabledLabel="Stok maksimal"
                   className="min-h-[34px] min-w-[76px] px-3"
                 />
               </div>

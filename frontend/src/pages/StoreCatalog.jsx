@@ -10,6 +10,7 @@ import Navbar from '../components/organisms/Navbar.jsx';
 import StoreHeader from '../components/organisms/StoreHeader.jsx';
 import StoreBanner from '../components/organisms/StoreBanner.jsx';
 import ProductCard from '../components/organisms/ProductCard.jsx';
+import ProductDetailModal from '../components/organisms/ProductDetailModal.jsx';
 import RecommendationSection from '../components/organisms/RecommendationSection.jsx';
 import CartDrawer from '../components/organisms/CartDrawer.jsx';
 import CheckoutModal from '../components/organisms/CheckoutModal.jsx';
@@ -90,14 +91,14 @@ function OwnerPreviewBar({ storeName }) {
   );
 }
 
-function StoreCatalogContent() {
-  const { slug } = useParams();
-  const { totalCount, totalAmount } = useCart();
+function StoreCatalogContent({ slug, catalog }) {
+  const { items, totalCount, totalAmount, addToCart } = useCart();
   const { isAuthenticated, seller } = useAuth();
   const isOwner = isAuthenticated && seller?.store?.slug === slug;
 
   const {
     store,
+    products,
     loading,
     error,
     categories,
@@ -107,10 +108,11 @@ function StoreCatalogContent() {
     setSearchQuery,
     filteredProducts,
     formattedWhatsAppUrl,
-  } = useStoreCatalog(slug);
+  } = catalog;
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   const handleCheckoutClick = () => {
     setIsCartOpen(false);
@@ -146,8 +148,7 @@ function StoreCatalogContent() {
           <div className="mx-auto max-w-lg">
             <EmptyBlock
               icon={<AlertCircle className="h-7 w-7 text-[#C85A4B]" />}
-              title="Toko tidak ditemukan"
-              description={`Toko dengan tautan /${slug} tidak ditemukan atau sedang tidak aktif.`}
+              title={error || 'Toko tidak ditemukan'}
               action={
                 <Link
                   to="/"
@@ -180,7 +181,7 @@ function StoreCatalogContent() {
 
         <StoreBanner store={store} />
 
-        <RecommendationSection storeId={store.id} />
+        <RecommendationSection storeId={store.id} products={products} />
 
         {/* Menu section: search (phones), category pills and count */}
         <section id="menu" className="scroll-mt-24 space-y-5">
@@ -220,7 +221,7 @@ function StoreCatalogContent() {
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} storeId={store.id} />
+                <ProductCard key={product.id} product={product} storeId={store.id} onProductClick={setSelectedProduct} />
               ))}
             </div>
           )}
@@ -256,20 +257,34 @@ function StoreCatalogContent() {
 
       <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} onCheckoutClick={handleCheckoutClick} />
 
+      <ProductDetailModal
+        isOpen={Boolean(selectedProduct)}
+        onClose={() => setSelectedProduct(null)}
+        product={selectedProduct}
+        onAdd={addToCart}
+        cartQuantity={items.find((item) => item.id === selectedProduct?.id)?.quantity ?? 0}
+      />
+
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
-        storeId={store.id}
         storeName={store.name}
       />
     </div>
   );
 }
 
-export default function StoreCatalog() {
+function StoreCatalogRoute({ slug }) {
+  const catalog = useStoreCatalog(slug);
+  const storeId = catalog.loading || catalog.error ? null : catalog.store?.id;
   return (
-    <CartProvider>
-      <StoreCatalogContent />
+    <CartProvider key={storeId ?? 'loading'} storeId={storeId} products={catalog.products}>
+      <StoreCatalogContent slug={slug} catalog={catalog} />
     </CartProvider>
   );
+}
+
+export default function StoreCatalog() {
+  const { slug } = useParams();
+  return <StoreCatalogRoute key={slug} slug={slug} />;
 }

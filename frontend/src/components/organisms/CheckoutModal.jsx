@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { CheckCircle2, MessageCircle, Loader2, ShoppingBag, ArrowRight, User, Phone, MapPin, FileText, X } from 'lucide-react';
 import { useCheckoutForm } from '../../hooks/useCheckoutForm.js';
 import AlertBanner from '../atoms/AlertBanner.jsx';
+import { getOrderStatusConfig } from '../../utils/checkoutValidation.js';
 import { formatRupiah } from '../../utils/format.js';
 
 const display = { fontFamily: "'Inter Tight', 'Inter', sans-serif" };
@@ -91,7 +92,7 @@ function Field({ id, label, required, icon, hint, error, as = 'input', ...props 
   );
 }
 
-export default function CheckoutModal({ isOpen, onClose, storeId: propStoreId, storeName }) {
+export default function CheckoutModal({ isOpen, onClose, storeName }) {
   const {
     items,
     totalAmount,
@@ -104,7 +105,8 @@ export default function CheckoutModal({ isOpen, onClose, storeId: propStoreId, s
     handleSubmit,
     handleWhatsAppClick,
     handleTrackOrderClick,
-  } = useCheckoutForm({ isOpen, onClose, propStoreId });
+  } = useCheckoutForm({ isOpen, onClose });
+  const orderStatus = orderResult && getOrderStatusConfig(orderResult.status);
 
   return (
     <Modal
@@ -117,7 +119,7 @@ export default function CheckoutModal({ isOpen, onClose, storeId: propStoreId, s
         orderResult
           ? 'Lanjutkan konfirmasi langsung ke penjual via WhatsApp'
           : storeName
-            ? `Pesanan langsung dikirim ke penjual ${storeName}`
+            ? `Lengkapi data untuk memesan dari ${storeName}`
             : 'Isi nama dan alamat pengiriman'
       }
       icon={
@@ -134,7 +136,7 @@ export default function CheckoutModal({ isOpen, onClose, storeId: propStoreId, s
           <h4 className="mb-1 text-2xl font-medium tracking-[-0.02em]" style={display}>
             Pesanan siap dikirim ke WhatsApp
           </h4>
-          <p className="mb-6 text-sm text-muted">
+          <p className="mb-6 text-sm text-muted" role="status">
             Halo <span className="font-semibold text-ink">{orderResult.customer_name}</span>, data pesanan sudah kami simpan.
             Klik tombol di bawah untuk membuka obrolan WhatsApp dengan penjual.
           </p>
@@ -142,7 +144,13 @@ export default function CheckoutModal({ isOpen, onClose, storeId: propStoreId, s
           <div className="mb-6 space-y-3 rounded-3xl border border-line bg-card p-4 text-left text-sm">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <span className="text-xs text-muted">Nomor pesanan</span>
-              <span className="rounded-full border border-line bg-page px-2.5 py-0.5 font-mono text-xs font-bold">{orderResult.id}</span>
+              <span className="break-all text-right font-mono text-xs font-bold">{orderResult.id}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+              <span className="text-xs text-muted">Status</span>
+              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${orderStatus.badgeClass}`}>
+                {orderStatus.label}
+              </span>
             </div>
             <div className="flex items-center justify-between border-b border-line pb-3">
               <span className="text-xs text-muted">Total pembayaran</span>
@@ -207,7 +215,7 @@ export default function CheckoutModal({ isOpen, onClose, storeId: propStoreId, s
             </div>
           </div>
 
-          <div className="space-y-3.5">
+          <fieldset disabled={loading} className="space-y-3.5">
             <Field
               id="customer_name"
               label="Nama Pemesan"
@@ -252,21 +260,21 @@ export default function CheckoutModal({ isOpen, onClose, storeId: propStoreId, s
               onChange={(e) => handleChange('customer_note', e.target.value)}
               placeholder="Misal: sambal dipisah, diantar jam 12"
             />
-          </div>
+          </fieldset>
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || items.length === 0}
             className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-page transition hover:opacity-90 disabled:opacity-50 cursor-pointer tap-press ${focusRing}`}
           >
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Menyiapkan Pesanan...
+                <span role="status">Pesanan sedang diproses…</span>
               </>
             ) : (
               <>
-                Lanjut Pesan via WhatsApp
+                Buat Pesanan
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
