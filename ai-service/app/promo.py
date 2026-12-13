@@ -25,16 +25,37 @@ STYLES = {
     "promo": "gaya promosi semangat dengan ajakan beli (call to action) yang jelas",
 }
 
+
 FEW_SHOT = """Contoh 1
 Produk: Pizza Gaza Special Meat Lovers (Rp85.000)
+Deskripsi: pizza dengan topping daging sapi, sosis, dan mozzarella.
 Kanal: status WhatsApp | Gaya: santai
-Hasil: Lagi laper berat? 🍕 Pizza Gaza Special Meat Lovers Rp85.000, daging sapi, sosis, dan pepperoni melimpah! Chat sekarang, kami siapin. 😋
+Hasil: Lagi pengen pizza? 🍕 Pizza Gaza Special Meat Lovers Rp85.000 dengan topping daging sapi, sosis, dan mozzarella. Yuk, pesan sekarang!
 
 Contoh 2
 Produk: Pizza Margherita Klasik (Rp65.000), Pizza Pepperoni Supreme (Rp78.000)
+Deskripsi: pizza dengan topping basil; pizza dengan topping pepperoni.
 Kanal: caption Instagram | Gaya: promo
-Hasil: Bingung pilih pizza? 🍕🧀 Pizza Margherita Klasik Rp65.000 yang segar dengan basil, atau Pizza Pepperoni Supreme Rp78.000 yang gurih dan sedikit pedas. Pesan sekarang sebelum kehabisan! #pizzagaza #pizzalover #promopizza"""
+Hasil: Dua pilihan pizza untuk menemani harimu! 🍕 Pizza Margherita Klasik Rp65.000 atau Pizza Pepperoni Supreme Rp78.000. Pilih favoritmu dan pesan sekarang! #pizzagaza #pizzalover #promopizza
 
+Contoh 3
+Produk: Pizza Chicken BBQ (Rp75.000)
+Deskripsi: pizza dengan topping ayam dan saus BBQ.
+Kanal: postingan Facebook | Gaya: formal
+Hasil: Nikmati Pizza Chicken BBQ Rp75.000 dengan topping ayam dan saus BBQ. Pilihan menarik untuk menemani waktu berkumpul bersama keluarga. Hubungi kami untuk pemesanan.
+
+Contoh 4
+Produk: Pizza Cheese Lover (Rp80.000)
+Deskripsi: pizza dengan topping keju.
+Kanal: caption TikTok | Gaya: santai
+Hasil: Tim pecinta keju merapat! 🧀 Pizza Cheese Lover Rp80.000 siap jadi pilihanmu! #pizzagaza #cheeselover #fyp
+
+Contoh 5
+Produk: Pizza Beef Sausage (Rp70.000)
+Deskripsi: pizza dengan topping sosis sapi.
+Kanal: caption Instagram | Gaya: santai
+Hasil: Lagi cari menu buat waktu santai? 🍕 Pizza Beef Sausage Rp70.000 dengan topping sosis sapi bisa jadi pilihanmu. Yuk, cobain! #pizzagaza #pizzalovers #kuliner
+"""
 
 def rupiah(n: int) -> str:
     return "Rp" + f"{int(n):,}".replace(",", ".")
@@ -65,8 +86,15 @@ def build_prompt(products: List[dict], channel: str, style: str, has_images: boo
     return (
         "Kamu penulis materi promosi untuk UMKM kuliner di Indonesia. Tulis dalam Bahasa Indonesia.\n"
         f"{aturan_foto}"
-        "ATURAN WAJIB: sebut SETIAP nama produk persis seperti di daftar dan cantumkan harganya persis "
-        "dalam format Rp..., jangan menambah produk, harga, diskon, atau klaim yang tidak ada di daftar. "
+        "ATURAN WAJIB:\n"
+        "1. Sebut SETIAP nama produk persis seperti di daftar dan cantumkan harganya persis dalam format Rp...\n"
+        "2. Jangan menambah produk, harga, diskon, promo, atau informasi yang tidak tersedia.\n"
+        "3. Gunakan hanya informasi bahan, topping, rasa, dan karakteristik yang tertulis dalam deskripsi produk atau benar-benar terlihat pada foto. Jangan menambahkan kata seperti 'premium', 'pilihan', 'melimpah', atau klaim kualitas lain jika tidak didukung informasi.\n"
+        "4. Hindari klaim berlebihan seperti 'paling enak', 'pasti bikin nagih', atau 'terbaik' jika tidak didukung data.\n"
+        "5. Gunakan deskripsi produk sebagai sumber informasi utama. Jika deskripsi kosong, promosikan berdasarkan nama produk tanpa mengarang detail.\n"
+        "6. Buat kalimat natural, tidak monoton, menggunakan ejaan Bahasa Indonesia yang baik, dan sesuai gaya serta kanal yang dipilih. Hindari singkatan informal seperti 'skrg' atau 'utk'.\n"
+        "7. Untuk TikTok, buat caption seefisien mungkin dengan target maksimal 140 karakter, termasuk spasi, emoji, dan hashtag. Jangan menghilangkan nama produk maupun harga demi memenuhi batas karakter.\n"
+        "8. Hindari placeholder atau sapaan yang membutuhkan penyesuaian manual, seperti 'Selamat pagi/siang', '[nama]', atau '[waktu]'. Gunakan sapaan netral yang bisa langsung dipublikasikan kapan saja.\n"
         f"{aturan_lokasi}"
         "Keluarkan hanya teks promosinya, tanpa penjelasan tambahan.\n\n"
         f"{FEW_SHOT}\n\n"
@@ -135,7 +163,7 @@ def validate_format(text: str, channel: str) -> List[str]:
 _deadline: contextvars.ContextVar = contextvars.ContextVar("promo_deadline", default=None)
 
 
-def _call_gemini(prompt: str, images: Optional[List[dict]] = None) -> str:
+def _call_gemini(prompt: str, images: Optional[List[dict]] = None) -> tuple:
     from google import genai  # impor di sini agar layanan tetap hidup tanpa paket/kunci
 
     from google.genai import types
@@ -160,7 +188,7 @@ def _call_gemini(prompt: str, images: Optional[List[dict]] = None) -> str:
                 http_options=types.HttpOptions(timeout=int(sisa * 1000)),
             )
             resp = client.models.generate_content(model=model, contents=contents)
-            return (resp.text or "").strip()
+            return (resp.text or "").strip(), model
         except Exception as e:  # 503 sibuk, 429 kuota, timeout -> coba model berikutnya
             last_err = e
     raise last_err
@@ -184,7 +212,12 @@ def _generate(products, channel, style, images, custom_note, store_name, store_l
         warnings = [note]
         if images:
             warnings.append("Foto tidak dipakai karena memakai template cadangan")
-        return {"text": template_promo(products, channel, style), "source": "template", "warnings": warnings}
+        return {
+        "text": template_promo(products, channel, style),
+        "source": "template",
+        "model_used": None,
+        "warnings": warnings
+    }
 
     if not os.getenv("GEMINI_API_KEY"):
         return fallback("GEMINI_API_KEY belum diset, memakai template cadangan")
@@ -199,11 +232,22 @@ def _generate(products, channel, style, images, custom_note, store_name, store_l
         p = prompt if not last_issue else (
             prompt + f"\n\nPERBAIKI, hasil sebelumnya bermasalah: {last_issue}. Tulis ulang dan patuhi semua aturan.")
         try:
-            text = _call_gemini(p, images) if images else _call_gemini(p)
+            hasil_gemini = _call_gemini(p, images) if images else _call_gemini(p)
+
+            if isinstance(hasil_gemini, tuple):
+                text, model_used = hasil_gemini
+            else:
+                text, model_used = hasil_gemini, None
+
         except Exception as e:  # gangguan layanan, kuota habis, dsb.
             return fallback(f"Layanan AI gagal ({type(e).__name__}), memakai template cadangan")
         issues = validate(text, products, custom_note or "") + validate_format(text, channel)
         if text and not issues:
-            return {"text": text, "source": "gemini", "warnings": []}
+            return {
+                "text": text,
+                "source": "gemini",
+                "model_used": model_used,
+                "warnings": []
+            }
         last_issue = "; ".join(issues) or "teks kosong"
     return fallback(f"Hasil AI tidak sesuai aturan ({last_issue}), memakai template cadangan")

@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 load_dotenv()
 from app import promo  # noqa: E402
 
-# ---- Produk uji: katalog asli Pizza Gaza (analytics/data/synthetic_dataset.json) ----
+# ---- Produk uji: data dummy tim DS (analytics/data/synthetic_dataset.json), mengacu katalog Pizza Gaza ----
 SATU = [{"name": "Pizza Gaza Special Meat Lovers", "price": 85000,
          "description": "Kombinasi melimpah daging sapi pilihan dan sosis premium dengan lumuran keju mozzarella khas Gaza."}]
 DUA = [{"name": "Pizza Margherita Klasik", "price": 65000},
@@ -31,9 +31,14 @@ TIGA = [{"name": "Pizza BBQ Smoked Chicken", "price": 75000,
 
 CHANNELS = ["whatsapp_status", "instagram_caption", "facebook_post", "tiktok_caption"]
 STYLES = ["santai", "formal", "promo"]
-KOLOM = ["id", "channel", "style", "n_produk", "source", "warnings", "lolos_nama_harga",
-         "lolos_format", "n_baris", "n_karakter", "detik", "teks",
-         "skor_natural", "skor_menarik", "skor_sesuai_tone"]
+KOLOM = [
+    "id", "channel", "style", "n_produk",
+    "model_used",
+    "source", "warnings",
+    "lolos_nama_harga", "lolos_format",
+    "n_baris", "n_karakter", "detik", "teks",
+    "skor_natural", "skor_menarik", "skor_sesuai_tone"
+]
 
 
 def skenario():
@@ -98,6 +103,7 @@ def main():
                 "n_baris": len([l for l in teks.splitlines() if l.strip()]),
                 "n_karakter": len(teks), "detik": round(time.time() - t0, 1), "teks": teks,
                 "skor_natural": "", "skor_menarik": "", "skor_sesuai_tone": "",
+                "model_used": r.get("model_used", ""),
             })
             print(f"[{i}/{len(daftar)}] {ch:18} {st:7} -> {r['source']}")
             if i < len(daftar) and a.jeda > 0:
