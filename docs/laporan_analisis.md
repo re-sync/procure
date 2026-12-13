@@ -52,11 +52,29 @@ Isi data resmi:
 
 Angka di laporan ini tidak sama dengan angka di dasbor demo, karena dasbor demo memakai data seeder.
 
-### 4.2 Penilaian dan pembersihan data (assessing dan cleaning)
+### 4.2 Penilaian data (assessing)
 
-> Bagian ini menyusul dari tim DS: pemeriksaan struktur dan tipe kolom, nilai kosong, duplikat, kecocokan kunci antartabel, `total_amount` = jumlah `subtotal`, nilai status, dan zona waktu, beserta penanganannya. Bila tidak ada yang perlu dibersihkan, bagian ini memuat hasil pemeriksaan sebagai buktinya.
+Data diperiksa dengan 39 cek di notebook (bagian "Penilaian data"). Setiap cek menghitung jumlah baris yang bermasalah.
 
-Satu penyesuaian yang sudah dilakukan sebelum analisis: waktu di database disimpan dalam UTC, sedangkan analisis memakai jam WIB (UTC+7). Konversi dilakukan saat menghitung, data tidak diubah.
+| Kelompok | Yang dicek | Hasil |
+|---|---|---|
+| Struktur | Kolom tiap tabel JSON sama dengan kolom tabel database (6 tabel) | Lolos semua |
+| Kelengkapan | Nilai kosong di kolom wajib (kolom opsional seperti `notes` dan `description` boleh kosong) | Lolos semua |
+| Duplikat | `id` ganda di 6 tabel, `sesi_id` dipakai lebih dari satu pesanan, produk sama muncul dua baris dalam satu pesanan | Lolos semua |
+| Relasi | Item ke pesanan dan produk, pesanan/produk/event ke toko, event ke produk, item atau event berisi produk toko lain, pesanan tanpa item | Lolos semua |
+| Konsistensi | `subtotal` = harga saat beli × porsi, `total_amount` = jumlah `subtotal`, porsi/harga/total > 0, stok tidak negatif, harga dan nama saat beli sama dengan data produk | Lolos semua |
+| Nilai | Status pesanan dan jenis event sesuai enum aplikasi | Lolos semua |
+| Waktu | `created_at` terbaca dan bertanda UTC, pesanan tidak dibuat sebelum event pertama sesinya | Lolos semua |
+| Waktu | Pesanan yang sesinya punya event | **Temuan:** 75 dari 300 pesanan (25%) tidak punya event sama sekali |
+
+Rincian temuan: ini disengaja oleh generator, yang hanya menautkan 75% pesanan ke sesi berisi event (`generate_synthetic_data.py`, `num_linked_orders`); sisanya meniru pembeli yang langsung memesan tanpa jejak interaksi. Pada pesanan yang sesinya masih punya event, setiap produk yang dibeli punya event VIEW (437 dari 437 item). Selain itu ada 31 dari 256 sesi yang hanya melihat tanpa membeli.
+
+### 4.3 Pembersihan data (cleaning)
+
+Tidak ada baris yang dibuang atau diubah; hasil penilaian di atas menjadi buktinya. Penanganan yang dipakai:
+- **Pesanan tanpa event tetap dipakai.** Pesanannya sendiri lengkap dan konsisten (item, total, status, waktu), dan Q1–Q5 hanya memakai data pesanan. Membuang 75 pesanan akan mengubah omzet dan pola tanpa alasan yang berkaitan dengan transaksinya.
+- **Dampaknya dibatasi di Q6.** Jumlah VIEW dipakai Q6 hanya sebagai keterangan dan urutan kedua, sehingga produk yang dibeli pada pesanan tanpa event tampak lebih jarang dilihat. Hal ini dicatat di Q6 dan bagian keterbatasan.
+- **Zona waktu:** database menyimpan UTC, analisis memakai WIB (UTC+7). Konversi dilakukan saat menghitung; nilai `created_at` di data tidak diubah.
 
 ## 5. Hasil analisis
 
@@ -129,7 +147,7 @@ Dua pasangan Dapur Frozen Mitra yang lolos ambang: Frozen Bakso Sapi Urat Malang
 | Pizza Gaza | 106 | ≤ 4 porsi | 28 | Pizza Super Supreme Gaza (0 porsi, dilihat 6 kali) |
 | Dapur Frozen Mitra | 15 | ≤ 11 porsi | 4 | Frozen Pempek Palembang Campur Cuko Asli (Isi 10) (7 porsi, dilihat 13 kali) |
 
-Daftar memuat lebih dari 20% produk karena produk dengan porsi sama dengan batas ikut masuk. Porsi dan jumlah dilihat bergerak searah tetapi tidak kuat (korelasi Spearman 0,53 di Pizza Gaza, 0,44 di Dapur Frozen Mitra). Rasio beli/lihat tidak dipakai karena generator membuat event lihat untuk setiap produk yang dibeli.
+Daftar memuat lebih dari 20% produk karena produk dengan porsi sama dengan batas ikut masuk. Porsi dan jumlah dilihat bergerak searah tetapi tidak kuat (korelasi Spearman 0,53 di Pizza Gaza, 0,44 di Dapur Frozen Mitra). Rasio beli/lihat tidak dipakai karena generator membuat event lihat untuk setiap produk yang dibeli, dan 25% pesanan tidak punya event sama sekali (bagian 4.2).
 
 **Makna bagi seller:** daftar ini adalah urutan relatif di dalam toko. Produk dengan porsi rendah tetapi sering dilihat lebih layak diperbaiki tampilannya atau harganya daripada langsung dinonaktifkan.
 
@@ -161,11 +179,13 @@ Cara memakai endpoint analitik dan arti setiap field ada di `docs/serah_terima_a
 | Pembanding 7 hari dengan definisi 7 hari penuh | Sama dengan tabel Q1 (dicek dengan versi fungsi yang sudah memakai definisi ini) |
 | Isolasi data antartoko | 25/25 permintaan API dan 12/12 tes, lihat `docs/test_reports/uji_isolasi_dua_toko.md` |
 | Angka di `docs/pertanyaan_bisnis.md` | Sama dengan hasil notebook |
+| Kualitas data (bagian 4.2) | 38 dari 39 cek lolos; 1 temuan dijelaskan, tidak ada baris yang dibuang |
 
 ## 9. Keterbatasan
 
 - Pola jam ramai, pasangan menu, dan sebaran penjualan dibentuk generator. Hasilnya tidak boleh dibaca sebagai perilaku pelanggan Pizza Gaza.
 - Data hanya 30 hari dan 300 pesanan. Rincian per minggu, per hari, atau per menu memuat sedikit pesanan, sehingga persen mudah bergeser.
+- 75 dari 300 pesanan sengaja dibuat tanpa event interaksi oleh generator, sehingga jumlah VIEW per produk lebih rendah dari jumlah pembeliannya.
 - Alasan penolakan, biaya dan laba, serta pelanggan berulang tidak tersedia (setiap pesanan punya sesi unik).
 - Hasil bersifat asosiatif. Tidak ada klaim bahwa saran di dasbor menaikkan omzet.
 - Nama dan nomor telepon pelanggan di data dummy fiktif. Katalog referensi `menu_pizza_gaza.json` hanya untuk keperluan internal, sehingga repo tetap privat.
