@@ -11,7 +11,7 @@ DB_PATH = r"..\backend\seed_work.db"
 
 def load_all(db_path):
     """Baca produk aktif, pembelian valid, dan event dari semua toko."""
-    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)   # read-only
+    con = sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True)   # read-only
     try:
         products = pd.read_sql("select id, store_id from products where is_active = 1", con)
         orders = pd.read_sql(
@@ -44,15 +44,21 @@ def popularity_order(product_ids, buys):
     return sorted(product_ids, key=lambda p: (-int(counts.get(p, 0)), p))
 
 if __name__ == "__main__":
-    products, purchases, events = load_all(DB_PATH)
+    import sys
+    db_paths = sys.argv[1:] or [DB_PATH] 
     artifacts = {}
-    for store_id, grp in products.groupby("store_id"):
-        ids, matrix, sim, pop = train_store(grp, purchases, events)
-        artifacts[store_id] = {
-            "product_ids": ids,
-            "similarity": [[round(float(x), 6) for x in row] for row in sim],
-            "popularity": pop,
-        }
+    for db_path in db_paths:
+        products, purchases, events = load_all(db_path)
+        for store_id, grp in products.groupby("store_id"):
+            if store_id in artifacts:
+                print("PERINGATAN: store_id", store_id[:8], "muncul lagi, dipakai yang terakhir")
+            ids, matrix, sim, pop = train_store(grp, purchases, events)
+            artifacts[store_id] = {
+                "product_ids": ids,
+                "similarity": [[round(float(x), 6) for x in row] for row in sim],
+                "popularity": pop,
+            }
+            print(db_path[-30:], "|", store_id[:8], "| produk:", len(ids), "| matriks:", matrix.shape)
     OUT_PATH.parent.mkdir(exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(artifacts, f)
