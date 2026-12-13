@@ -9,6 +9,8 @@ const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage.jsx'));
 const LoginPage = lazy(() => import('./pages/seller/LoginPage.jsx'));
 const RegisterPage = lazy(() => import('./pages/seller/RegisterPage.jsx'));
 
+const OnboardingPage = lazy(() => import('./pages/seller/OnboardingPage.jsx'));
+const ShopSetupPage = lazy(() => import('./pages/seller/ShopSetupPage.jsx'));
 const DashboardPage = lazy(() => import('./pages/seller/DashboardPage.jsx'));
 const ProductsPage = lazy(() => import('./pages/seller/ProductsPage.jsx'));
 const OrdersPage = lazy(() => import('./pages/seller/OrdersPage.jsx'));
@@ -25,56 +27,72 @@ export default function App() {
     <ErrorBoundary>
       <Suspense
         fallback={
-          <div className="min-h-screen flex items-center justify-center bg-stone-50 text-sm text-stone-500">
+          <div className="min-h-screen flex items-center justify-center bg-page text-sm text-muted">
             Memuat halaman...
           </div>
         }
       >
         <Routes>
-        {/* Landing Page */}
-        <Route path="/" element={<LandingPage />} />
+          {/* Landing Page */}
+          <Route path="/" element={<LandingPage />} />
 
-        {/* Seller Portal */}
-        <Route path="/seller/login" element={<LoginPage />} />
-        <Route path="/seller/register" element={<RegisterPage />} />
-        <Route
-          path="/seller/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/seller/products"
-          element={
-            <ProtectedRoute>
-              <ProductsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/seller/orders"
-          element={
-            <ProtectedRoute>
-              <OrdersPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/seller/analytics"
-          element={
-            <ProtectedRoute>
-              <AnalyticsDeepDivePage />
-            </ProtectedRoute>
-          }
-        />
+          {/* Seller Portal */}
+          <Route path="/seller/login" element={<LoginPage />} />
+          <Route path="/seller/register" element={<RegisterPage />} />
+          <Route
+            path="/seller/onboarding"
+            element={
+              <ProtectedRoute>
+                <OnboardingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/seller/setup"
+            element={
+              <ProtectedRoute>
+                <ShopSetupPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/seller/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/seller/products"
+            element={
+              <ProtectedRoute>
+                <ProductsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/seller/orders"
+            element={
+              <ProtectedRoute>
+                <OrdersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/seller/analytics"
+            element={
+              <ProtectedRoute>
+                <AnalyticsDeepDivePage />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Order Status Tracking */}
-        <Route path="/order/:orderId" element={<OrderStatusPage />} />
+          {/* Order Status Tracking */}
+          <Route path="/order/:orderId" element={<OrderStatusPage />} />
 
-        {/* Storefront Page (Slug-based) */}
-        <Route path="/:slug" element={<StoreCatalog />} />
+          {/* Storefront Page (Slug-based) */}
+          <Route path="/:slug" element={<StoreCatalog />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

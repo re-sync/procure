@@ -1,12 +1,17 @@
-import React from 'react';
-import { ShoppingBag, RefreshCw, Loader2 } from 'lucide-react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { ShoppingBag, RefreshCw } from 'lucide-react';
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import OrderCard from '../../components/organisms/OrderCard.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
-import Button from '../../components/atoms/Button.jsx';
 import ConfirmModal from '../../components/molecules/ConfirmModal.jsx';
-import PageHeader from '../../components/molecules/PageHeader.jsx';
-import EmptyState from '../../components/molecules/EmptyState.jsx';
+import {
+  SellerPage,
+  PageTitle,
+  PillButton,
+  LoadingBlock,
+  EmptyBlock,
+  focusRing,
+} from '../../components/molecules/SellerUI.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSellerOrders } from '../../hooks/useSellerOrders.js';
 
@@ -17,6 +22,61 @@ const STATUS_TABS = [
   { id: 'SELESAI', label: 'Selesai' },
   { id: 'DITOLAK', label: 'Ditolak' },
 ];
+
+// Status tabs as a segmented pill control; the dark pill slides to the chosen tab (same feel as the navbar).
+function StatusTabs({ activeTab, onChange, getCount }) {
+  const refs = useRef({});
+  const [pill, setPill] = useState(null);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = refs.current[activeTab];
+      if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [activeTab]);
+
+  return (
+    <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      <div role="tablist" aria-label="Filter status pesanan" className="relative inline-flex gap-1 rounded-full border border-line bg-card p-1">
+        {pill && (
+          <span
+            aria-hidden="true"
+            className="absolute bottom-1 top-1 rounded-full bg-ink shadow-sm transition-[left,width] duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
+            style={{ left: pill.left, width: pill.width }}
+          />
+        )}
+        {STATUS_TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              ref={(el) => (refs.current[tab.id] = el)}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onChange(tab.id)}
+              className={`relative z-10 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors duration-300 sm:text-sm cursor-pointer ${focusRing} ${
+                isActive ? 'text-page' : 'text-muted hover:text-ink'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`min-w-[22px] rounded-full px-1.5 text-center text-[11px] font-bold transition-colors duration-300 ${
+                  isActive ? 'bg-page/20 text-page' : 'bg-line text-ink'
+                }`}
+              >
+                {getCount(tab.id)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function OrdersPage() {
   const { seller } = useAuth();
@@ -40,90 +100,56 @@ export default function OrdersPage() {
   } = useSellerOrders();
 
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
-      <SellerNavbar />
+    <SellerPage
+      navbar={<SellerNavbar />}
+      after={
+        <ConfirmModal
+          isOpen={Boolean(rejectOrderId)}
+          onClose={cancelRejectOrder}
+          onConfirm={confirmRejectOrder}
+          title="Tolak Pesanan?"
+          message="Apakah Anda yakin ingin menolak pesanan ini? Stok produk akan dikembalikan secara otomatis."
+          confirmLabel="Tolak Pesanan"
+          confirmVariant="danger"
+          loading={Boolean(rejectOrderId && actionLoadingId === rejectOrderId)}
+        />
+      }
+    >
+      <PageTitle
+        title="Pesanan Masuk"
+        subtitle={`Daftar pesanan pembeli yang masuk untuk ${storeName}`}
+        actions={
+          <PillButton onClick={fetchOrders} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Perbarui Daftar</span>
+          </PillButton>
+        }
+      />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-5">
-        <PageHeader
-          title="Pesanan Masuk"
-          subtitle={`Daftar pesanan pembeli yang masuk untuk ${storeName}`}
-          actions={
-            <Button variant="secondary" onClick={fetchOrders} disabled={loading}>
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Perbarui Daftar</span>
-            </Button>
+      <AlertBanner variant="success">{successMessage}</AlertBanner>
+      <AlertBanner variant="error">{errorMessage}</AlertBanner>
+
+      <StatusTabs activeTab={activeTab} onChange={setActiveTab} getCount={getTabCount} />
+
+      {loading && orders.length === 0 ? (
+        <LoadingBlock text="Memuat pesanan..." />
+      ) : filteredOrders.length === 0 ? (
+        <EmptyBlock
+          icon={<ShoppingBag className="h-6 w-6" />}
+          title="Belum ada pesanan"
+          description={
+            activeTab === 'ALL'
+              ? 'Belum ada pesanan yang masuk ke toko ini.'
+              : `Tidak ada pesanan dengan status "${STATUS_TABS.find((t) => t.id === activeTab)?.label}".`
           }
         />
-
-        <AlertBanner variant="success">{successMessage}</AlertBanner>
-        <AlertBanner variant="error">{errorMessage}</AlertBanner>
-
-        <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 border-b border-stone-200">
-          {STATUS_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'bg-amber-600 text-white'
-                    : 'text-stone-700 hover:bg-stone-200/60'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isActive ? 'bg-amber-800 text-white' : 'bg-stone-200 text-stone-800'
-                  }`}
-                >
-                  {getTabCount(tab.id)}
-                </span>
-              </button>
-            );
-          })}
+      ) : (
+        <div className="space-y-3.5">
+          {filteredOrders.map((order) => (
+            <OrderCard key={order.id} order={order} isActionLoading={actionLoadingId === order.id} onUpdateStatus={handleUpdateStatus} />
+          ))}
         </div>
-
-        {loading && orders.length === 0 ? (
-          <div className="py-16 text-center">
-            <Loader2 className="w-6 h-6 animate-spin text-stone-500 mx-auto mb-2" />
-            <p className="text-xs text-stone-500">Memuat pesanan...</p>
-          </div>
-        ) : filteredOrders.length === 0 ? (
-          <EmptyState
-            icon={<ShoppingBag className="w-6 h-6" />}
-            title="Belum ada pesanan"
-            description={
-              activeTab === 'ALL'
-                ? 'Belum ada pesanan yang masuk ke toko ini.'
-                : `Tidak ada pesanan dengan status "${STATUS_TABS.find((t) => t.id === activeTab)?.label}".`
-            }
-          />
-        ) : (
-          <div className="space-y-3.5">
-            {filteredOrders.map((order) => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                isActionLoading={actionLoadingId === order.id}
-                onUpdateStatus={handleUpdateStatus}
-              />
-            ))}
-          </div>
-        )}
-      </main>
-
-      <ConfirmModal
-        isOpen={Boolean(rejectOrderId)}
-        onClose={cancelRejectOrder}
-        onConfirm={confirmRejectOrder}
-        title="Tolak Pesanan?"
-        message="Apakah Anda yakin ingin menolak pesanan ini? Stok produk akan dikembalikan secara otomatis."
-        confirmLabel="Tolak Pesanan"
-        confirmVariant="danger"
-        loading={Boolean(rejectOrderId && actionLoadingId === rejectOrderId)}
-      />
-    </div>
+      )}
+    </SellerPage>
   );
 }
