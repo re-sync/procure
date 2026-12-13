@@ -53,7 +53,7 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Omzet kategori | Jumlah `subtotal` item pesanan valid per `products.category` | `order_items`, `products` |
 | Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` setelah dikonversi ke WIB (database menyimpan UTC, lihat kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
 | Pasangan menu | Jumlah pesanan valid yang memuat kedua menu (support, confidence, dan lift belum dihitung) | `order_items` per `order_id` |
-| Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli | `order_items`, `event_interaksi`, `products.is_active` |
+| Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli (pada JSON hanya untuk 225 dari 300 pesanan; 75 pesanan sengaja dibuat tanpa event, lihat `docs/laporan_analisis.md` bagian 4.2) | `order_items`, `event_interaksi`, `products.is_active` |
 
 Nama kategori mengikuti data di database, sehingga daftar kategori dibaca dari data, bukan daftar tetap. Contoh: JSON memakai `Pizza`, `Pasta`, `Frozen Food`, `Beverages`, `Calzone`, `Sides`; seeder memakai `Pizza`, `Makanan`, `Camilan`, `Minuman`.
 
