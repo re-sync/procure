@@ -36,7 +36,7 @@ Contoh 2
 Produk: Pizza Margherita Klasik (Rp65.000), Pizza Pepperoni Supreme (Rp78.000)
 Deskripsi: pizza dengan topping basil; pizza dengan topping pepperoni.
 Kanal: caption Instagram | Gaya: promo
-Hasil: Dua pilihan pizza untuk menemani harimu! 🍕 Pizza Margherita Klasik Rp65.000 atau Pizza Pepperoni Supreme Rp78.000. Pilih favoritmu dan pesan sekarang! #pizzagaza #pizzalover #promopizza
+Hasil: Dua pilihan pizza untuk menemani harimu! 🍕 Pizza Margherita Klasik Rp65.000 atau Pizza Pepperoni Supreme Rp78.000. Pilih favoritmu dan pesan sekarang! #pizzalover #promopizza #kuliner
 
 Contoh 3
 Produk: Pizza Chicken BBQ (Rp75.000)
@@ -48,13 +48,25 @@ Contoh 4
 Produk: Pizza Cheese Lover (Rp80.000)
 Deskripsi: pizza dengan topping keju.
 Kanal: caption TikTok | Gaya: santai
-Hasil: Tim pecinta keju merapat! 🧀 Pizza Cheese Lover Rp80.000 siap jadi pilihanmu! #pizzagaza #cheeselover #fyp
+Hasil: Tim pecinta keju merapat! 🧀 Pizza Cheese Lover Rp80.000 siap jadi pilihanmu! #cheeselover #pizza #fyp
 
 Contoh 5
 Produk: Pizza Beef Sausage (Rp70.000)
 Deskripsi: pizza dengan topping sosis sapi.
 Kanal: caption Instagram | Gaya: santai
-Hasil: Lagi cari menu buat waktu santai? 🍕 Pizza Beef Sausage Rp70.000 dengan topping sosis sapi bisa jadi pilihanmu. Yuk, cobain! #pizzagaza #pizzalovers #kuliner
+Hasil: Lagi cari menu buat waktu santai? 🍕 Pizza Beef Sausage Rp70.000 dengan topping sosis sapi bisa jadi pilihanmu. Yuk, cobain! #pizzalovers #pizza #kuliner
+
+Contoh 6
+Produk: Ayam Bakar Madu (Rp25.000)
+Deskripsi: ayam bakar dengan olesan madu.
+Kanal: status WhatsApp | Gaya: santai
+Hasil: Lagi cari lauk yang bikin lahap? 🍗 Ayam Bakar Madu Rp25.000 dengan olesan madu. Yuk, pesan sekarang!
+
+Contoh 7
+Produk: Dimsum Goreng (Rp18.000)
+Deskripsi: dimsum yang digoreng.
+Kanal: caption Instagram | Gaya: santai
+Hasil: Camilan hangat buat nemenin santai! 🥟 Dimsum Goreng Rp18.000, cocok dinikmati kapan saja. Yuk, pesan sekarang! #dimsum #camilan #kuliner
 """
 
 def rupiah(n: int) -> str:
@@ -107,13 +119,13 @@ def template_promo(products: List[dict], channel: str, style: str) -> str:
     """Cadangan berbasis aturan: selalu memuat nama dan harga sesuai katalog."""
     baris = ", ".join(f"{p['name']} {rupiah(p['price'])}" for p in products)
     if channel == "instagram_caption":
-        return (f"Siap dipesan! 🍕 {baris}. Pesan sekarang sebelum kehabisan!\n"
+        return (f"Siap dipesan! 🍽️ {baris}. Pesan sekarang sebelum kehabisan!\n"
                 "#kuliner #umkm #pesansekarang")
     if channel == "facebook_post":
-        return f"Yuk pesan! 🍕 {baris}. Hubungi kami untuk pemesanan.\n#kuliner"
+        return f"Yuk pesan! 🍽️ {baris}. Hubungi kami untuk pemesanan.\n#kuliner"
     if channel == "tiktok_caption":
-        return f"{baris} 🍕 Pesan sekarang! #kuliner #fyp"
-    return f"Yuk pesan! 🍕 {baris}. Chat sekarang, kami siapkan."
+        return f"{baris} 🍽️ Pesan sekarang! #kuliner #fyp"
+    return f"Yuk pesan! 🍽️ {baris}. Chat sekarang, kami siapkan."
 
 
 def _angka(teks: str) -> str:
