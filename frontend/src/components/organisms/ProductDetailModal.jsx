@@ -1,7 +1,7 @@
 import React from 'react';
 import { Package, Edit2 } from 'lucide-react';
 import { ThemedModal, btnSolid, btnOutline, display } from '../molecules/ThemedModal.jsx';
-import { TasteChips } from './ProductCard.jsx';
+import { AddToCartButton, TasteChips } from './ProductCard.jsx';
 import { formatRupiah } from '../../utils/format.js';
 
 const chip = {
@@ -11,7 +11,7 @@ const chip = {
   neutral: 'border-line bg-card text-muted',
 };
 
-export default function ProductDetailModal({ isOpen, onClose, product, onEdit }) {
+export default function ProductDetailModal({ isOpen, onClose, product, onEdit, onAdd, cartQuantity = 0 }) {
   if (!product) return null;
   const stockTone = product.stock > 5 ? 'success' : product.stock > 0 ? 'warning' : 'error';
 
@@ -42,9 +42,11 @@ export default function ProductDetailModal({ isOpen, onClose, product, onEdit })
           </span>
           <div className="flex items-center gap-2">
             <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${chip[stockTone]}`}>{product.stock} porsi</span>
-            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${chip[product.is_active ? 'success' : 'neutral']}`}>
-              {product.is_active ? 'Tampil di Etalase' : 'Disembunyikan'}
-            </span>
+            {!onAdd && (
+              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${chip[product.is_active ? 'success' : 'neutral']}`}>
+                {product.is_active ? 'Tampil di Etalase' : 'Disembunyikan'}
+              </span>
+            )}
           </div>
         </div>
 
@@ -68,6 +70,14 @@ export default function ProductDetailModal({ isOpen, onClose, product, onEdit })
           <button type="button" onClick={onClose} className={btnOutline}>
             Tutup
           </button>
+          {onAdd && (
+            <AddToCartButton
+              key={product.id}
+              onAdd={() => onAdd(product.id)}
+              disabled={cartQuantity >= product.stock}
+              disabledLabel={product.stock === 0 ? 'Habis' : 'Stok maksimal'}
+            />
+          )}
           {onEdit && (
             <button
               type="button"

@@ -7,7 +7,9 @@ from app.models.entities import EventInteraksi, Product, Store, User
 from app.models.enums import EventType, UserRole
 
 
-def test_record_interaction_event(client: TestClient, sample_store: Store, sample_product: Product):
+def test_record_interaction_event(
+    client: TestClient, sample_store: Store, sample_product: Product, session: Session
+):
     headers = {"X-Session-ID": "test-session-uuid-999"}
     payload = {
         "store_id": sample_store.id,
@@ -21,8 +23,13 @@ def test_record_interaction_event(client: TestClient, sample_store: Store, sampl
     assert data["store_id"] == sample_store.id
     assert data["product_id"] == sample_product.id
     assert data["jenis"] == "VIEW"
-    assert "id" in data
     assert "created_at" in data
+    event = session.get(EventInteraksi, data["id"])
+    assert event is not None
+    assert event.jenis == EventType.VIEW
+    assert event.sesi_id == headers["X-Session-ID"]
+    assert event.store_id == sample_store.id
+    assert event.product_id == sample_product.id
 
 
 def test_record_interaction_event_add_to_cart(
