@@ -61,6 +61,9 @@ Parameter (keduanya opsional):
 | `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5) | Ya | **Tidak**, selalu seluruh toko |
 | `period_comparison` | Omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang | **Tidak**, selalu seluruh toko |
 | `available_categories` | Daftar kategori produk toko (terurut), untuk isi pilihan filter | Tidak | Tidak |
+| `status_counts` | Jumlah pesanan per status (`status`, `count`); keempat status selalu ada dengan urutan `MENUNGGU_KONFIRMASI`, `DIKONFIRMASI`, `SELESAI`, `DITOLAK` | Ya | Ya |
+| `top_products` | Maksimal 3 produk terlaris (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi turun lalu nama; kosong bila belum ada pesanan | Ya | Ya |
+| `week_trend` | 8 tanggal WIB (`date`, `sales`, `orders_count`, `is_today`): 7 hari penuh sampai kemarin, lalu hari ini yang masih berjalan; pesanan valid | **Tidak**, selalu dari tanggal hari ini | **Tidak**, selalu seluruh toko |
 
 Isi `period_comparison`:
 

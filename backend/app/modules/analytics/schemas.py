@@ -10,6 +10,31 @@ class SalesTrendItem(BaseModel):
     orders_count: int = Field(description="Jumlah pesanan valid")
 
 
+class DailyTrendItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    date: str = Field(description="Tanggal (WIB) format YYYY-MM-DD")
+    sales: int = Field(description="Omzet pesanan valid pada tanggal tersebut")
+    orders_count: int = Field(description="Jumlah pesanan valid pada tanggal tersebut")
+    is_today: bool = Field(description="True untuk hari ini (belum selesai, angkanya masih bisa bertambah)")
+
+
+class StatusCountItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: str = Field(description="Status pesanan (MENUNGGU_KONFIRMASI, DIKONFIRMASI, SELESAI, DITOLAK)")
+    count: int = Field(description="Jumlah pesanan dengan status tersebut")
+
+
+class TopProductItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: str = Field(description="ID produk")
+    product_name: str = Field(description="Nama produk")
+    quantity: int = Field(description="Total porsi terjual pada pesanan valid periode")
+    view_count: int = Field(description="Jumlah event VIEW produk pada periode")
+
+
 class BusyHourItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -61,6 +86,18 @@ class SellerSummaryResponse(BaseModel):
     )
     available_categories: List[str] = Field(
         description="Daftar kategori produk toko untuk pilihan filter kategori, dibaca dari data"
+    )
+    status_counts: List[StatusCountItem] = Field(
+        default_factory=list,
+        description="Jumlah pesanan per status (keempat status selalu ada, urutan tetap); ikut filter periode dan kategori",
+    )
+    top_products: List[TopProductItem] = Field(
+        default_factory=list,
+        description="Maksimal 3 produk terlaris (porsi pada pesanan valid), terurut porsi turun lalu nama; ikut filter periode dan kategori",
+    )
+    week_trend: List[DailyTrendItem] = Field(
+        default_factory=list,
+        description="8 tanggal WIB: 7 hari penuh sampai kemarin lalu hari ini (is_today); pesanan valid seluruh toko, tidak ikut filter",
     )
 
 

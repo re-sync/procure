@@ -12,6 +12,7 @@ from app.models.enums import EventType, OrderStatus
 from app.modules.analytics.schemas import (
     BasketCooccurrenceItem,
     BusyHourItem,
+    DailyTrendItem,
     HeatmapCell,
     LowPerformerItem,
     ModelMetricItem,
@@ -19,10 +20,19 @@ from app.modules.analytics.schemas import (
     SalesTrendItem,
     SellerDeepDiveResponse,
     SellerSummaryResponse,
+    StatusCountItem,
+    TopProductItem,
 )
 
 DAYS_OF_WEEK = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 TIME_SLOTS = ["Pagi", "Siang", "Sore", "Malam", "Dini Hari"]
+STATUS_ORDER = [
+    OrderStatus.MENUNGGU_KONFIRMASI,
+    OrderStatus.DIKONFIRMASI,
+    OrderStatus.SELESAI,
+    OrderStatus.DITOLAK,
+]
+TOP_PRODUCTS_LIMIT = 3
 
 # Zona waktu analitik: WIB (UTC+7, tanpa jam musim panas). Database tetap menyimpan UTC;
 # jam, hari, tanggal, dan batas periode dihitung setelah waktu dikonversi ke WIB.
@@ -167,6 +177,71 @@ def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> Peri
         previous_valid_orders=prev_orders,
         valid_orders_change=cur_orders - prev_orders,
     )
+
+
+def _week_trend(session: Session, store_id: str, now: datetime) -> List[DailyTrendItem]:
+    """
+    Tren harian untuk kartu "Minggu ini": 7 hari penuh sampai kemarin, lalu hari ini (berjalan).
+    Pesanan valid seluruh toko; tidak memakai filter days atau kategori.
+    """
+    today_start = _period_start(1, now)
+    start = today_start - timedelta(days=7)
+    today = _to_wib(now).date()
+    dates = [today - timedelta(days=i) for i in range(7, -1, -1)]
+    stats = {d: [0, 0] for d in dates}
+    rows = session.exec(
+        select(Order.created_at, Order.total_amount)
+        .where(Order.store_id == store_id)
+        .where(Order.status != OrderStatus.DITOLAK)
+        .where(Order.created_at >= start)
+    ).all()
+    for created_at, amount in rows:
+        d = _to_wib(created_at).date()
+        if d in stats:
+            stats[d][0] += int(amount)
+            stats[d][1] += 1
+    return [
+        DailyTrendItem(date=d.strftime("%Y-%m-%d"), sales=stats[d][0], orders_count=stats[d][1], is_today=d == today)
+        for d in dates
+    ]
+
+
+def _list_top_products(
+    session: Session, store_id: str, cutoff: Optional[datetime], category: Optional[str] = None
+) -> List[TopProductItem]:
+    """
+    Produk terlaris (porsi pada pesanan valid), maksimal TOP_PRODUCTS_LIMIT, terurut porsi turun lalu nama.
+    Dikelompokkan per product_id (bukan nama) dan memakai nama produk sekarang; ikut filter periode dan kategori.
+    """
+    qty_stmt = (
+        select(Product.id, Product.name, func.sum(OrderItem.quantity))
+        .join(Order, OrderItem.order_id == Order.id)
+        .join(Product, OrderItem.product_id == Product.id)
+        .where(Order.store_id == store_id)
+        .where(Order.status != OrderStatus.DITOLAK)
+    )
+    if cutoff is not None:
+        qty_stmt = qty_stmt.where(Order.created_at >= cutoff)
+    if category:
+        qty_stmt = qty_stmt.where(Product.category == category)
+    rows = session.exec(qty_stmt.group_by(Product.id, Product.name)).all()
+    top = sorted(((pid, name, int(q)) for pid, name, q in rows), key=lambda r: (-r[2], r[1]))[:TOP_PRODUCTS_LIMIT]
+    if not top:
+        return []
+
+    view_stmt = (
+        select(EventInteraksi.product_id, func.count())
+        .where(EventInteraksi.store_id == store_id)
+        .where(EventInteraksi.jenis == EventType.VIEW)
+        .where(EventInteraksi.product_id.in_([r[0] for r in top]))
+    )
+    if cutoff is not None:
+        view_stmt = view_stmt.where(EventInteraksi.created_at >= cutoff)
+    views = {pid: int(c) for pid, c in session.exec(view_stmt.group_by(EventInteraksi.product_id)).all()}
+    return [
+        TopProductItem(product_id=pid, product_name=name, quantity=q, view_count=views.get(pid, 0))
+        for pid, name, q in top
+    ]
 
 
 def _list_low_performers(
@@ -428,7 +503,14 @@ def get_seller_summary(
     # 8. Pembanding 7 hari (Q1), selalu dari waktu sekarang, tidak terpengaruh filter
     period_comparison = _compare_last_7_days(session, store_id, datetime.now(timezone.utc))
 
-    # 9. Daftar kategori produk toko untuk pilihan filter (dibaca dari data, bukan daftar tetap)
+    # 9. Data tambahan untuk tampilan dasbor: jumlah per status, produk terlaris, tren minggu ini
+    status_counts = [
+        StatusCountItem(status=s.value, count=sum(1 for o in all_orders if o.status == s)) for s in STATUS_ORDER
+    ]
+    top_products = _list_top_products(session, store_id, cutoff, category) if all_orders else []
+    week_trend = _week_trend(session, store_id, datetime.now(timezone.utc))
+
+    # 10. Daftar kategori produk toko untuk pilihan filter (dibaca dari data, bukan daftar tetap)
     available_categories = sorted(
         session.exec(select(Product.category).where(Product.store_id == store_id).distinct()).all()
     )
@@ -446,6 +528,9 @@ def get_seller_summary(
         period_comparison=period_comparison,
         low_performing_products=low_performing_products,
         available_categories=available_categories,
+        status_counts=status_counts,
+        top_products=top_products,
+        week_trend=week_trend,
     )
 
 
