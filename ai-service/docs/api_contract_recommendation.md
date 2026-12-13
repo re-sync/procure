@@ -1,6 +1,6 @@
 # Kontrak API Rekomendasi (Layanan AI dan Backend)
 
-Status: usulan versi 0.1, 5 Des 2026. Berlaku jika tidak ada keberatan sampai 6 Des 2026.
+Status: versi 0.2, 13 Des 2026 (menggantikan 0.1 yang disetujui 6 Des 2026).
 Penyusun: Viona Rosalia (AI Engineer). Pihak terkait: Jihan, Raihan, Abiael.
 
 ## 1. Konteks dari kode yang ada
@@ -112,3 +112,35 @@ String UUID huruf kecil bertanda hubung, sama di SQLite (development) dan Postgr
 - Hosting layanan AI harus diputuskan paling lambat 6 Des 2026 (integrasi 10 Des).
 - Kunci API antar-layanan di luar cakupan rubrik, diputuskan Jihan (opsional satu header sederhana).
 - Tanpa keberatan sampai 6 Des 2026, kontrak ini dianggap disetujui.
+
+## 9. Perubahan versi 0.2
+
+### Perilaku layanan
+- Saat ini layanan mengembalikan `ITEM_BASED_COSINE` dan `POPULARITY_FALLBACK`.
+  `TRUNCATED_SVD` tetap sah di skema, tetapi belum dipakai (model terpilih: cosine).
+- `skor` tidak punya batas atas (jumlah kemiripan dikali bobot). Hanya urutannya yang
+  bermakna. Jangan ditampilkan sebagai persen atau probabilitas.
+- Bila kandidat berskor kurang dari `k`, sisanya diisi produk berskor 0 yang diurutkan
+  menurut popularitas toko.
+- Layanan hanya mengenali toko yang ada di artefak. Saat ini 4 toko. `store_id` lain
+  dijawab 404. Artefak dilatih ulang dengan
+  `python train_artifacts.py <database1> <database2> ...`, lalu layanan di-deploy ulang.
+
+### Keputusan produk yang dibuang
+- `VIEW` dan `ADD_TO_CART` dipakai sebagai sinyal (bobot 1 dan 3).
+- Produk yang hanya di-VIEW boleh muncul lagi di rekomendasi.
+- Produk di keranjang (`ADD_TO_CART`) tidak otomatis dibuang oleh layanan. Backend
+  mengirim ID-nya lewat `exclude_product_ids` supaya tidak muncul lagi.
+- `purchased_product_ids` dipakai sebagai sinyal (bobot 5) sekaligus dibuang dari hasil.
+
+### Kode error tambahan
+| Kode | Kapan |
+|---|---|
+| 401 | `X-API-Key` salah. Hanya berlaku bila env `AI_SERVICE_KEY` diisi di server. `/health` tetap terbuka |
+
+### Timeout dan keamanan
+- Backend mengirim header `X-API-Key` dari environment variable, bukan dari kode.
+- Timeout tetap 2 detik bila layanan AI satu VPS dengan backend (tanpa cold start).
+  Usulan 5-8 detik hanya perlu untuk hosting gratis yang tidur. Menunggu persetujuan
+  Full Stack. Bila gagal atau lewat timeout, backend memakai `_popularity_fallback()`.
+- Swagger/OpenAPI layanan AI tersedia di `/docs`.
