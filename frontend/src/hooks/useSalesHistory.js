@@ -18,8 +18,9 @@ function itemsSummary(order) {
   return (order.items || []).map((it) => `${it.quantity}x ${it.product_name}`).join(', ');
 }
 
-export function useSalesHistory(orders) {
-  const [days, setDays] = useState('30');
+// initialDays: periode awal ('' = semua waktu); dipakai tombol "Lihat riwayat" di Ringkasan (?days=)
+export function useSalesHistory(orders, { initialDays = '30' } = {}) {
+  const [days, setDays] = useState(initialDays);
   const [status, setStatus] = useState('ALL');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);

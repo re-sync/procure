@@ -1,0 +1,95 @@
+/* Gaya khusus halaman Ringkasan dan Analisis Penjualan (dibungkus .dasbor-v7).
+   Token global di index.css tidak diubah, jadi halaman lain tetap seperti semula. */
+
+.dasbor-v7 {
+  --accent-ink: 154 116 24;
+  --bar: 96 90 82 / 0.6;
+  --h1: 229 211 166;
+  --h2: 222 186 108;
+  --h3: 200 152 50;
+  --h4: 122 90 18;
+  --h4-ink: 250 247 240;
+}
+.dark .dasbor-v7 {
+  --accent-ink: 212 163 56;
+  --bar: 183 176 158 / 0.45;
+  --h1: 66 55 35;
+  --h2: 104 84 40;
+  --h3: 160 125 48;
+  --h4: 212 163 56;
+  --h4-ink: 28 26 23;
+}
+
+/* Mode terang: teks abu sedikit digelapkan supaya terbaca di kartu pasir */
+html:not(.dark) .dasbor-v7 { --muted: 96 90 82; }
+
+/* Kartu utama selalu berisi; kartu rincian hanya bergaris di mode terang */
+.dasbor-v7 .v7-utama,
+.dasbor-v7 .v7-rinci {
+  min-width: 0;
+  border: 1px solid rgb(var(--line));
+  border-radius: 28px;
+  background: rgb(var(--card));
+  padding: 20px;
+}
+html:not(.dark) .dasbor-v7 .v7-rinci {
+  background: transparent;
+  border-color: rgb(214 204 180);
+}
+
+/* Baris judul (anak pertama <main>): ukuran huruf tombol mengikuti mockup */
+.dasbor-v7 > div:first-child :is(button, a, select) { font-size: 13px; }
+@media (min-width: 640px) {
+  .dasbor-v7 > div:first-child h1 { font-size: 32px; }
+}
+
+/* Dropdown: panah digambar sendiri supaya jaraknya tetap dari teks, bukan panah bawaan browser */
+.dasbor-v7 select {
+  appearance: none;
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 17px, calc(100% - 13px) 17px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* Kartu tagline */
+.dasbor-v7 label[for="store-tagline"] { font-size: 13px; }
+.dasbor-v7 textarea { padding: 12px 14px; background: rgb(var(--page)); }
+html:not(.dark) .dasbor-v7 textarea { background: rgb(var(--card)); }
+
+@media (min-width: 641px) {
+  .dasbor-v7 .v7-rinci.v7-tagline { padding: 26px; }
+  .dasbor-v7.v7-analisis .v7-utama,
+  .dasbor-v7.v7-analisis .v7-rinci { padding: 22px; }
+}
+
+/* Heatmap */
+.dasbor-v7 .v7-heat { width: 100%; border-collapse: separate; border-spacing: 5px; font-size: 13px; }
+.dasbor-v7 .v7-heat th { padding: 0 0 4px; text-align: center; font-weight: 500; color: rgb(var(--muted)); }
+.dasbor-v7 .v7-heat tbody th { padding-right: 6px; text-align: left; white-space: nowrap; color: rgb(var(--ink)); }
+.dasbor-v7 .v7-heat td { height: 46px; border-radius: 12px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dasbor-v7 .v7-heat td.l0 { border: 1px dashed rgb(var(--line)); font-weight: 400; color: rgb(var(--muted)); }
+.dasbor-v7 .v7-heat td.l1 { background: rgb(var(--h1)); }
+.dasbor-v7 .v7-heat td.l2 { background: rgb(var(--h2)); }
+.dasbor-v7 .v7-heat td.l3 { background: rgb(var(--h3)); color: #1c1a17; }
+.dasbor-v7 .v7-heat td.l4 { background: rgb(var(--h4)); color: rgb(var(--h4-ink)); box-shadow: inset 0 0 0 2px rgb(var(--ink)); }
+.dasbor-v7 .v7-heat td.tot,
+.dasbor-v7 .v7-heat tfoot td { font-weight: 500; color: rgb(var(--muted)); }
+.dasbor-v7 .v7-heat tfoot td.sum { font-weight: 600; color: rgb(var(--ink)); }
+.dasbor-v7 .v7-heat tfoot th { text-align: left; }
+
+/* Batang hari ini yang belum selesai (berarsir) pada kartu 7 hari */
+.dasbor-v7 .v7-bar-berjalan {
+  min-height: 18px;
+  border: 1.5px dashed rgb(var(--page) / 0.7);
+  background: repeating-linear-gradient(135deg, rgb(var(--page) / 0.55) 0 4px, transparent 4px 8px);
+}
+
+@media (max-width: 640px) {
+  .dasbor-v7 .v7-utama,
+  .dasbor-v7 .v7-rinci { padding: 16px; border-radius: 22px; }
+  .dasbor-v7 .v7-heat { min-width: 520px; }
+}

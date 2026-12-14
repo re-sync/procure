@@ -219,7 +219,7 @@ export default function SellerNavbar() {
   const navItems = [
     { label: 'Ringkasan', path: '/seller/dashboard', icon: LayoutDashboard },
     { label: 'Daftar Menu', path: '/seller/products', icon: Package },
-    { label: 'Pesanan Masuk', path: '/seller/orders', icon: ShoppingBag },
+    { label: 'Pesanan', path: '/seller/orders', icon: ShoppingBag },
     { label: 'Analisis Penjualan', path: '/seller/analytics', icon: BarChart3 },
   ];
 

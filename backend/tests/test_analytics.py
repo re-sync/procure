@@ -227,8 +227,8 @@ def test_seller_summary_revenue_excludes_rejected_orders(
 
     data = response.json()
     assert data["total_orders"] == 3
-    # Omzet valid = 120.000 + 60.000 = 180.000 (order_rejected sebesar 180.000 tidak dihitung)
-    assert data["total_revenue"] == 180000
+    # Omzet hanya pesanan SELESAI = 120.000; pesanan MENUNGGU 60.000 dan DITOLAK 180.000 tidak dihitung
+    assert data["total_revenue"] == 120000
     assert data["pending_orders"] == 1
     assert data["completed_orders"] == 1
     # 1 dari 3 ditolak = 33.3%
@@ -614,7 +614,7 @@ def test_deep_dive_combo_threshold_at_three(client: TestClient, session: Session
 
 
 def test_period_comparison_last_7_days_from_now(client: TestClient, session: Session, seller_store_setup: dict):
-    """Q1: 7 hari terakhir vs 7 hari sebelumnya dari waktu sekarang, hanya pesanan valid, tidak ikut filter days."""
+    """Q1: 7 hari penuh terakhir vs 7 hari penuh sebelumnya, hanya pesanan valid, tidak ikut filter days."""
     store = seller_store_setup["store"]
     p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
     now = datetime.now(timezone.utc)
@@ -634,6 +634,29 @@ def test_period_comparison_last_7_days_from_now(client: TestClient, session: Ses
         assert cmp["previous_valid_orders"] == 1
         assert cmp["valid_orders_change"] == 0
         assert cmp["previous_end"] == cmp["current_start"]
+
+
+def test_period_comparison_excludes_today_full_days_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Q1: hari ini (belum selesai) tidak dihitung; batas tepat di 00.00 WIB hari ini, 7 dan 14 hari sebelumnya."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # 60.000 dan 45.000
+    today = datetime.now(WIB).date()
+    today_start = datetime(today.year, today.month, today.day, tzinfo=WIB)
+    one_sec = timedelta(seconds=1)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start)                              # hari ini: tidak dihitung
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - one_sec)                    # kemarin 23.59.59: current
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start - timedelta(days=7))          # awal current
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - timedelta(days=7) - one_sec)  # akhir previous
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start - timedelta(days=14) - one_sec)  # di luar
+
+    cmp = _summary(client, seller_store_setup["headers"])["period_comparison"]
+    assert cmp["current_valid_orders"] == 2
+    assert cmp["current_revenue"] == 105000
+    assert cmp["previous_valid_orders"] == 1
+    assert cmp["previous_revenue"] == 45000
+    assert datetime.fromisoformat(cmp["current_end"]) == today_start
+    assert datetime.fromisoformat(cmp["current_start"]) == today_start - timedelta(days=7)
+    assert datetime.fromisoformat(cmp["previous_start"]) == today_start - timedelta(days=14)
 
 
 def test_period_comparison_empty_store(client: TestClient, seller_store_setup: dict):
@@ -687,7 +710,7 @@ def test_category_filter_counts_category_items_only(client: TestClient, session:
     session.commit()
     session.refresh(es_teh)
 
-    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    t = datetime.now(timezone.utc) - timedelta(days=1)  # kemarin, agar masuk pembanding 7 hari penuh
     _add_order(session, store.id, [p1, es_teh], OrderStatus.SELESAI, t)  # campuran
     _add_order(session, store.id, [es_teh], OrderStatus.SELESAI, t)      # minuman saja
     _add_order(session, store.id, [p2], OrderStatus.DITOLAK, t)          # pizza ditolak
@@ -740,8 +763,9 @@ def test_days_filter_calendar_days_revenue_equals_trend(client: TestClient, sess
     assert data["total_revenue"] == 60000
     assert sum(t["sales"] for t in data["sales_trend_7d"]) == data["total_revenue"]
     assert data["sales_trend_7d"][0]["date"] == start.strftime("%Y-%m-%d")
-    assert data["period_comparison"]["current_revenue"] == 60000
-    assert data["period_comparison"]["previous_revenue"] == 45000
+    # Pembanding 7 hari memakai 7 hari penuh sampai kemarin, jadi kedua pesanan masuk "7 hari terakhir"
+    assert data["period_comparison"]["current_revenue"] == 105000
+    assert data["period_comparison"]["previous_revenue"] == 0
 
 
 def test_deep_dive_top_pair_matches_insight_on_tie(client: TestClient, session: Session, seller_store_setup: dict):
@@ -832,3 +856,141 @@ def test_wib_batas_tengah_malam_filter_dan_tren(client: TestClient, session: Ses
     tren = {t["date"]: t["sales"] for t in _summary(client, seller_store_setup["headers"])["sales_trend_7d"]}
     assert tren[hari_ini.strftime("%Y-%m-%d")] == 60000
     assert tren[(hari_ini - timedelta(days=1)).strftime("%Y-%m-%d")] == 45000
+
+
+def test_summary_status_counts_all_statuses_follow_filter(client: TestClient, session: Session, seller_store_setup: dict):
+    """status_counts: keempat status selalu ada dengan urutan tetap, dan ikut filter kategori."""
+    store = seller_store_setup["store"]
+    p1 = seller_store_setup["prod1"]
+    es_teh = Product(store_id=store.id, name="Es Teh", price=10000, stock=50, category="Minuman", is_active=True)
+    session.add(es_teh)
+    session.commit()
+    session.refresh(es_teh)
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    for status in (OrderStatus.MENUNGGU_KONFIRMASI, OrderStatus.DIKONFIRMASI, OrderStatus.DIKONFIRMASI,
+                   OrderStatus.SELESAI, OrderStatus.DITOLAK):
+        _add_order(session, store.id, [p1], status, t)
+    _add_order(session, store.id, [es_teh], OrderStatus.SELESAI, t)
+
+    headers = seller_store_setup["headers"]
+    semua = {s["status"]: s["count"] for s in _summary(client, headers)["status_counts"]}
+    assert list(semua) == ["MENUNGGU_KONFIRMASI", "DIKONFIRMASI", "SELESAI", "DITOLAK"]
+    assert semua == {"MENUNGGU_KONFIRMASI": 1, "DIKONFIRMASI": 2, "SELESAI": 2, "DITOLAK": 1}
+    minuman = {s["status"]: s["count"] for s in _summary(client, headers, "?category=Minuman")["status_counts"]}
+    assert minuman == {"MENUNGGU_KONFIRMASI": 0, "DIKONFIRMASI": 0, "SELESAI": 1, "DITOLAK": 0}
+
+
+def test_summary_top_products_sorted_limited_valid_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """top_products: maksimal 3, porsi turun lalu nama; pesanan ditolak tidak dihitung; VIEW ikut."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # Pizza Rendang Spesial, Pizza Keju Mozzarella
+    extra = [Product(store_id=store.id, name=n, price=20000, stock=50, category="Pizza", is_active=True)
+             for n in ("Pizza Alpukat", "Pizza Zaitun")]
+    for p in extra:
+        session.add(p)
+    session.commit()
+    for p in extra:
+        session.refresh(p)
+    a, z = extra
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    for prods in ([p1], [p1], [p1], [p2], [p2], [a], [a], [z]):
+        _add_order(session, store.id, prods, OrderStatus.SELESAI, t)
+    for _ in range(5):
+        _add_order(session, store.id, [z], OrderStatus.DITOLAK, t)  # tidak dihitung
+    session.add(EventInteraksi(store_id=store.id, product_id=p1.id, sesi_id="sesi-uji", jenis=EventType.VIEW))
+    session.commit()
+
+    top = _summary(client, seller_store_setup["headers"])["top_products"]
+    # p2 dan Pizza Alpukat sama-sama 2 porsi: urut nama, jadi Pizza Alpukat dulu; Pizza Zaitun (1) terpotong
+    assert [(i["product_name"], i["quantity"], i["view_count"]) for i in top] == [
+        ("Pizza Rendang Spesial", 3, 1),
+        ("Pizza Alpukat", 2, 0),
+        ("Pizza Keju Mozzarella", 2, 0),
+    ]
+
+
+def test_summary_top_products_empty_store(client: TestClient, seller_store_setup: dict):
+    data = _summary(client, seller_store_setup["headers"])
+    assert data["top_products"] == []
+    assert [s["count"] for s in data["status_counts"]] == [0, 0, 0, 0]
+    assert len(data["week_trend"]) == 8
+    assert all(d["sales"] == 0 and d["orders_count"] == 0 for d in data["week_trend"])
+
+
+def test_summary_week_trend_seven_full_days_plus_today(client: TestClient, session: Session, seller_store_setup: dict):
+    """week_trend: 7 hari penuh sampai kemarin + hari ini, batas 00.00 WIB, seluruh toko, tidak ikut filter."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # 60.000 dan 45.000
+    today = datetime.now(WIB).date()
+    today_start = datetime(today.year, today.month, today.day, tzinfo=WIB)
+    sec = timedelta(seconds=1)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start)                         # hari ini
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - sec)                   # kemarin 23.59.59
+    _add_order(session, store.id, [p1], OrderStatus.DITOLAK, today_start - sec)                   # ditolak
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - timedelta(days=7))     # tanggal pertama
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start - timedelta(days=7) - sec)  # di luar
+
+    headers = seller_store_setup["headers"]
+    for query in ("", "?days=1", "?category=Minuman"):
+        trend = _summary(client, headers, query)["week_trend"]
+        expected_dates = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7, -1, -1)]
+        assert [d["date"] for d in trend] == expected_dates
+        assert [d["is_today"] for d in trend] == [False] * 7 + [True]
+        assert (trend[0]["sales"], trend[0]["orders_count"]) == (45000, 1)
+        assert (trend[6]["sales"], trend[6]["orders_count"]) == (45000, 1)
+        assert (trend[7]["sales"], trend[7]["orders_count"]) == (60000, 1)
+        assert sum(d["orders_count"] for d in trend) == 3
+
+
+def test_summary_order_date_range_wib_valid_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Rentang tanggal mengikuti pesanan valid yang dihitung (WIB) dan filter periode; toko kosong = None."""
+    headers = seller_store_setup["headers"]
+    kosong = _summary(client, headers)
+    assert kosong["first_order_date"] is None and kosong["last_order_date"] is None
+
+    store, product = seller_store_setup["store"], seller_store_setup["prod1"]
+    today = datetime.now(WIB).date()
+    awal_hari = datetime(today.year, today.month, today.day, tzinfo=WIB)
+    lama = awal_hari - timedelta(days=40) + timedelta(minutes=30)  # 00.30 WIB = tanggal sebelumnya dalam UTC
+    _add_order(session, store.id, [product], OrderStatus.SELESAI, lama)
+    _add_order(session, store.id, [product], OrderStatus.SELESAI, awal_hari + timedelta(minutes=1))
+    _add_order(session, store.id, [product], OrderStatus.DITOLAK, awal_hari - timedelta(days=60))
+
+    semua = _summary(client, headers)
+    assert semua["first_order_date"] == (today - timedelta(days=40)).isoformat()
+    assert semua["last_order_date"] == today.isoformat()
+
+    tujuh = _summary(client, headers, "?days=7")
+    assert tujuh["first_order_date"] == tujuh["last_order_date"] == today.isoformat()
+
+
+def test_revenue_counts_completed_orders_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Omzet (total, kategori, pembanding 7 hari, week_trend) hanya pesanan SELESAI;
+    jumlah pesanan dan menu terlaris tetap memakai pesanan valid (bukan DITOLAK)."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # Pizza 60.000 dan 45.000
+    kemarin = datetime.now(timezone.utc) - timedelta(days=1)
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, kemarin)
+    _add_order(session, store.id, [p1], OrderStatus.MENUNGGU_KONFIRMASI, kemarin)
+    _add_order(session, store.id, [p1], OrderStatus.DIKONFIRMASI, kemarin)
+    _add_order(session, store.id, [p1], OrderStatus.DITOLAK, kemarin)
+
+    headers = seller_store_setup["headers"]
+    for query in ("", "?days=7", "?category=Pizza"):
+        data = _summary(client, headers, query)
+        assert data["total_revenue"] == 45000
+        assert data["total_orders"] == 4
+        assert data["completed_orders"] == 1
+        # Pola permintaan tetap memakai pesanan yang belum selesai: Pizza Rendang (2 porsi) di atas p2 (1 porsi)
+        assert data["top_selling_product"] == p1.name
+        assert sum(d["sales"] for d in data["sales_trend_7d"]) == 45000
+        assert sum(d["orders_count"] for d in data["sales_trend_7d"]) == 3
+
+        cmp = data["period_comparison"]
+        assert cmp["current_revenue"] == 45000
+        assert cmp["current_valid_orders"] == 3
+        assert cmp["current_completed_orders"] == 1
+        assert cmp["previous_completed_orders"] == 0
+
+        kemarin_trend = data["week_trend"][6]
+        assert (kemarin_trend["sales"], kemarin_trend["orders_count"]) == (45000, 3)

@@ -6,8 +6,33 @@ class SalesTrendItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     date: str = Field(description="Tanggal penjualan (WIB) format YYYY-MM-DD")
-    sales: int = Field(description="Total nominal omzet pesanan valid")
+    sales: int = Field(description="Omzet pesanan SELESAI pada tanggal tersebut")
     orders_count: int = Field(description="Jumlah pesanan valid")
+
+
+class DailyTrendItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    date: str = Field(description="Tanggal (WIB) format YYYY-MM-DD")
+    sales: int = Field(description="Omzet pesanan SELESAI pada tanggal tersebut")
+    orders_count: int = Field(description="Jumlah pesanan valid pada tanggal tersebut")
+    is_today: bool = Field(description="True untuk hari ini (belum selesai, angkanya masih bisa bertambah)")
+
+
+class StatusCountItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: str = Field(description="Status pesanan (MENUNGGU_KONFIRMASI, DIKONFIRMASI, SELESAI, DITOLAK)")
+    count: int = Field(description="Jumlah pesanan dengan status tersebut")
+
+
+class TopProductItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: str = Field(description="ID produk")
+    product_name: str = Field(description="Nama produk")
+    quantity: int = Field(description="Total porsi terjual pada pesanan valid periode")
+    view_count: int = Field(description="Jumlah event VIEW produk pada periode")
 
 
 class BusyHourItem(BaseModel):
@@ -20,16 +45,18 @@ class BusyHourItem(BaseModel):
 class PeriodComparison(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    current_start: str = Field(description="Awal 7 hari terakhir = 00.00 WIB, ditulis ISO 8601 UTC (inklusif)")
-    current_end: str = Field(description="Akhir 7 hari terakhir = waktu permintaan (ISO 8601 UTC, eksklusif)")
+    current_start: str = Field(description="Awal 7 hari penuh terakhir = 00.00 WIB tujuh tanggal sebelum hari ini, ditulis ISO 8601 UTC (inklusif)")
+    current_end: str = Field(description="Akhir 7 hari penuh terakhir = 00.00 WIB hari ini (ISO 8601 UTC, eksklusif); tanggal terakhir yang dihitung = kemarin")
     previous_start: str = Field(description="Awal 7 hari sebelumnya = 00.00 WIB, ditulis ISO 8601 UTC (inklusif)")
     previous_end: str = Field(description="Akhir 7 hari sebelumnya = current_start (eksklusif)")
-    current_revenue: int = Field(description="Omzet pesanan valid 7 hari terakhir")
-    previous_revenue: int = Field(description="Omzet pesanan valid 7 hari sebelumnya")
+    current_revenue: int = Field(description="Omzet pesanan SELESAI 7 hari penuh terakhir (tanpa hari ini)")
+    previous_revenue: int = Field(description="Omzet pesanan SELESAI 7 hari sebelumnya")
     revenue_change: int = Field(description="Selisih omzet: current_revenue - previous_revenue")
-    current_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari terakhir")
+    current_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari penuh terakhir (tanpa hari ini)")
     previous_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari sebelumnya")
     valid_orders_change: int = Field(description="Selisih pesanan valid: current - previous")
+    current_completed_orders: int = Field(description="Jumlah pesanan SELESAI 7 hari penuh terakhir (sumber current_revenue)")
+    previous_completed_orders: int = Field(description="Jumlah pesanan SELESAI 7 hari sebelumnya (sumber previous_revenue)")
 
 
 class LowPerformerItem(BaseModel):
@@ -44,7 +71,7 @@ class LowPerformerItem(BaseModel):
 class SellerSummaryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    total_revenue: int = Field(description="Total omzet pesanan valid (status bukan DITOLAK)")
+    total_revenue: int = Field(description="Total omzet pesanan SELESAI; pesanan yang masih berjalan dan DITOLAK tidak dihitung")
     total_orders: int = Field(description="Total seluruh pesanan masuk")
     pending_orders: int = Field(description="Jumlah pesanan menunggu konfirmasi")
     completed_orders: int = Field(description="Jumlah pesanan selesai")
@@ -61,6 +88,24 @@ class SellerSummaryResponse(BaseModel):
     )
     available_categories: List[str] = Field(
         description="Daftar kategori produk toko untuk pilihan filter kategori, dibaca dari data"
+    )
+    status_counts: List[StatusCountItem] = Field(
+        default_factory=list,
+        description="Jumlah pesanan per status (keempat status selalu ada, urutan tetap); ikut filter periode dan kategori",
+    )
+    top_products: List[TopProductItem] = Field(
+        default_factory=list,
+        description="Maksimal 3 produk terlaris (porsi pada pesanan valid), terurut porsi turun lalu nama; ikut filter periode dan kategori",
+    )
+    week_trend: List[DailyTrendItem] = Field(
+        default_factory=list,
+        description="8 tanggal WIB: 7 hari penuh sampai kemarin lalu hari ini (is_today); pesanan valid seluruh toko, tidak ikut filter",
+    )
+    first_order_date: Optional[str] = Field(
+        default=None, description="Tanggal WIB (YYYY-MM-DD) pesanan valid paling awal pada periode terpilih"
+    )
+    last_order_date: Optional[str] = Field(
+        default=None, description="Tanggal WIB (YYYY-MM-DD) pesanan valid paling akhir pada periode terpilih"
     )
 
 

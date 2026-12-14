@@ -69,7 +69,7 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
   - Konfirmasi pesanan (`DIKONFIRMASI`) dan penyelesaian (`SELESAI`).
   - **Auto-Restorasi Stok**: Jika pesanan ditolak (`DITOLAK`), sistem secara otomatis mengembalikan (*rollback*) kuantitas stok produk ke basis data.
 - **Pengelolaan Katalog Produk**: Tambah menu baru, edit harga, sesuaikan stok, lihat detail, serta aktifkan/nonaktifkan status tayang produk (menu yang sudah memiliki riwayat pesanan dilindungi dari penghapusan permanen demi integritas data).
-- **Metrik Bisnis Akurat**: Total omzet bersih dan produk terlaris dihitung murni dari pesanan valid (pesanan berstatus `DITOLAK` otomatis dikecualikan).
+- **Metrik Bisnis Akurat**: Total omzet dihitung dari pesanan berstatus `SELESAI` (sama dengan Riwayat Penjualan); produk terlaris dan jam ramai dihitung dari pesanan valid (pesanan berstatus `DITOLAK` dikecualikan).
 - **Grafik Tren Penjualan & Jam Sibuk**: Visualisasi tren penjualan sesuai filter periode (bawaan 7 hari) dan pola jam ramai pemesanan dalam WIB menggunakan Recharts.
 
 ### 4. Generator Promosi AI (Google Gemini)
