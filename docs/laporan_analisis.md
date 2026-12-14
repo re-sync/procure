@@ -61,7 +61,7 @@ Data diperiksa dengan 39 cek di notebook (bagian "Penilaian data"). Setiap cek m
 
 | Kelompok | Yang dicek | Hasil |
 |---|---|---|
-| Struktur | Kolom tiap tabel JSON sama dengan kolom tabel database (6 tabel) | Lolos semua |
+| Struktur | Kolom tiap tabel JSON sama dengan kolom tabel database (6 tabel) | **Temuan:** tabel `stores` di database punya 6 kolom yang tidak ada di JSON; 5 tabel lain lolos |
 | Kelengkapan | Nilai kosong di kolom wajib (kolom opsional seperti `notes` dan `description` boleh kosong) | Lolos semua |
 | Duplikat | `id` ganda di 6 tabel, `sesi_id` dipakai lebih dari satu pesanan, produk sama muncul dua baris dalam satu pesanan | Lolos semua |
 | Relasi | Item ke pesanan dan produk, pesanan/produk/event ke toko, event ke produk, item atau event berisi produk toko lain, pesanan tanpa item | Lolos semua |
@@ -71,6 +71,8 @@ Data diperiksa dengan 39 cek di notebook (bagian "Penilaian data"). Setiap cek m
 | Waktu | Pesanan yang sesinya punya event | **Temuan:** 75 dari 300 pesanan (25%) tidak punya event sama sekali |
 
 Rincian temuan: ini disengaja oleh generator, yang hanya menautkan 75% pesanan ke sesi berisi event (`generate_synthetic_data.py`, `num_linked_orders`); sisanya meniru pembeli yang langsung memesan tanpa jejak interaksi. Pada pesanan yang sesinya masih punya event, setiap produk yang dibeli punya event VIEW (437 dari 437 item). Selain itu ada 31 dari 256 sesi yang hanya melihat tanpa membeli.
+
+Temuan kolom `stores`: `tagline`, `description`, `theme`, `promo`, `instagram`, dan `categories` ditambahkan ke tabel toko untuk fitur pengaturan tampilan toko, setelah dataset dibuat. Keenam kolom itu opsional dan kosong bila tidak diisi, dan tidak dipakai di analisis mana pun, jadi dataset tetap bisa dimuat dan hasilnya tidak berubah.
 
 ### 4.3 Pembersihan data (cleaning)
 
@@ -184,7 +186,7 @@ Cara memakai endpoint analitik dan arti setiap field ada di `docs/serah_terima_a
 | Saran Ringkasan | Notebook meniru aturan `buildWeeklyTodos` dan menghitungnya dari pandas dan dari keluaran API; keduanya sama. Ini memastikan masukan saran benar. Logika fungsi frontend itu sendiri diuji di `frontend/tests/dasbor_saran.test.js` |
 | Isolasi data antartoko | 25/25 permintaan API dan 12/12 tes, lihat `docs/test_reports/uji_isolasi_dua_toko.md` |
 | Angka di `docs/pertanyaan_bisnis.md` | Sama dengan hasil notebook |
-| Kualitas data (bagian 4.2) | 38 dari 39 cek lolos; 1 temuan dijelaskan, tidak ada baris yang dibuang |
+| Kualitas data (bagian 4.2) | 37 dari 39 cek lolos; 2 temuan dijelaskan, tidak ada baris yang dibuang |
 
 ## 9. Keterbatasan
 
