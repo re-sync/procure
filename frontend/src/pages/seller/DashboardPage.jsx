@@ -91,6 +91,7 @@ function WeekHero({ comparison, trend }) {
   const percent = comparison.previous_revenue ? Math.round((Math.abs(diff) / comparison.previous_revenue) * 100) : null;
   const hasRevenue = comparison.current_revenue || comparison.previous_revenue;
   const maxSales = Math.max(1, ...trend.map((d) => d.sales));
+  const today = trend.find((d) => d.is_today);
 
   return (
     <div className="relative min-w-0 overflow-hidden rounded-[28px] bg-ink p-6 text-page lg:col-span-2">
@@ -141,6 +142,12 @@ function WeekHero({ comparison, trend }) {
             </div>
           ))}
         </div>
+        {/* Hari ini belum selesai, jadi tidak digambar sebagai batang; angkanya ditulis di sini */}
+        {today && (
+          <p className="mt-3 border-t border-page/15 pt-3 text-[13px] font-medium">
+            Hari ini sejauh ini: {formatRupiah(today.sales)}, {today.orders_count} pesanan
+          </p>
+        )}
       </div>
     </div>
   );
