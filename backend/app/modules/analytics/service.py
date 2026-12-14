@@ -126,7 +126,8 @@ def _period_start(days: int, now: datetime) -> datetime:
     Awal periode "days hari terakhir" dalam hari kalender WIB, termasuk hari ini:
     pukul 00.00 WIB pada tanggal (hari ini - (days - 1)). Contoh days=7: hari ini dan 6 hari sebelumnya.
     Dikembalikan dalam UTC agar bisa dibandingkan langsung dengan kolom created_at di database.
-    Dipakai filter periode, grafik tren, dan pembanding 7 hari agar angka antar-kartu sama.
+    Dipakai filter periode dan grafik tren agar angka antar-kartu sama. Pembanding 7 hari memakai
+    _period_start(1, now) (00.00 WIB hari ini) sebagai batas akhir, jadi hari ini tidak ikut dibandingkan.
     """
     start_date = _to_wib(now).date() - timedelta(days=days - 1)
     start_wib = datetime(start_date.year, start_date.month, start_date.day, tzinfo=WIB)
@@ -135,11 +136,15 @@ def _period_start(days: int, now: datetime) -> datetime:
 
 def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> PeriodComparison:
     """
-    Q1: omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, dihitung dari waktu sekarang.
-    7 hari terakhir = hari ini dan 6 tanggal sebelumnya (hari kalender WIB, sama dengan filter days=7);
-    7 hari sebelumnya = 7 tanggal sebelum itu. Rentang setengah terbuka [awal, akhir). Tidak memakai filter days.
+    Q1: omzet dan pesanan valid 7 hari penuh terakhir vs 7 hari penuh sebelumnya.
+    Hari ini (WIB) yang belum selesai tidak dihitung, supaya yang dibandingkan selalu 7 hari lengkap
+    melawan 7 hari lengkap dan angkanya tidak berubah sepanjang hari.
+    7 hari terakhir = kemarin dan 6 tanggal sebelumnya; 7 hari sebelumnya = 7 tanggal sebelum itu.
+    Rentang setengah terbuka [awal, akhir): current_end = 00.00 WIB hari ini, jadi tanggal terakhir
+    yang dihitung = current_end - 1 hari (sama seperti previous_end). Tidak memakai filter days.
     """
-    current_start = _period_start(7, now)
+    current_end = _period_start(1, now)  # 00.00 WIB hari ini
+    current_start = current_end - timedelta(days=7)
     previous_start = current_start - timedelta(days=7)
 
     def _totals(start: datetime, end: datetime) -> Tuple[int, int]:
@@ -152,12 +157,12 @@ def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> Peri
         ).one()
         return int(row[0]), int(row[1])
 
-    cur_orders, cur_revenue = _totals(current_start, now)
+    cur_orders, cur_revenue = _totals(current_start, current_end)
     prev_orders, prev_revenue = _totals(previous_start, current_start)
 
     return PeriodComparison(
         current_start=current_start.isoformat(),
-        current_end=now.isoformat(),
+        current_end=current_end.isoformat(),
         previous_start=previous_start.isoformat(),
         previous_end=current_start.isoformat(),
         current_revenue=cur_revenue,

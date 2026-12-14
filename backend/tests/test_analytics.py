@@ -614,7 +614,7 @@ def test_deep_dive_combo_threshold_at_three(client: TestClient, session: Session
 
 
 def test_period_comparison_last_7_days_from_now(client: TestClient, session: Session, seller_store_setup: dict):
-    """Q1: 7 hari terakhir vs 7 hari sebelumnya dari waktu sekarang, hanya pesanan valid, tidak ikut filter days."""
+    """Q1: 7 hari penuh terakhir vs 7 hari penuh sebelumnya, hanya pesanan valid, tidak ikut filter days."""
     store = seller_store_setup["store"]
     p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]
     now = datetime.now(timezone.utc)
@@ -634,6 +634,29 @@ def test_period_comparison_last_7_days_from_now(client: TestClient, session: Ses
         assert cmp["previous_valid_orders"] == 1
         assert cmp["valid_orders_change"] == 0
         assert cmp["previous_end"] == cmp["current_start"]
+
+
+def test_period_comparison_excludes_today_full_days_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Q1: hari ini (belum selesai) tidak dihitung; batas tepat di 00.00 WIB hari ini, 7 dan 14 hari sebelumnya."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # 60.000 dan 45.000
+    today = datetime.now(WIB).date()
+    today_start = datetime(today.year, today.month, today.day, tzinfo=WIB)
+    one_sec = timedelta(seconds=1)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start)                              # hari ini: tidak dihitung
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - one_sec)                    # kemarin 23.59.59: current
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start - timedelta(days=7))          # awal current
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - timedelta(days=7) - one_sec)  # akhir previous
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start - timedelta(days=14) - one_sec)  # di luar
+
+    cmp = _summary(client, seller_store_setup["headers"])["period_comparison"]
+    assert cmp["current_valid_orders"] == 2
+    assert cmp["current_revenue"] == 105000
+    assert cmp["previous_valid_orders"] == 1
+    assert cmp["previous_revenue"] == 45000
+    assert datetime.fromisoformat(cmp["current_end"]) == today_start
+    assert datetime.fromisoformat(cmp["current_start"]) == today_start - timedelta(days=7)
+    assert datetime.fromisoformat(cmp["previous_start"]) == today_start - timedelta(days=14)
 
 
 def test_period_comparison_empty_store(client: TestClient, seller_store_setup: dict):
@@ -687,7 +710,7 @@ def test_category_filter_counts_category_items_only(client: TestClient, session:
     session.commit()
     session.refresh(es_teh)
 
-    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    t = datetime.now(timezone.utc) - timedelta(days=1)  # kemarin, agar masuk pembanding 7 hari penuh
     _add_order(session, store.id, [p1, es_teh], OrderStatus.SELESAI, t)  # campuran
     _add_order(session, store.id, [es_teh], OrderStatus.SELESAI, t)      # minuman saja
     _add_order(session, store.id, [p2], OrderStatus.DITOLAK, t)          # pizza ditolak
@@ -740,8 +763,9 @@ def test_days_filter_calendar_days_revenue_equals_trend(client: TestClient, sess
     assert data["total_revenue"] == 60000
     assert sum(t["sales"] for t in data["sales_trend_7d"]) == data["total_revenue"]
     assert data["sales_trend_7d"][0]["date"] == start.strftime("%Y-%m-%d")
-    assert data["period_comparison"]["current_revenue"] == 60000
-    assert data["period_comparison"]["previous_revenue"] == 45000
+    # Pembanding 7 hari memakai 7 hari penuh sampai kemarin, jadi kedua pesanan masuk "7 hari terakhir"
+    assert data["period_comparison"]["current_revenue"] == 105000
+    assert data["period_comparison"]["previous_revenue"] == 0
 
 
 def test_deep_dive_top_pair_matches_insight_on_tie(client: TestClient, session: Session, seller_store_setup: dict):
