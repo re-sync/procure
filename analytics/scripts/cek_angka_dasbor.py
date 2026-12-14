@@ -33,6 +33,8 @@ PERIODE = [None, 7, 30, 90]
 MIN_PASANGAN = 3        # pertanyaan_bisnis.md Q5 / aturan saran 3
 MIN_PERSEN_BLOK = 35    # aturan saran 4
 MAKS_PENOLAKAN = 20.0   # aturan saran 2
+STATUS = ["MENUNGGU_KONFIRMASI", "DIKONFIRMASI", "SELESAI", "DITOLAK"]
+N_TERLARIS = 3          # top_products
 
 
 # ---------------------------------------------------------------- data mentah (SQL)
@@ -122,6 +124,7 @@ def harapan_ringkasan(d: dict, days, kategori, now: datetime) -> dict:
         nilai = lambda o: o["total"]  # noqa: E731
     valid = [o for o in dihitung if o["status"] != "DITOLAK"]
     id_valid = {o["id"] for o in valid}
+    selesai = [o for o in valid if o["status"] == "SELESAI"]
 
     # Menu terlaris: porsi terbanyak per nama produk pada pesanan valid (seri = semua nama teratas)
     porsi = Counter()
@@ -139,7 +142,8 @@ def harapan_ringkasan(d: dict, days, kategori, now: datetime) -> dict:
     for o in valid:
         t = o["waktu"].astimezone(WIB).date()
         if t in tren:
-            tren[t][0] += nilai(o)
+            if o["status"] == "SELESAI":
+                tren[t][0] += nilai(o)
             tren[t][1] += 1
 
     jam = Counter(o["waktu"].astimezone(WIB).hour for o in valid)
@@ -165,17 +169,32 @@ def harapan_ringkasan(d: dict, days, kategori, now: datetime) -> dict:
     else:
         produk_rendah = rendah(None) if pesanan_periode else []
 
+    # Menu terlaris (top_products): per id produk, nama dan kategori produk sekarang, urut porsi turun lalu nama
+    info = {p["id"]: p for p in d["produk"]}
+    porsi_id = Counter()
+    for it in d["item"]:
+        p = info.get(it["product_id"])
+        if it["order_id"] in id_valid and p and (not kategori or p["kategori"] == kategori):
+            porsi_id[it["product_id"]] += it["qty"]
+    lihat_periode = Counter(e["product_id"] for e in d["lihat"] if dalam(e["waktu"], awal))
+    top = sorted(((info[i]["nama"], q, lihat_periode[i]) for i, q in porsi_id.items()),
+                 key=lambda r: (-r[1], r[0]))[:N_TERLARIS]
+    tanggal_valid = [o["waktu"].astimezone(WIB).date().isoformat() for o in valid]
+
     n = len(dihitung)
     return {
         "total_orders": n,
         "pending_orders": sum(o["status"] == "MENUNGGU_KONFIRMASI" for o in dihitung),
         "completed_orders": sum(o["status"] == "SELESAI" for o in dihitung),
-        "total_revenue": sum(nilai(o) for o in valid),
+        "total_revenue": sum(nilai(o) for o in selesai),
         "rejection_rate": round(sum(o["status"] == "DITOLAK" for o in dihitung) / n * 100, 1) if n else 0.0,
         "terlaris": terlaris,
         "tren": [(t.isoformat(), tren[t][0], tren[t][1]) for t in tanggal],
         "jam": [jam.get(h, 0) for h in range(24)],
         "rendah": produk_rendah,
+        "status": {s: sum(o["status"] == s for o in dihitung) for s in STATUS},
+        "top": top,
+        "tanggal": (min(tanggal_valid, default=None), max(tanggal_valid, default=None)),
         "_rendah_toko": rendah(None) if pesanan_periode else [],
         "_pesanan_toko": pesanan_periode,
     }
@@ -243,13 +262,29 @@ def harapan_saran(d: dict, days, now: datetime) -> tuple:
 
 
 def harapan_7_hari(d: dict, mulai_ini: datetime, akhir_ini: datetime, mulai_lalu: datetime) -> dict:
+    """Omzet = pesanan selesai; jumlah = pesanan valid dan pesanan selesai."""
     def total(a, b):
         os_ = [o for o in d["pesanan"] if o["status"] != "DITOLAK" and a <= o["waktu"] < b]
-        return sum(o["total"] for o in os_), len(os_)
-    oi, ni = total(mulai_ini, akhir_ini)
-    ol, nl = total(mulai_lalu, mulai_ini)
+        sel = [o for o in os_ if o["status"] == "SELESAI"]
+        return sum(o["total"] for o in sel), len(os_), len(sel)
+    oi, ni, si = total(mulai_ini, akhir_ini)
+    ol, nl, sl = total(mulai_lalu, mulai_ini)
     return {"current_revenue": oi, "current_valid_orders": ni, "previous_revenue": ol,
-            "previous_valid_orders": nl, "revenue_change": oi - ol, "valid_orders_change": ni - nl}
+            "previous_valid_orders": nl, "revenue_change": oi - ol, "valid_orders_change": ni - nl,
+            "current_completed_orders": si, "previous_completed_orders": sl}
+
+
+def harapan_minggu_ini(d: dict, now: datetime) -> list:
+    """week_trend: 7 hari penuh sampai kemarin + hari ini; omzet selesai, jumlah pesanan valid."""
+    hari_ini = now.astimezone(WIB).date()
+    tanggal = [hari_ini - timedelta(days=i) for i in range(7, -1, -1)]
+    tren = {t: [0, 0] for t in tanggal}
+    for o in d["pesanan"]:
+        t = o["waktu"].astimezone(WIB).date()
+        if o["status"] != "DITOLAK" and t in tren:
+            tren[t][0] += o["total"] if o["status"] == "SELESAI" else 0
+            tren[t][1] += 1
+    return [(t.isoformat(), tren[t][0], tren[t][1], t == hari_ini) for t in tanggal]
 
 
 # ---------------------------------------------------------------- API
@@ -313,21 +348,33 @@ def main() -> int:
             rendah_api = [(x["product_name"], x["quantity"], x["view_count"]) for x in r["low_performing_products"]]
             cek("A-07", filt, "low_performing_products", rendah_api == h["rendah"],
                 f"{len(rendah_api)} produk vs {len(h['rendah'])}")
+            status_api = {x["status"]: x["count"] for x in r["status_counts"]}
+            cek("A-11", filt, "status_counts", status_api == h["status"], f"API {status_api} vs SQL {h['status']}")
+            top_api = [(x["product_name"], x["quantity"], x["view_count"]) for x in r["top_products"]]
+            cek("A-12", filt, "top_products", top_api == h["top"], f"API {top_api} vs SQL {h['top']}")
+            tgl_api = (r["first_order_date"], r["last_order_date"])
+            cek("A-13", filt, "first/last_order_date", tgl_api == h["tanggal"], f"API {tgl_api} vs SQL {h['tanggal']}")
 
         # Ringkasan tanpa kategori untuk pembanding 7 hari dan saran (keduanya seluruh toko)
         r = api("summary", days=days)
         pc = r["period_comparison"]
-        mulai_ini = awal_periode(7, datetime.now(timezone.utc))
+        akhir_ini = awal_periode(1, datetime.now(timezone.utc))   # 00.00 WIB hari ini (eksklusif)
+        mulai_ini = akhir_ini - timedelta(days=7)
         mulai_ini_api = datetime.fromisoformat(pc["current_start"])
         akhir_ini_api = datetime.fromisoformat(pc["current_end"])
         mulai_lalu_api = datetime.fromisoformat(pc["previous_start"])
         filt = f"{days or 'semua'} hari"
-        cek("A-08", filt, "rentang 7 hari", mulai_ini_api == mulai_ini and mulai_lalu_api == mulai_ini - timedelta(days=7)
+        cek("A-08", filt, "rentang 7 hari penuh", mulai_ini_api == mulai_ini and akhir_ini_api == akhir_ini
+            and mulai_lalu_api == mulai_ini - timedelta(days=7)
             and datetime.fromisoformat(pc["previous_end"]) == mulai_ini,
             f"ini {mulai_ini_api.astimezone(WIB):%d-%m %H.%M}–{akhir_ini_api.astimezone(WIB):%d-%m %H.%M} WIB")
         h7 = harapan_7_hari(d, mulai_ini_api, akhir_ini_api, mulai_lalu_api)
         cek("A-08", filt, "angka 7 hari", all(pc[k] == v for k, v in h7.items()),
             f"API {pc['current_revenue']}/{pc['previous_revenue']} vs SQL {h7['current_revenue']}/{h7['previous_revenue']}")
+        minggu_api = [(x["date"], x["sales"], x["orders_count"], x["is_today"]) for x in r["week_trend"]]
+        minggu = harapan_minggu_ini(d, datetime.now(timezone.utc))
+        cek("A-14", filt, "week_trend (8 hari)", minggu_api == minggu,
+            f"{len(minggu_api)} hari, omzet {sum(x[1] for x in minggu_api)} vs {sum(x[1] for x in minggu)}")
         aturan, kata = harapan_saran(d, days, datetime.now(timezone.utc))
         cek("A-10", filt, f"saran (aturan {aturan})", all(k in r["actionable_insight"] for k in kata),
             r["actionable_insight"][:90])

@@ -136,9 +136,10 @@ def main() -> int:
     cek("D-02", "Pembeli checkout ke toko B", "201", r.status_code, r.status_code == 201)
 
     rb = ringkasan(kepala_b).json()
-    cek("D-02", "Ringkasan B hanya data B", "1 pesanan, omzet 12000, kategori ['Uji']",
+    # Omzet hanya dari pesanan SELESAI: pesanan baru (Menunggu) belum menambah omzet
+    cek("D-02", "Ringkasan B hanya data B (pesanan masih Menunggu)", "1 pesanan, omzet 0, kategori ['Uji']",
         f"{rb['total_orders']} pesanan, omzet {rb['total_revenue']}, kategori {rb['available_categories']}",
-        rb["total_orders"] == 1 and rb["total_revenue"] == 12000 and rb["available_categories"] == ["Uji"])
+        rb["total_orders"] == 1 and rb["total_revenue"] == 0 and rb["available_categories"] == ["Uji"])
     for p in ({"days": 7}, {"days": 30}, {"category": "Pizza"}):
         j = ringkasan(kepala_b, **p).json()
         harap = 0 if "category" in p else 1
@@ -176,6 +177,12 @@ def main() -> int:
     st = con.execute("SELECT status FROM orders WHERE id = ?", (pesanan_b,)).fetchone()[0]
     cek("D-03", "A menolak pesanan B", "403, status B tetap", f"{r.status_code}, status: {st}",
         r.status_code == 403 and st == "MENUNGGU_KONFIRMASI")
+    for status in ("DIKONFIRMASI", "SELESAI"):
+        klien.patch(f"{api}/orders/{pesanan_b}/status", headers=kepala_b, json={"status": status}).raise_for_status()
+    rb = ringkasan(kepala_b).json()
+    cek("D-02", "Ringkasan B setelah B menandai pesanannya Selesai", "1 pesanan, omzet 12000",
+        f"{rb['total_orders']} pesanan, omzet {rb['total_revenue']}",
+        rb["total_orders"] == 1 and rb["total_revenue"] == 12000)
     r = checkout(store_a, [pb])
     cek("D-03", "Checkout ke toko A dengan produk B", "400", r.status_code, r.status_code == 400)
     r = klien.post(f"{api}/events", json={"store_id": store_a, "product_id": pb, "jenis": "VIEW", "sesi_id": "sesi-uji"})
@@ -244,14 +251,23 @@ def main() -> int:
         cek("E-03", f"Batas filter {days} hari ({ket})", f"{harap_n} pesanan", j["total_orders"], j["total_orders"] == harap_n)
     j = ringkasan(kepala_c, days=7).json()
     cek("E-03", "Penolakan 7 hari (1 dari 6)", "16.7", j["rejection_rate"], j["rejection_rate"] == 16.7)
+    # Pembanding 7 hari penuh: [00.00 WIB tujuh hari lalu, 00.00 WIB hari ini); hari ini tidak dihitung
     pc7 = rc["period_comparison"]
+    mulai_harap, akhir_harap = jam(T - timedelta(days=7), 0), jam(T, 0)
     mulai = datetime.fromisoformat(pc7["current_start"]).astimezone(WIB)
-    ini = sum(1 for w in valid if mulai <= w < datetime.fromisoformat(pc7["current_end"]))
-    lalu = sum(1 for w in valid if mulai - timedelta(days=7) <= w < mulai)
-    cek("E-04", f"Pembanding 7 hari: rentang mulai {mulai:%d-%m %H.%M} WIB",
-        f"ini {ini}, lalu {lalu} (dihitung dari rentang API)",
-        f"ini {pc7['current_valid_orders']}, lalu {pc7['previous_valid_orders']}",
-        pc7["current_valid_orders"] == ini and pc7["previous_valid_orders"] == lalu and mulai.hour == 0)
+    akhir = datetime.fromisoformat(pc7["current_end"]).astimezone(WIB)
+    ini = sum(1 for w in valid if mulai_harap <= w < akhir_harap)
+    lalu = sum(1 for w in valid if mulai_harap - timedelta(days=7) <= w < mulai_harap)
+    cek("E-04", "Pembanding 7 hari penuh: 00.00 WIB tujuh hari lalu s.d. 00.00 WIB hari ini (pesanan 00.00 hari ini tidak masuk)",
+        f"{mulai_harap:%d-%m %H.%M} s.d. {akhir_harap:%d-%m %H.%M}, ini {ini}, lalu {lalu}",
+        f"{mulai:%d-%m %H.%M} s.d. {akhir:%d-%m %H.%M}, ini {pc7['current_valid_orders']}, lalu {pc7['previous_valid_orders']}",
+        mulai == mulai_harap and akhir == akhir_harap
+        and pc7["current_valid_orders"] == ini and pc7["previous_valid_orders"] == lalu)
+    minggu = {x["date"]: x["orders_count"] for x in rc["week_trend"] if x["orders_count"]}
+    harap_minggu = Counter(w.date().isoformat() for w in valid if w.date() >= T - timedelta(days=7))
+    cek("E-05", "Minggu ini (week_trend): 8 tanggal WIB, hari ini di akhir", dict(sorted(harap_minggu.items())),
+        minggu, minggu == dict(harap_minggu) and len(rc["week_trend"]) == 8
+        and rc["week_trend"][-1]["date"] == T.isoformat() and rc["week_trend"][-1]["is_today"])
 
     if datetime.now(WIB).date() != T:
         print("PERINGATAN: tanggal berganti saat skrip berjalan; jalankan ulang.")
