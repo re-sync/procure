@@ -227,8 +227,8 @@ def test_seller_summary_revenue_excludes_rejected_orders(
 
     data = response.json()
     assert data["total_orders"] == 3
-    # Omzet valid = 120.000 + 60.000 = 180.000 (order_rejected sebesar 180.000 tidak dihitung)
-    assert data["total_revenue"] == 180000
+    # Omzet hanya pesanan SELESAI = 120.000; pesanan MENUNGGU 60.000 dan DITOLAK 180.000 tidak dihitung
+    assert data["total_revenue"] == 120000
     assert data["pending_orders"] == 1
     assert data["completed_orders"] == 1
     # 1 dari 3 ditolak = 33.3%
@@ -962,3 +962,33 @@ def test_summary_order_date_range_wib_valid_only(client: TestClient, session: Se
 
     tujuh = _summary(client, headers, "?days=7")
     assert tujuh["first_order_date"] == tujuh["last_order_date"] == today.isoformat()
+
+
+def test_revenue_counts_completed_orders_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Omzet (total, kategori, pembanding 7 hari, week_trend) hanya pesanan SELESAI;
+    jumlah pesanan dan menu terlaris tetap memakai pesanan valid (bukan DITOLAK)."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # Pizza 60.000 dan 45.000
+    kemarin = datetime.now(timezone.utc) - timedelta(days=1)
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, kemarin)
+    _add_order(session, store.id, [p1], OrderStatus.MENUNGGU_KONFIRMASI, kemarin)
+    _add_order(session, store.id, [p1], OrderStatus.DIKONFIRMASI, kemarin)
+    _add_order(session, store.id, [p1], OrderStatus.DITOLAK, kemarin)
+
+    headers = seller_store_setup["headers"]
+    for query in ("", "?days=7", "?category=Pizza"):
+        data = _summary(client, headers, query)
+        assert data["total_revenue"] == 45000
+        assert data["total_orders"] == 4
+        assert data["completed_orders"] == 1
+        # Pola permintaan tetap memakai pesanan yang belum selesai: Pizza Rendang (2 porsi) di atas p2 (1 porsi)
+        assert data["top_selling_product"] == p1.name
+        assert sum(d["sales"] for d in data["sales_trend_7d"]) == 45000
+        assert sum(d["orders_count"] for d in data["sales_trend_7d"]) == 3
+
+        cmp = data["period_comparison"]
+        assert cmp["current_revenue"] == 45000
+        assert cmp["current_valid_orders"] == 3
+
+        kemarin_trend = data["week_trend"][6]
+        assert (kemarin_trend["sales"], kemarin_trend["orders_count"]) == (45000, 3)

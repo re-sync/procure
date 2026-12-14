@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlmodel import Session, select
 
 from app.models.entities import EventInteraksi, Order, OrderItem, Product
@@ -147,6 +147,7 @@ def _period_start(days: int, now: datetime) -> datetime:
 def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> PeriodComparison:
     """
     Q1: omzet dan pesanan valid 7 hari penuh terakhir vs 7 hari penuh sebelumnya.
+    Omzet hanya dari pesanan SELESAI; jumlah pesanan = pesanan valid (bukan DITOLAK).
     Hari ini (WIB) yang belum selesai tidak dihitung, supaya yang dibandingkan selalu 7 hari lengkap
     melawan 7 hari lengkap dan angkanya tidak berubah sepanjang hari.
     7 hari terakhir = kemarin dan 6 tanggal sebelumnya; 7 hari sebelumnya = 7 tanggal sebelum itu.
@@ -159,7 +160,10 @@ def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> Peri
 
     def _totals(start: datetime, end: datetime) -> Tuple[int, int]:
         row = session.exec(
-            select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount), 0))
+            select(
+                func.count(Order.id),
+                func.coalesce(func.sum(case((Order.status == OrderStatus.SELESAI, Order.total_amount), else_=0)), 0),
+            )
             .where(Order.store_id == store_id)
             .where(Order.status != OrderStatus.DITOLAK)
             .where(Order.created_at >= start)
@@ -188,6 +192,7 @@ def _week_trend(session: Session, store_id: str, now: datetime) -> List[DailyTre
     """
     Tren harian untuk kartu "Minggu ini": 7 hari penuh sampai kemarin, lalu hari ini (berjalan).
     Pesanan valid seluruh toko; tidak memakai filter days atau kategori.
+    sales = omzet pesanan SELESAI; orders_count = pesanan valid (bukan DITOLAK).
     """
     today_start = _period_start(1, now)
     start = today_start - timedelta(days=7)
@@ -195,15 +200,16 @@ def _week_trend(session: Session, store_id: str, now: datetime) -> List[DailyTre
     dates = [today - timedelta(days=i) for i in range(7, -1, -1)]
     stats = {d: [0, 0] for d in dates}
     rows = session.exec(
-        select(Order.created_at, Order.total_amount)
+        select(Order.created_at, Order.total_amount, Order.status)
         .where(Order.store_id == store_id)
         .where(Order.status != OrderStatus.DITOLAK)
         .where(Order.created_at >= start)
     ).all()
-    for created_at, amount in rows:
+    for created_at, amount, status in rows:
         d = _to_wib(created_at).date()
         if d in stats:
-            stats[d][0] += int(amount)
+            if status == OrderStatus.SELESAI:
+                stats[d][0] += int(amount)
             stats[d][1] += 1
     return [
         DailyTrendItem(date=d.strftime("%Y-%m-%d"), sales=stats[d][0], orders_count=stats[d][1], is_today=d == today)
@@ -385,7 +391,8 @@ def get_seller_summary(
     """
     Agregasi data analitik performa toko seller:
     1. Isolasi ketat berbasis store_id (+ filter periode opsional dalam hari).
-    2. Total omzet dihitung HANYA dari pesanan valid (status bukan DITOLAK).
+    2. Total omzet dihitung HANYA dari pesanan SELESAI (uang yang sudah pasti masuk);
+       jumlah pesanan, jam ramai, dan menu terlaris tetap memakai pesanan valid (bukan DITOLAK).
     3. Distribusi jam ramai transaksi (0-23).
     4. Tren omzet dan jumlah pesanan (default 7 hari, atau sesuai filter days).
     5. Menu terlaris dan insight bisnis kontekstual.
@@ -433,9 +440,9 @@ def get_seller_summary(
     completed_orders = sum(1 for o in all_orders if o.status == OrderStatus.SELESAI)
     rejection_rate = _rejection_rate(all_orders)
 
-    # 2. Pesanan valid (bukan DITOLAK) untuk perhitungan omzet dan tren penjualan
+    # 2. Pesanan valid (bukan DITOLAK) untuk pola permintaan; omzet hanya dari pesanan SELESAI
     valid_orders = [o for o in all_orders if o.status != OrderStatus.DITOLAK]
-    total_revenue = sum(_order_value(o) for o in valid_orders)
+    total_revenue = sum(_order_value(o) for o in valid_orders if o.status == OrderStatus.SELESAI)
 
     # 3. Distribusi jam pesanan valid (0-23, WIB); pesanan DITOLAK tidak dihitung,
     #    sama dengan definisi blok waktu di docs/pertanyaan_bisnis.md bagian 4
@@ -458,7 +465,8 @@ def get_seller_summary(
     for o in valid_orders:
         d_str = _to_wib(o.created_at).strftime("%Y-%m-%d")
         if d_str in daily_stats:
-            daily_stats[d_str]["sales"] += _order_value(o)
+            if o.status == OrderStatus.SELESAI:
+                daily_stats[d_str]["sales"] += _order_value(o)
             daily_stats[d_str]["orders_count"] += 1
 
     sales_trend_7d = [
