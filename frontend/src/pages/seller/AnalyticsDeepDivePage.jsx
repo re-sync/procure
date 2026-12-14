@@ -19,7 +19,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useAnalyticsDeepDive } from '../../hooks/useAnalyticsDeepDive.js';
 import { useStoreInsights } from '../../hooks/useStoreInsights.js';
 import { DAYS_OF_WEEK, TIME_SLOTS, findPeakSlot } from '../../utils/analyticsDeepDive.js';
-import { slotHours } from '../../utils/dasbor.js';
+import { formatShortDate, slotHours } from '../../utils/dasbor.js';
 import './dasbor.css';
 
 const HEAT_LABELS = ['Kosong', 'Sepi', 'Sedang', 'Ramai', 'Puncak'];
@@ -150,18 +150,25 @@ function Heatmap({ matrix, maxCount, topSlot, total }) {
 }
 
 // Jam tepatnya (0 sampai 23), melengkapi blok waktu di heatmap
-function HourlyChart({ hours }) {
+function HourlyChart({ hours, dari, sampai }) {
   const counts = Array.from({ length: 24 }, (_, h) => hours.find((item) => item.hour === h)?.count || 0);
   const max = Math.max(...counts);
   const peak = counts.indexOf(max);
   const pad = (h) => String(h).padStart(2, '0');
+  const jumlah = counts.reduce((a, b) => a + b, 0);
+  // Sebut periodenya, supaya tidak terbaca sebagai "hari ini"
+  const rentang = !dari
+    ? 'semua hari pada periode ini'
+    : dari === sampai
+      ? `tanggal ${formatShortDate(dari)}`
+      : `semua hari antara ${formatShortDate(dari)} dan ${formatShortDate(sampai)}`;
 
   return (
     <div className="mt-6 border-t border-line pt-5">
       <h3 className="text-[15px] font-semibold">Per jam (WIB)</h3>
       <p className="mt-1 text-[13.5px] text-muted">
         {max
-          ? `Heatmap di atas menunjukkan hari dan blok waktu; grafik ini menunjukkan jam tepatnya. Puncak pukul ${pad(peak)}.00 dengan ${max} pesanan.`
+          ? `Gabungan ${jumlah} pesanan dari ${rentang}, dikelompokkan menurut jam. Puncak pukul ${pad(peak)}.00 dengan ${max} pesanan.`
           : 'Belum ada pesanan pada periode ini.'}
       </p>
       <div
@@ -191,7 +198,7 @@ function HourlyChart({ hours }) {
 }
 
 // Keterangan warna heatmap; grafik per jam baru tampil kalau diminta
-function DetailJam({ hours }) {
+function DetailJam({ hours, dari, sampai }) {
   const [terbuka, setTerbuka] = React.useState(false);
 
   return (
@@ -210,7 +217,7 @@ function DetailJam({ hours }) {
           <ChevronDown className={`h-3.5 w-3.5 ${terbuka ? 'rotate-180' : ''}`} />
         </PillButton>
       </div>
-      <div id="grafik-per-jam">{terbuka && <HourlyChart hours={hours} />}</div>
+      <div id="grafik-per-jam">{terbuka && <HourlyChart hours={hours} dari={dari} sampai={sampai} />}</div>
     </>
   );
 }
@@ -496,7 +503,11 @@ export default function AnalyticsDeepDivePage() {
                   topSlot={busyTime.topSlots.length === 1 ? busyTime.topSlots[0] : null}
                   total={total}
                 />
-                <DetailJam hours={summary?.busy_hours_distribution || []} />
+                <DetailJam
+                  hours={summary?.busy_hours_distribution || []}
+                  dari={summary?.first_order_date}
+                  sampai={summary?.last_order_date}
+                />
               </>
             ) : (
               <EmptyNote title="Belum ada jadwal ramai">
