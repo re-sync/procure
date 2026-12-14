@@ -1,5 +1,6 @@
 import React from 'react';
-import { Calendar, Check, Copy, RefreshCw, Flame, Package, AlertTriangle } from 'lucide-react';
+import { Calendar, Check, ChevronDown, Copy, RefreshCw, Flame, Package, AlertTriangle } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
@@ -69,9 +70,9 @@ function InsightCard({ icon: Icon, title, children }) {
   );
 }
 
-function Section({ title, subtitle, children }) {
+function Section({ id, title, subtitle, children }) {
   return (
-    <section className="v7-rinci">
+    <section id={id} tabIndex={id ? -1 : undefined} className="v7-rinci scroll-mt-24 focus:outline-none">
       <h2 className="text-lg font-medium tracking-[-0.02em]" style={display}>
         {title}
       </h2>
@@ -189,6 +190,31 @@ function HourlyChart({ hours }) {
   );
 }
 
+// Keterangan warna heatmap; grafik per jam baru tampil kalau diminta
+function DetailJam({ hours }) {
+  const [terbuka, setTerbuka] = React.useState(false);
+
+  return (
+    <>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12.5px] text-muted">
+          {HEAT_LABELS.map((label, i) => (
+            <span key={label} className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-3.5 w-[22px] rounded" style={KEY_STYLES[i]} />
+              {label}
+            </span>
+          ))}
+        </div>
+        <PillButton onClick={() => setTerbuka((v) => !v)} aria-expanded={terbuka} aria-controls="grafik-per-jam" className="!text-[13px]">
+          {terbuka ? 'Sembunyikan per jam' : 'Lihat per jam'}
+          <ChevronDown className={`h-3.5 w-3.5 ${terbuka ? 'rotate-180' : ''}`} />
+        </PillButton>
+      </div>
+      <div id="grafik-per-jam">{terbuka && <HourlyChart hours={hours} />}</div>
+    </>
+  );
+}
+
 function MenuTable({ title, caption, icon: Icon, rows }) {
   return (
     <div className="min-w-0 rounded-[20px] border border-line px-4 py-4">
@@ -252,11 +278,24 @@ export default function AnalyticsDeepDivePage() {
   const peak = findPeakSlot(deepDiveData?.heatmap || []);
   const total = busyTime?.total || 0;
 
+  // Tunggu bagian di atas terisi dulu; kalau tidak, posisi tujuan bergeser setelah digulir
+  const { hash, key: lokasi } = useLocation();
+  const siapDigulir = Boolean(deepDiveData && (summary || insights.error));
+  const sudahDigulir = React.useRef(null);
+  React.useEffect(() => {
+    // Sekali saja per kunjungan, supaya ganti filter tidak menarik layar kembali ke sini
+    if (hash !== '#jadwal' || !siapDigulir || sudahDigulir.current === lokasi) return;
+    sudahDigulir.current = lokasi;
+    const tujuan = document.getElementById('jadwal');
+    tujuan?.scrollIntoView({ block: 'start' });
+    tujuan?.focus({ preventScroll: true });
+  }, [hash, lokasi, siapDigulir]);
+
   return (
     <SellerPage navbar={<SellerNavbar />} mainClassName="dasbor-v7 v7-analisis">
       <PageTitle
         title="Analisis Penjualan"
-        subtitle="Kapan pelanggan memesan, menu apa yang dibeli bersamaan, dan menu mana yang laku. Semua jam dalam WIB."
+        subtitle="Menu apa yang dibeli bersamaan, menu mana yang laku, dan kapan pelanggan memesan. Semua jam dalam WIB."
         actions={
           <>
             <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode analisis" />
@@ -327,41 +366,7 @@ export default function AnalyticsDeepDivePage() {
             </InsightCard>
           </div>
 
-          {/* 2. Jadwal ramai: heatmap lalu jam per jam */}
-          <Section
-            title="Kapan pelanggan memesan"
-            subtitle={
-              total
-                ? `Angka di tiap kotak adalah jumlah pesanan. Dari ${total} pesanan valid; warna lebih pekat berarti lebih ramai.`
-                : 'Belum ada pesanan valid.'
-            }
-          >
-            {total ? (
-              <>
-                <Heatmap
-                  matrix={heatmapMatrix}
-                  maxCount={maxOrderCount}
-                  topSlot={busyTime.topSlots.length === 1 ? busyTime.topSlots[0] : null}
-                  total={total}
-                />
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12.5px] text-muted">
-                  {HEAT_LABELS.map((label, i) => (
-                    <span key={label} className="inline-flex items-center gap-1.5">
-                      <span className="inline-block h-3.5 w-[22px] rounded" style={KEY_STYLES[i]} />
-                      {label}
-                    </span>
-                  ))}
-                </div>
-                <HourlyChart hours={summary?.busy_hours_distribution || []} />
-              </>
-            ) : (
-              <EmptyNote title="Belum ada jadwal ramai">
-                Jumlah pesanan per hari, blok waktu, dan jam (WIB) terisi otomatis setelah pesanan masuk.
-              </EmptyNote>
-            )}
-          </Section>
-
-          {/* 3. Menu yang dibeli bersamaan */}
+          {/* 2. Menu yang dibeli bersamaan */}
           <Section
             title="Menu yang sering dibeli bersamaan"
             subtitle="Salin teks promosi paket combo untuk dibagikan ke status atau chat WhatsApp pelanggan."
@@ -453,7 +458,7 @@ export default function AnalyticsDeepDivePage() {
             )}
           </Section>
 
-          {/* 4. Performa menu */}
+          {/* 3. Performa menu */}
           <Section
             title="Performa menu"
             subtitle="Berapa porsi terjual dibanding berapa kali menu dilihat di etalase. Menu yang sering dilihat tapi jarang dibeli perlu dicek foto, deskripsi, dan harganya."
@@ -470,6 +475,33 @@ export default function AnalyticsDeepDivePage() {
               </div>
             ) : (
               <p className="mt-4 text-[13px] text-muted">{insights.error ? 'Data menu belum bisa dimuat.' : 'Memuat data menu...'}</p>
+            )}
+          </Section>
+
+          {/* 4. Jadwal ramai: rujukan, jadi paling bawah. Tujuan tombol "Lihat jadwal ramai" di Ringkasan */}
+          <Section
+            id="jadwal"
+            title="Kapan pelanggan memesan"
+            subtitle={
+              total
+                ? `Angka di tiap kotak adalah jumlah pesanan. Dari ${total} pesanan valid; warna lebih pekat berarti lebih ramai.`
+                : 'Belum ada pesanan valid.'
+            }
+          >
+            {total ? (
+              <>
+                <Heatmap
+                  matrix={heatmapMatrix}
+                  maxCount={maxOrderCount}
+                  topSlot={busyTime.topSlots.length === 1 ? busyTime.topSlots[0] : null}
+                  total={total}
+                />
+                <DetailJam hours={summary?.busy_hours_distribution || []} />
+              </>
+            ) : (
+              <EmptyNote title="Belum ada jadwal ramai">
+                Jumlah pesanan per hari, blok waktu, dan jam (WIB) terisi otomatis setelah pesanan masuk.
+              </EmptyNote>
             )}
           </Section>
         </div>

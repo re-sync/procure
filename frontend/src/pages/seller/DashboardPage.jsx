@@ -207,7 +207,7 @@ export default function DashboardPage() {
   const todoButton = `${smallPill} border border-line bg-card text-ink hover:bg-line dark:bg-card`;
   const todoActions = {
     jadwal: () => (
-      <button type="button" onClick={() => navigate('/seller/analytics')} className={todoButton}>
+      <button type="button" onClick={() => navigate('/seller/analytics#jadwal')} className={todoButton}>
         Lihat jadwal ramai
       </button>
     ),
