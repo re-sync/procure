@@ -940,3 +940,25 @@ def test_summary_week_trend_seven_full_days_plus_today(client: TestClient, sessi
         assert (trend[6]["sales"], trend[6]["orders_count"]) == (45000, 1)
         assert (trend[7]["sales"], trend[7]["orders_count"]) == (60000, 1)
         assert sum(d["orders_count"] for d in trend) == 3
+
+
+def test_summary_order_date_range_wib_valid_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """Rentang tanggal mengikuti pesanan valid yang dihitung (WIB) dan filter periode; toko kosong = None."""
+    headers = seller_store_setup["headers"]
+    kosong = _summary(client, headers)
+    assert kosong["first_order_date"] is None and kosong["last_order_date"] is None
+
+    store, product = seller_store_setup["store"], seller_store_setup["prod1"]
+    today = datetime.now(WIB).date()
+    awal_hari = datetime(today.year, today.month, today.day, tzinfo=WIB)
+    lama = awal_hari - timedelta(days=40) + timedelta(minutes=30)  # 00.30 WIB = tanggal sebelumnya dalam UTC
+    _add_order(session, store.id, [product], OrderStatus.SELESAI, lama)
+    _add_order(session, store.id, [product], OrderStatus.SELESAI, awal_hari + timedelta(minutes=1))
+    _add_order(session, store.id, [product], OrderStatus.DITOLAK, awal_hari - timedelta(days=60))
+
+    semua = _summary(client, headers)
+    assert semua["first_order_date"] == (today - timedelta(days=40)).isoformat()
+    assert semua["last_order_date"] == today.isoformat()
+
+    tujuh = _summary(client, headers, "?days=7")
+    assert tujuh["first_order_date"] == tujuh["last_order_date"] == today.isoformat()

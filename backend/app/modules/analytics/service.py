@@ -446,6 +446,8 @@ def get_seller_summary(
     busy_hours_distribution = [
         BusyHourItem(hour=h, count=hour_counts[h]) for h in range(24)
     ]
+    # Rentang tanggal (WIB) pesanan yang dihitung, untuk keterangan grafik per jam
+    counted_dates = [_to_wib(o.created_at).date() for o in valid_orders]
 
     # 4. Tren penjualan harian (default 7 hari, atau sesuai filter days)
     trend_days = days if days is not None else 7
@@ -536,6 +538,8 @@ def get_seller_summary(
         status_counts=status_counts,
         top_products=top_products,
         week_trend=week_trend,
+        first_order_date=min(counted_dates).isoformat() if counted_dates else None,
+        last_order_date=max(counted_dates).isoformat() if counted_dates else None,
     )
 
 

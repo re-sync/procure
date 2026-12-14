@@ -63,6 +63,7 @@ Parameter (keduanya opsional):
 | `available_categories` | Daftar kategori produk toko (terurut), untuk isi pilihan filter | Tidak | Tidak |
 | `status_counts` | Jumlah pesanan per status (`status`, `count`); keempat status selalu ada dengan urutan `MENUNGGU_KONFIRMASI`, `DIKONFIRMASI`, `SELESAI`, `DITOLAK` | Ya | Ya |
 | `top_products` | Maksimal 3 produk terlaris (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi turun lalu nama; kosong bila belum ada pesanan | Ya | Ya |
+| `first_order_date`, `last_order_date` | Tanggal WIB pesanan valid paling awal dan paling akhir pada periode terpilih; kosong bila tidak ada | Ya | Ya |
 | `week_trend` | 8 tanggal WIB (`date`, `sales`, `orders_count`, `is_today`): 7 hari penuh sampai kemarin, lalu hari ini yang masih berjalan; pesanan valid | **Tidak**, selalu dari tanggal hari ini | **Tidak**, selalu seluruh toko |
 
 Isi `period_comparison`:
