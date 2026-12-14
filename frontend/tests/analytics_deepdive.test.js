@@ -110,11 +110,12 @@ test('Bundle Promo Draft: Menghasilkan pesan WhatsApp bundling promo yang menari
     pair_count: 15,
   };
 
-  const draft = generateBundlePromoDraft(basketItem, 15, 'Kedai Pizza Gaza');
+  const draft = generateBundlePromoDraft(basketItem, 'Kedai Pizza Gaza');
 
   assert.match(draft, /Kedai Pizza Gaza/);
   assert.match(draft, /Pizza Margherita/);
   assert.match(draft, /Es Lemon Tea/);
-  assert.match(draft, /Hemat 15%/);
+  // Penjual tidak memilih diskon, jadi teksnya tidak boleh menjanjikan hemat
+  assert.doesNotMatch(draft, /hemat|diskon|%/i);
   assert.match(draft, /15x/);
 });

@@ -91,12 +91,40 @@ def test_promo_generator_fallback_on_empty_api_key(
     assert db_promo.generated_text == data["generated_text"]
 
 
-def test_promo_generator_gemini_api_success(
+def _enable_fake_ai(monkeypatch, handler):
+    """Point the backend at a fake AI service; `handler(path, payload)` returns an httpx.Response or raises."""
+    import httpx
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "AI_SERVICE_URL", "https://ai.test")
+    monkeypatch.setattr(get_settings(), "AI_SERVICE_KEY", "k" * 40)
+    calls = []
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        calls.append({"url": url, "json": json, "headers": headers, "timeout": timeout})
+        return handler(url, json)
+
+    monkeypatch.setattr("app.common.ai_client.httpx.post", fake_post)
+    return calls
+
+
+def test_promo_generator_ai_service_success(
     client: TestClient,
     seller_token: str,
     sample_store: Store,
     sample_product: Product,
+    monkeypatch,
 ):
+    import httpx
+
+    text = (
+        f"🔥 Promo Spesial! Nikmati {sample_product.name} hanya Rp{sample_product.price:,}! ".replace(",", ".")
+        + "Segera order via WhatsApp sekarang juga! ☕"
+    )
+    calls = _enable_fake_ai(
+        monkeypatch,
+        lambda url, body: httpx.Response(200, json={"text": text, "source": "gemini", "warnings": ["cek harga"]}),
+    )
     headers = {"Authorization": f"Bearer {seller_token}"}
     payload = {
         "store_id": sample_store.id,
@@ -104,52 +132,111 @@ def test_promo_generator_gemini_api_success(
         "channel": "WHATSAPP_STATUS",
         "custom_note": "Diskon 10%",
     }
+    res = client.post("/api/v1/promotions/generate", json=payload, headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["source"] == "AI_MODEL"
+    assert data["warnings"] == ["cek harga"]
+    assert sample_product.name in data["generated_text"]
 
-    mock_response = MagicMock()
-    mock_response.text = (
-        f"🔥 Promo Spesial! Nikmati {sample_product.name} hanya Rp18.000! "
-        "Segera order via WhatsApp sekarang juga! ☕"
-    )
-
-    with patch("app.modules.promotions.service.settings.GEMINI_API_KEY", "mock-gemini-key"):
-        with patch("google.genai.Client") as mock_client_cls:
-            mock_client_instance = MagicMock()
-            mock_client_instance.models.generate_content.return_value = mock_response
-            mock_client_cls.return_value = mock_client_instance
-
-            res = client.post("/api/v1/promotions/generate", json=payload, headers=headers)
-            assert res.status_code == 200
-            data = res.json()
-            assert data["source"] == "GEMINI_LLM"
-            assert sample_product.name in data["generated_text"]
-            assert "18" in data["generated_text"] or "Rp" in data["generated_text"]
+    # Backend -> layanan AI: endpoint, API key, dan isi permintaan sesuai kontrak
+    assert len(calls) == 1
+    assert calls[0]["url"] == "https://ai.test/v1/promo"
+    assert calls[0]["headers"]["X-API-Key"] == "k" * 40
+    sent = calls[0]["json"]
+    assert sent["channel"] == "whatsapp_status"
+    assert sent["products"][0]["name"] == sample_product.name
+    assert sent["products"][0]["price"] == sample_product.price
+    assert sent["custom_note"] == "Diskon 10%"
+    assert sent["store_name"] == sample_store.name
 
 
-def test_promo_generator_gemini_exception_falls_back(
+def test_promo_generator_ai_service_down_falls_back(
     client: TestClient,
     seller_token: str,
     sample_store: Store,
     sample_product: Product,
+    monkeypatch,
 ):
+    import httpx
+
+    def down(url, body):
+        raise httpx.ConnectTimeout("layanan tidur")
+
+    _enable_fake_ai(monkeypatch, down)
     headers = {"Authorization": f"Bearer {seller_token}"}
     payload = {
         "store_id": sample_store.id,
         "product_id": sample_product.id,
         "channel": "INSTAGRAM_CAPTION",
     }
+    res = client.post("/api/v1/promotions/generate", json=payload, headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["source"] == "RULE_BASED_FALLBACK"
+    assert sample_product.name in data["generated_text"]
+    assert "#" in data["generated_text"]
 
-    with patch("app.modules.promotions.service.settings.GEMINI_API_KEY", "mock-gemini-key"):
-        with patch("google.genai.Client") as mock_client_cls:
-            mock_client_instance = MagicMock()
-            mock_client_instance.models.generate_content.side_effect = RuntimeError("Gemini 429 Rate Limit Exceeded")
-            mock_client_cls.return_value = mock_client_instance
 
-            res = client.post("/api/v1/promotions/generate", json=payload, headers=headers)
-            assert res.status_code == 200
-            data = res.json()
-            assert data["source"] == "RULE_BASED_FALLBACK"
-            assert sample_product.name in data["generated_text"]
-            assert "#" in data["generated_text"]
+def test_promo_generator_ai_service_error_status_falls_back(
+    client: TestClient,
+    seller_token: str,
+    sample_store: Store,
+    sample_product: Product,
+    monkeypatch,
+):
+    import httpx
+
+    for status_code in (401, 422, 500, 503):
+        _enable_fake_ai(monkeypatch, lambda url, body: httpx.Response(status_code, json={"detail": "x"}))
+        res = client.post(
+            "/api/v1/promotions/generate",
+            json={"store_id": sample_store.id, "product_id": sample_product.id, "channel": "WHATSAPP_STATUS"},
+            headers={"Authorization": f"Bearer {seller_token}"},
+        )
+        assert res.status_code == 200
+        assert res.json()["source"] == "RULE_BASED_FALLBACK"
+
+
+def test_promo_generator_ai_template_source(
+    client: TestClient,
+    seller_token: str,
+    sample_store: Store,
+    sample_product: Product,
+    monkeypatch,
+):
+    import httpx
+
+    _enable_fake_ai(
+        monkeypatch,
+        lambda url, body: httpx.Response(200, json={"text": "Template dari layanan AI", "source": "template", "warnings": []}),
+    )
+    res = client.post(
+        "/api/v1/promotions/generate",
+        json={"store_id": sample_store.id, "product_id": sample_product.id, "channel": "WHATSAPP_STATUS"},
+        headers={"Authorization": f"Bearer {seller_token}"},
+    )
+    assert res.status_code == 200
+    assert res.json()["source"] == "AI_TEMPLATE"
+
+
+def test_promo_custom_note_too_long_rejected(
+    client: TestClient,
+    seller_token: str,
+    sample_store: Store,
+    sample_product: Product,
+):
+    res = client.post(
+        "/api/v1/promotions/generate",
+        json={
+            "store_id": sample_store.id,
+            "product_id": sample_product.id,
+            "channel": "WHATSAPP_STATUS",
+            "custom_note": "x" * 301,
+        },
+        headers={"Authorization": f"Bearer {seller_token}"},
+    )
+    assert res.status_code == 422
 
 
 def test_promo_channels_format_differences(
@@ -346,21 +433,20 @@ def test_promo_sanitizer_appends_canonical_footer_when_llm_omits_price(
     sample_product: Product,
     monkeypatch,
 ):
-    # Mock Gemini returning copy with missing/hallucinated price
-    class MockModelResponse:
-        text = "Mampir yuk guys, pizza kita lagi hangat dan enak banget! Cus order sekarang!"
+    import httpx
 
-    class MockModels:
-        def generate_content(self, model, contents):
-            return MockModelResponse()
-
-    class MockClient:
-        def __init__(self, api_key):
-            self.models = MockModels()
-
-    monkeypatch.setattr("app.modules.promotions.service.genai.Client", MockClient)
-    monkeypatch.setattr("app.modules.promotions.service.settings.GEMINI_API_KEY", "dummy_key")
-
+    # Model menulis teks tanpa harga: backend wajib menambahkan nama dan harga dari katalog
+    _enable_fake_ai(
+        monkeypatch,
+        lambda url, body: httpx.Response(
+            200,
+            json={
+                "text": "Mampir yuk guys, pizza kita lagi hangat dan enak banget! Cus order sekarang!",
+                "source": "gemini",
+                "warnings": [],
+            },
+        ),
+    )
     headers = {"Authorization": f"Bearer {seller_token}"}
     payload = {
         "store_id": sample_store.id,
@@ -370,8 +456,8 @@ def test_promo_sanitizer_appends_canonical_footer_when_llm_omits_price(
     res = client.post("/api/v1/promotions/generate", json=payload, headers=headers)
     assert res.status_code == 200
     data = res.json()
-    assert data["source"] == "GEMINI_LLM"
-    # Canonical catalog footer must have been appended because price was missing
+    assert data["source"] == "AI_MODEL"
     assert "📌 Menu:" in data["generated_text"]
     assert sample_product.name in data["generated_text"]
     assert str(sample_product.price) in data["generated_text"] or "Rp" in data["generated_text"]
+

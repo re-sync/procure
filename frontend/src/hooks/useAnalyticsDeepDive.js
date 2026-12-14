@@ -36,7 +36,7 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
   }, [days]);
 
   const handleCopyBundle = (item, key) => {
-    const text = generateBundlePromoDraft(item, 10, storeName);
+    const text = generateBundlePromoDraft(item, storeName);
     navigator.clipboard?.writeText(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2500);

@@ -1,6 +1,6 @@
 # Pertanyaan Bisnis dan Peran Data: Procura (Tim A26-CS051)
 
-Versi 1.2, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.4, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Data demo dasbor diisi dengan seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`), yang membuat tanggal pesanan mundur dari hari seeder dijalankan. Karena itu angka di dasbor demo berbeda dengan angka di dokumen ini. Semua angka di dokumen ini dihitung dari JSON agar dapat diulang.
 
@@ -32,8 +32,8 @@ Batas klaim: hasil menggambarkan pola pada data dummy dan bersifat asosiatif. Ti
 
 | # | Pertanyaan | Keputusan seller | Cakupan yang dijawab | Keterbatasan pada data ini |
 |---|---|---|---|---|
-| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet dan jumlah pesanan valid 7 hari terakhir (hari ini dan 6 tanggal sebelumnya), 7 tanggal sebelumnya, dan selisihnya. Dihitung dari waktu sekarang, tidak terpengaruh filter periode | Tidak ada pembanding 30 hari. Pesanan terakhir JSON 18 Nov 20:00 WIB, sehingga pada JSON hasilnya bergeser setiap hari dan seluruhnya 0 mulai 2 Des 2026. Pembanding ini bermakna pada data demo dari seeder |
-| Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Menu terlaris dan omzet per kategori lewat filter kategori. Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil. Peringkat menu lengkap dan persen kontribusi kategori belum ditampilkan di dasbor |
+| Q1 | Bagaimana omzet dan jumlah pesanan 7 hari terakhir dibanding 7 hari sebelumnya? | Menilai penjualan naik atau turun | Omzet (pesanan selesai) dan jumlah pesanan valid 7 hari penuh terakhir (kemarin dan 6 tanggal sebelumnya; hari ini yang belum selesai tidak dihitung), 7 tanggal sebelumnya, dan selisihnya. Dihitung dari tanggal hari ini, tidak terpengaruh filter periode | Tidak ada pembanding 30 hari. Pesanan terakhir JSON 18 Nov 20:00 WIB, sehingga pada JSON hasilnya bergeser setiap hari dan seluruhnya 0 mulai 2 Des 2026. Pembanding ini bermakna pada data demo dari seeder |
+| Q2 | Kategori dan menu apa yang paling besar kontribusinya pada omzet dan jumlah porsi? | Menentukan menu andalan dan stok prioritas | Menu terlaris dan omzet (pesanan selesai) per kategori lewat filter kategori. Bermakna untuk Pizza Gaza (6 kategori) | Dapur Frozen hanya punya 1 kategori. Penjualan merata, sehingga selisih antar-menu kecil. Peringkat menu lengkap dan persen kontribusi kategori belum ditampilkan di dasbor |
 | Q3 | Pada blok waktu dan hari apa pesanan paling ramai? | Jam operasional, persiapan stok, waktu unggah promosi | Pesanan valid per blok waktu (Pagi 06-11, Siang 11-15, Sore 15-18, Malam 18-23, Dini hari) dan per hari. Pizza Gaza: Malam 92, Siang 58, Sore 38, Pagi 30, Dini hari 6 | Pola dibentuk generator (bobot jam 12-14 dan 18-21). Selisih antar-hari kecil dan tidak boleh dibaca sebagai tren nyata |
 | Q4 | Berapa persen pesanan dan berapa nilai rupiah yang hilang karena ditolak, sebagai tanda stok di aplikasi perlu diperbarui atau kapasitas perlu disesuaikan? | Memperbarui stok di Daftar Menu, menonaktifkan sementara menu yang sering habis, atau menyesuaikan kapasitas layanan | Tingkat penolakan per toko dan periode (tampil di dasbor): total 16 dari 300 pesanan (5,3%). Nilai pesanan ditolak (dihitung di analisis, belum tampil di dasbor): Rp 2.665.000 atau 5,2% dari nilai semua pesanan; Pizza Gaza 14 pesanan senilai Rp 2.449.000 (5,7%), Dapur Frozen Mitra 2 pesanan senilai Rp 216.000 (2,6%). Checkout sudah menolak otomatis pesanan yang melebihi stok di aplikasi, sehingga penolakan manual oleh seller menandakan stok di aplikasi tidak sesuai stok nyata atau seller tidak sanggup melayani | Alasan penolakan tidak dicatat, sehingga stok habis, di luar jangkauan antar, dan kapasitas penuh tidak bisa dibedakan. Ambang saran > 20% (bagian 5) adalah keputusan tim, bukan standar baku, dan sensitif pada sampel kecil. Jumlah per jam atau menu terlalu kecil untuk dirinci (Dapur Frozen hanya 2 pesanan ditolak). Rekomendasi pengembangan: catat alasan saat seller menolak pesanan |
 | Q5 | Pasangan menu apa yang dibeli bersamaan, dan seberapa kuat buktinya? | Ide paket combo | Daftar pasangan beserta jumlah kemunculannya. Pasangan dipakai sebagai dasar saran combo hanya bila muncul ≥ 3 kali | Pizza Gaza tidak punya pasangan yang muncul ≥ 3 kali. Dapur Frozen punya 2 pasangan ≥ 3 kali, tetapi tidak ada yang ≥ 5. Umumnya hasilnya "bukti lemah" |
@@ -47,13 +47,18 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Periode "N hari terakhir" | Hari ini dan N-1 tanggal sebelumnya, dimulai pukul 00.00 WIB (hari kalender WIB). Dipakai filter periode, grafik tren, dan pembanding 7 hari, sehingga omzet sama dengan jumlah grafik tren | `orders.created_at` |
 | Jumlah pesanan | Semua pesanan toko pada periode | `orders.created_at` |
 | Pesanan valid | Pesanan yang statusnya bukan DITOLAK | `orders.status` |
-| Omzet | Jumlah `total_amount` pesanan valid | `orders` |
+| Pesanan selesai | Pesanan yang statusnya SELESAI | `orders.status` |
+| Omzet | Jumlah `total_amount` pesanan selesai. Pesanan yang masih Menunggu Konfirmasi atau Dikonfirmasi belum dihitung karena uangnya belum pasti masuk; definisi ini sama dengan Riwayat Penjualan | `orders` |
 | Tingkat penolakan | `DITOLAK` / semua pesanan periode | `orders.status` |
 | Menu terlaris | Total `quantity` pada pesanan valid | `order_items` |
-| Omzet kategori | Jumlah `subtotal` item pesanan valid per `products.category` | `order_items`, `products` |
+| Omzet kategori | Jumlah `subtotal` item pesanan selesai per `products.category` | `order_items`, `products` |
 | Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` setelah dikonversi ke WIB (database menyimpan UTC, lihat kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
 | Pasangan menu | Jumlah pesanan valid yang memuat kedua menu (support, confidence, dan lift belum dihitung) | `order_items` per `order_id` |
 | Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli (pada JSON hanya untuk 225 dari 300 pesanan; 75 pesanan sengaja dibuat tanpa event, lihat `docs/laporan_analisis.md` bagian 4.2) | `order_items`, `event_interaksi`, `products.is_active` |
+
+Angka uang (omzet, omzet kategori, omzet harian, dan omzet pembanding 7 hari) memakai pesanan selesai. Pola permintaan (jumlah pesanan, menu terlaris, blok waktu, pasangan menu, produk berkinerja rendah) tetap memakai pesanan valid, karena pesanan yang masih berjalan tetap menunjukkan apa yang dicari pembeli. Akibatnya omzet hari-hari terakhir biasanya lebih kecil, karena pesanan baru belum ditandai Selesai oleh seller.
+
+Riwayat Penjualan memakai definisi omzet yang sama, tetapi periodenya dihitung N x 24 jam dari sekarang, bukan hari kalender WIB. Pesanan di jam-jam batas periode bisa membuat angka kedua halaman berbeda sedikit.
 
 Nama kategori mengikuti data di database, sehingga daftar kategori dibaca dari data, bukan daftar tetap. Contoh: JSON memakai `Pizza`, `Pasta`, `Frozen Food`, `Beverages`, `Calzone`, `Sides`; seeder memakai `Pizza`, `Makanan`, `Camilan`, `Minuman`.
 
@@ -69,6 +74,14 @@ Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek beruru
 6. Toko tidak punya produk aktif: tampilkan *"Data belum tersedia"* tanpa saran.
 
 Pada data resmi (seluruh periode): Dapur Frozen Mitra memenuhi aturan 3 (dua pasangan masing-masing muncul 3 kali), sedangkan Pizza Gaza memenuhi aturan 4 (blok Malam memuat 92 dari 224 pesanan valid, 41%).
+
+### Saran yang tampil di halaman Ringkasan
+Aturan di atas tetap dihitung backend dan tersedia di field `actionable_insight`, tetapi halaman Ringkasan tidak menampilkannya. Halaman itu menampilkan sampai tiga saran yang disusun di frontend (`buildWeeklyTodos` di `frontend/src/utils/dasbor.js`) dari data seluruh toko dan seluruh riwayat, tidak ikut filter:
+1. Jam ramai (Q3): blok waktu dengan pesanan valid terbanyak, beserta hari dan blok paling padat. Tidak memakai ambang 35%.
+2. Paket combo (Q5): pasangan teratas yang muncul minimal 3 kali (`meets_combo_threshold`), sama dengan aturan 3.
+3. Menu yang perlu dicek (Q6): produk pertama di `low_performing_products`, sama dengan pilihan aturan 5.
+
+Saran jam ramai dan menu ditahan sampai toko punya 20 pesanan valid (`MIN_PESANAN_SARAN`, angka usulan yang belum diuji ke penjual); di bawah itu tampil keterangan bahwa datanya masih sedikit. Toko tanpa pesanan mendapat tiga langkah awal (bagikan tautan toko, lengkapi menu, tulis tagline). Aturan penolakan lebih dari 20% (aturan 2) tidak punya saran sendiri; tingkat penolakan terlihat di batang Status pesanan.
 
 ## 6. Validasi dan keterbatasan
 - Validasi: angka dasbor harus sama dengan hasil query langsung ke database (Uji #10 Project Plan). Pengujian dilakukan pada Pizza Gaza, toko tanpa riwayat, dan dua toko berbeda (isolasi data).

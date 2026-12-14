@@ -736,7 +736,7 @@ def test_scenario_8_recommendations_personal_and_fallback(client: TestClient):
 def test_scenario_9_ai_services_graceful_fallback(client: TestClient):
     """
     Skenario 9: Ketahanan Layanan AI & Graceful Fallback.
-    - Simulasi Gemini API gagal (misal rate limit 429 atau kuota habis atau API key kosong)
+    - Simulasi layanan AI gagal (error/kuota habis) atau belum diatur
       -> Sistem tetap mengembalikan HTTP 200 dengan sumber RULE_BASED_FALLBACK yang memuat nama dan harga menu.
     """
     seller = client.post(
@@ -767,13 +767,18 @@ def test_scenario_9_ai_services_graceful_fallback(client: TestClient):
     ).json()
     prod_id = prod["id"]
 
-    # 1. Simulasi kegagalan Gemini API (RuntimeError 429 Rate Limit)
-    with patch("app.modules.promotions.service.settings.GEMINI_API_KEY", "mock-key-for-test"):
-        with patch("google.genai.Client") as mock_client_cls:
-            mock_instance = MagicMock()
-            mock_instance.models.generate_content.side_effect = RuntimeError("429 ResourceExhausted: Quota exceeded")
-            mock_client_cls.return_value = mock_instance
+    # 1. Simulasi layanan AI gagal (mis. kuota model habis, layanan error 503)
+    import httpx
+    from app.config import get_settings
 
+    settings = get_settings()
+    old_url, old_key = settings.AI_SERVICE_URL, settings.AI_SERVICE_KEY
+    try:
+        settings.AI_SERVICE_URL, settings.AI_SERVICE_KEY = "https://ai.test", "k" * 40
+        with patch(
+            "app.common.ai_client.httpx.post",
+            return_value=httpx.Response(503, json={"detail": "Quota exceeded"}),
+        ):
             res = client.post(
                 "/api/v1/promotions/generate",
                 json={
@@ -789,23 +794,24 @@ def test_scenario_9_ai_services_graceful_fallback(client: TestClient):
             assert data["source"] == "RULE_BASED_FALLBACK"
             assert "Pizza Sambal Matah" in data["generated_text"]
             assert "48" in data["generated_text"] or "48.000" in data["generated_text"]
+    finally:
+        settings.AI_SERVICE_URL, settings.AI_SERVICE_KEY = old_url, old_key
 
-    # 2. Simulasi GEMINI_API_KEY kosong
-    with patch("app.modules.promotions.service.settings.GEMINI_API_KEY", ""):
-        res_empty = client.post(
-            "/api/v1/promotions/generate",
-            json={
-                "store_id": store_id,
-                "product_id": prod_id,
-                "channel": "INSTAGRAM_CAPTION",
-            },
-            headers=headers,
-        )
-        assert res_empty.status_code == 200
-        data_empty = res_empty.json()
-        assert data_empty["source"] == "RULE_BASED_FALLBACK"
-        assert "Pizza Sambal Matah" in data_empty["generated_text"]
-        assert "48" in data_empty["generated_text"] or "48.000" in data_empty["generated_text"]
+    # 2. Simulasi layanan AI belum diatur (AI_SERVICE_URL kosong)
+    res_empty = client.post(
+        "/api/v1/promotions/generate",
+        json={
+            "store_id": store_id,
+            "product_id": prod_id,
+            "channel": "INSTAGRAM_CAPTION",
+        },
+        headers=headers,
+    )
+    assert res_empty.status_code == 200
+    data_empty = res_empty.json()
+    assert data_empty["source"] == "RULE_BASED_FALLBACK"
+    assert "Pizza Sambal Matah" in data_empty["generated_text"]
+    assert "48" in data_empty["generated_text"] or "48.000" in data_empty["generated_text"]
 
 
 def test_scenario_10_seller_dashboard_metrics_accuracy(client: TestClient):
@@ -888,8 +894,8 @@ def test_scenario_10_seller_dashboard_metrics_accuracy(client: TestClient):
     assert res.status_code == 200
     summary = res.json()
 
-    # Total Omzet: 100.000 + 50.000 = 150.000 (Pesanan DITOLAK Rp350.000 tidak dihitung)
-    assert summary["total_revenue"] == 150000
+    # Total Omzet hanya pesanan SELESAI = 100.000 (DIKONFIRMASI Rp50.000 dan DITOLAK Rp350.000 tidak dihitung)
+    assert summary["total_revenue"] == 100000
     # Total Pesanan: 3 pesanan masuk
     assert summary["total_orders"] == 3
     assert summary["completed_orders"] == 1
@@ -1026,10 +1032,21 @@ def test_scenario_11_full_lifecycle_e2e(client: TestClient):
     assert confirm_res.status_code == 200
     assert confirm_res.json()["status"] == "DIKONFIRMASI"
 
-    # Step 8: Dashboard analitik seller langsung merefleksikan omzet baru
+    # Step 8: Dashboard langsung mencatat pesanan baru; omzet baru bertambah setelah pesanan SELESAI
     analytics_res = client.get("/api/v1/analytics/seller/summary", headers=auth_headers)
     assert analytics_res.status_code == 200
     analytics_data = analytics_res.json()
-    assert analytics_data["total_revenue"] == 130000
+    assert analytics_data["total_revenue"] == 0
     assert analytics_data["total_orders"] == 1
     assert analytics_data["top_selling_product"] == "Pizza Spesial Gaza Beef"
+
+    # Step 9: Seller menandai pesanan SELESAI; omzet dashboard ikut bertambah
+    done_res = client.patch(
+        f"/api/v1/orders/{order_id}/status",
+        json={"status": "SELESAI"},
+        headers=auth_headers,
+    )
+    assert done_res.status_code == 200
+    analytics_data = client.get("/api/v1/analytics/seller/summary", headers=auth_headers).json()
+    assert analytics_data["total_revenue"] == 130000
+    assert analytics_data["completed_orders"] == 1

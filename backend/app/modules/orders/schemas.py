@@ -1,24 +1,46 @@
 from datetime import datetime
 from typing import List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.entities import Order, OrderItem
 from app.models.enums import OrderStatus
 
 
+PHONE_PATTERN = re.compile(r"\+?[0-9][0-9 \-]{6,18}")
+
+
 class OrderItemCreate(BaseModel):
-    product_id: str
-    quantity: int = Field(..., gt=0, description="Kuantitas minimal 1")
+    product_id: str = Field(..., max_length=64)
+    # Stock is also checked at checkout; this cap stops absurd numbers before they reach the database.
+    quantity: int = Field(..., gt=0, le=999, description="Kuantitas 1 sampai 999")
 
 
 class OrderCreate(BaseModel):
-    store_id: str
+    store_id: str = Field(..., max_length=64)
     customer_name: str = Field(..., min_length=2, max_length=128)
     customer_phone: str = Field(..., min_length=8, max_length=20)
-    customer_address: str = Field(..., min_length=5)
-    notes: Optional[str] = None
-    items: List[OrderItemCreate] = Field(..., min_length=1, description="Minimal 1 item")
-    sesi_id: Optional[str] = None
+    customer_address: str = Field(..., min_length=5, max_length=500)
+    notes: Optional[str] = Field(default=None, max_length=500)
+    items: List[OrderItemCreate] = Field(..., min_length=1, max_length=50, description="1 sampai 50 jenis item")
+    sesi_id: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator("customer_name", "customer_address")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Tidak boleh kosong")
+        return v.strip()
+
+    @field_validator("customer_phone")
+    @classmethod
+    def phone_digits(cls, v: str) -> str:
+        # The seller contacts the buyer on WhatsApp, so it has to look like a phone number.
+        v = v.strip()
+        if not PHONE_PATTERN.fullmatch(v):
+            raise ValueError("Nomor HP hanya boleh berisi angka (boleh diawali +)")
+        return v
 
 
 class OrderItemOut(BaseModel):

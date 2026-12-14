@@ -130,15 +130,14 @@ export function getHeatmapCellColor(count, maxCount) {
 /**
  * Menghasilkan teks draf promosi bundling yang siap dibagikan ke WhatsApp.
  */
-export function generateBundlePromoDraft(basketItem, discountPercent = 10, storeName = 'Kedai Kami') {
+export function generateBundlePromoDraft(basketItem, storeName = 'Kedai Kami') {
   if (!basketItem) return '';
   const { product_a_name, product_b_name, pair_count } = basketItem;
   return (
-    `🔥 *PROMO COMBO HEMAT SPESIAL UMKM* 🔥\n\n` +
+    `🔥 *PAKET COMBO FAVORIT* 🔥\n\n` +
     `Halo Pelanggan Setia ${storeName}! ✨\n` +
-    `Menu favorit yang paling sering dipesan barengan kini ada paket hematnya:\n\n` +
+    `Dua menu ini sering dipesan barengan:\n\n` +
     `🍽️ *Paket Combo:* ${product_a_name} + ${product_b_name}\n` +
-    `💰 *Diskon Spesial:* Hemat ${discountPercent}%\n` +
     `⭐ *Telah dipesan:* ${pair_count}x oleh pecinta kuliner lain!\n\n` +
     `Yuk pesan langsung sekarang sebelum kehabisan!`
   );

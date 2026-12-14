@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatRupiah, filterProducts, calculateCartTotals } from '../src/utils/format.js';
+import { changeCartQuantity, restoreCart } from '../src/utils/cart.js';
 
 // Sample mock data produk untuk pengujian storefront
 const sampleProducts = [
@@ -186,4 +187,34 @@ test('Cart Calculation: Menangani harga berbentuk string dan item tidak lengkap'
   const totals = calculateCartTotals(cartItems);
   assert.equal(totals.totalCount, 4);
   assert.equal(totals.totalAmount, 105000);
+});
+
+test('Keranjang tersimpan memakai harga dan stok katalog dari toko yang sedang dibuka', () => {
+  const products = [
+    { id: 'pizza', name: 'Pizza', price: 65000, stock: 2 },
+    { id: 'minum', name: 'Es teh', price: 8000, stock: 0 },
+  ];
+  const items = restoreCart([
+    { id: 'pizza', price: 50000, quantity: 4 },
+    { id: 'minum', price: 8000, quantity: 1 },
+    { id: 'produk-toko-lain', price: 35000, quantity: 1 },
+  ], products);
+
+  assert.deepEqual(items.map(({ id, price, quantity }) => ({ id, price, quantity })), [
+    { id: 'pizza', price: 65000, quantity: 2 },
+  ]);
+  assert.deepEqual(calculateCartTotals(items), { totalCount: 2, totalAmount: 130000 });
+});
+
+test('Tambah dan kurang jumlah langsung mengubah subtotal serta mematuhi batas stok', () => {
+  const product = { id: 'pizza', name: 'Pizza', price: 45000, stock: 2 };
+  let items = changeCartQuantity([], product, 1);
+  items = changeCartQuantity(items, product, 1);
+  assert.deepEqual(calculateCartTotals(items), { totalCount: 2, totalAmount: 90000 });
+  assert.equal(changeCartQuantity(items, product, 1), items);
+
+  items = changeCartQuantity(items, product, -1);
+  assert.deepEqual(calculateCartTotals(items), { totalCount: 1, totalAmount: 45000 });
+  assert.deepEqual(changeCartQuantity(items, product, -1), []);
+  assert.deepEqual(changeCartQuantity([], { ...product, stock: 0 }, 1), []);
 });
