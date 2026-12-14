@@ -259,7 +259,7 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[28px] font-medium leading-tight tracking-[-0.03em] sm:text-[36px]" style={display}>
+            <h1 className="text-[28px] font-medium leading-tight tracking-[-0.03em] sm:text-[32px]" style={display}>
               {storeName}
             </h1>
             {storeSlug && <span className="rounded-lg border border-line px-2 py-0.5 font-mono text-[11.5px] text-muted">/{storeSlug}</span>}

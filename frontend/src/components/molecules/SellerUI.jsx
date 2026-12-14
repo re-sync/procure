@@ -136,10 +136,10 @@ export function PeriodSelect({ value, onChange, ariaLabel }) {
       onChange={(e) => onChange(e.target.value)}
       className={`${pillBase} ${pillVariants.outline} pr-8 focus:outline-none focus:ring-2 focus:ring-ink/10`}
     >
-      <option value="">Semua Waktu</option>
-      <option value="7">7 Hari Terakhir</option>
-      <option value="30">30 Hari Terakhir</option>
-      <option value="90">90 Hari Terakhir</option>
+      <option value="">Semua waktu</option>
+      <option value="7">7 hari</option>
+      <option value="30">30 hari</option>
+      <option value="90">90 hari</option>
     </select>
   );
 }
