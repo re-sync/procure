@@ -1,6 +1,6 @@
 # Pertanyaan Bisnis dan Peran Data: Procura (Tim A26-CS051)
 
-Versi 1.2, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.3, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Data demo dasbor diisi dengan seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`), yang membuat tanggal pesanan mundur dari hari seeder dijalankan. Karena itu angka di dasbor demo berbeda dengan angka di dokumen ini. Semua angka di dokumen ini dihitung dari JSON agar dapat diulang.
 
@@ -69,6 +69,14 @@ Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek beruru
 6. Toko tidak punya produk aktif: tampilkan *"Data belum tersedia"* tanpa saran.
 
 Pada data resmi (seluruh periode): Dapur Frozen Mitra memenuhi aturan 3 (dua pasangan masing-masing muncul 3 kali), sedangkan Pizza Gaza memenuhi aturan 4 (blok Malam memuat 92 dari 224 pesanan valid, 41%).
+
+### Saran yang tampil di halaman Ringkasan
+Aturan di atas tetap dihitung backend dan tersedia di field `actionable_insight`, tetapi halaman Ringkasan tidak menampilkannya. Halaman itu menampilkan sampai tiga saran yang disusun di frontend (`buildWeeklyTodos` di `frontend/src/utils/dasbor.js`) dari data seluruh toko dan seluruh riwayat, tidak ikut filter:
+1. Jam ramai (Q3): blok waktu dengan pesanan valid terbanyak, beserta hari dan blok paling padat. Tidak memakai ambang 35%.
+2. Paket combo (Q5): pasangan teratas yang muncul minimal 3 kali (`meets_combo_threshold`), sama dengan aturan 3.
+3. Menu yang perlu dicek (Q6): produk pertama di `low_performing_products`, sama dengan pilihan aturan 5.
+
+Saran jam ramai dan menu ditahan sampai toko punya 20 pesanan valid (`MIN_PESANAN_SARAN`, angka usulan yang belum diuji ke penjual); di bawah itu tampil keterangan bahwa datanya masih sedikit. Toko tanpa pesanan mendapat tiga langkah awal (bagikan tautan toko, lengkapi menu, tulis tagline). Aturan penolakan lebih dari 20% (aturan 2) tidak punya saran sendiri; tingkat penolakan terlihat di batang Status pesanan.
 
 ## 6. Validasi dan keterbatasan
 - Validasi: angka dasbor harus sama dengan hasil query langsung ke database (Uji #10 Project Plan). Pengujian dilakukan pada Pizza Gaza, toko tanpa riwayat, dan dua toko berbeda (isolasi data).

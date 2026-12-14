@@ -1,6 +1,6 @@
 # Panduan Serah-Terima Data dan Analitik: Procura (Tim A26-CS051)
 
-Versi 1.0, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.1, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Panduan ini untuk anggota tim yang memakai hasil analitik: Full Stack (tampilan dasbor, deploy), AI Engineer (data interaksi), dan Data Science (validasi). Isinya cara menyiapkan data demo, cara memanggil endpoint analitik, dan arti setiap field. Bila panduan ini berbeda dengan kode, kode yang berlaku.
 
@@ -58,7 +58,7 @@ Parameter (keduanya opsional):
 | `sales_trend_7d` | Omzet dan pesanan valid per hari (`date`, `sales`, `orders_count`); 7 hari bila tanpa filter, atau sebanyak `days` | Ya | Ya |
 | `busy_hours_distribution` | Jumlah pesanan valid per jam 0-23 (`hour`, `count`), jam dalam WIB | Ya | Ya |
 | `low_performing_products` | Produk aktif di 20% penjualan terbawah (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi naik lalu `VIEW` turun; kosong bila belum ada pesanan | Ya | Ya, 20% dihitung di antara produk kategori tersebut |
-| `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5) | Ya | **Tidak**, selalu seluruh toko |
+| `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5). Tidak ditampilkan di halaman seller; lihat bagian 5 dokumen ini | Ya | **Tidak**, selalu seluruh toko |
 | `period_comparison` | Omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang | **Tidak**, selalu seluruh toko |
 | `available_categories` | Daftar kategori produk toko (terurut), untuk isi pilihan filter | Tidak | Tidak |
 | `status_counts` | Jumlah pesanan per status (`status`, `count`); keempat status selalu ada dengan urutan `MENUNGGU_KONFIRMASI`, `DIKONFIRMASI`, `SELESAI`, `DITOLAK` | Ya | Ya |
@@ -90,13 +90,15 @@ Parameter `days` sama dengan ringkasan.
 
 ## 5. Catatan untuk tampilan (frontend)
 - Tombol "Salin Promo WA" di halaman analitik hanya muncul bila `meets_combo_threshold` bernilai `true`.
-- Kartu "Waktu Paling Ramai" di halaman analitik menjumlahkan heatmap per blok waktu dari semua hari (fungsi `summarizeBusyTime`), sama dengan aturan saran 4, lalu menyebut hari teramai. Bila beberapa blok seri, kartu dan saran dasbor sama-sama menyebut semua blok tersebut. Persen dibulatkan .5 ke atas di backend dan frontend agar angkanya sama.
+- Kartu "Waktu paling ramai" di halaman analitik menjumlahkan heatmap per blok waktu dari semua hari (fungsi `summarizeBusyTime`), cara yang sama dengan aturan saran 4, lalu menyebut hari teramai. Persen dibulatkan .5 ke atas di backend dan frontend agar angkanya sama.
+- Saran di halaman Ringkasan ("Saran untuk minggu ini") disusun di frontend dari ringkasan dan deep-dive seluruh toko tanpa filter, bukan dari `actionable_insight`. Aturannya di `docs/pertanyaan_bisnis.md` bagian 5, subbagian "Saran yang tampil di halaman Ringkasan".
+- Kartu "Perlu dikonfirmasi" di Ringkasan memakai `pending_orders` dari ringkasan seluruh toko tanpa filter, supaya pesanan lama yang belum dijawab tidak tersembunyi oleh filter periode. Batang "Status pesanan" tetap ikut filter.
 - Label tanggal kartu pembanding diformat dalam WIB (`Asia/Jakarta`); batas akhir periode sebelumnya ditampilkan sebagai tanggal sehari sebelum `current_start` karena batas akhirnya eksklusif.
 - Urutan `basket_cooccurrence` sama dengan aturan saran 3 (jumlah terbanyak, lalu nama menu), sehingga pasangan teratas di halaman analitik sama dengan pasangan di saran dasbor.
 - Dasbor dan halaman analitik tidak menampilkan keterangan data simulasi. Status data dummy dinyatakan di dokumen ini, di `analytics/README.md`, dan saat demo.
-- Kartu pembanding 7 hari tidak berubah saat filter periode diganti; ini disengaja dan tertulis di subjudul kartu.
+- Pita "Minggu ini" (omzet 7 hari penuh, batang per hari dari `week_trend`, dan selisih dari `period_comparison`) tidak berubah saat filter diganti; ini disengaja dan tertulis di subjudul pita.
 - Jam pada grafik jam ramai dan heatmap memakai WIB. Database tetap menyimpan UTC; konversi ke WIB dilakukan di `backend/app/modules/analytics/service.py` (`_to_wib`). Data dummy (generator dan seeder) menentukan jam makan dalam WIB lalu menyimpannya sebagai UTC, sama seperti pesanan dari aplikasi.
-- Pilihan filter kategori di dasbor diisi dari `available_categories`, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda. Saat kategori dipilih, kotak "Catatan Penjualan" diberi keterangan "(seluruh toko)".
+- Pilihan filter kategori di dasbor diisi dari `available_categories`, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda. Saat kategori dipilih, kartu Omzet menyebut bahwa angkanya hanya item kategori tersebut.
 - Filter kategori baru ada di endpoint ringkasan (dasbor), belum di halaman analitik mendalam.
 
 ## 6. Memeriksa hasil
