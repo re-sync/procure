@@ -12,7 +12,7 @@ Masalah (dari Use Case): seller kecil seperti Pizza Gaza belum punya alat yang m
 
 Peran data dalam solusi:
 1. Mengubah pencatatan manual menjadi riwayat pesanan terstruktur per toko.
-2. Meringkas pola pesanan untuk seller (kartu insight dan dasbor) dengan satu saran tindak lanjut.
+2. Meringkas pola pesanan untuk seller (kartu insight dan dasbor) dengan saran tindak lanjut.
 3. Menjadi bahan fitur AI lain: data interaksi untuk rekomendasi, atribut produk untuk teks promosi.
 4. Menyediakan dataset dummy berlabel, karena data asli belum tersedia.
 

@@ -1,6 +1,6 @@
 # Laporan Analisis Pola Pesanan: Procura (Tim A26-CS051)
 
-Versi 1.0 (draf), Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.1 (draf), Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Laporan ini menjawab enam pertanyaan bisnis di `docs/pertanyaan_bisnis.md` memakai data dummy tim. Semua angka dihitung di notebook `analytics/notebooks/laporan_analisis.ipynb`; bila laporan ini berbeda dengan notebook, notebook yang berlaku.
 
@@ -13,11 +13,12 @@ Laporan ini menjawab enam pertanyaan bisnis di `docs/pertanyaan_bisnis.md` memak
 - **Penjualan antarmenu hampir merata.** Di Pizza Gaza, 10 menu teratas hanya mencakup 21,9% porsi, dan 105 dari 106 menu pernah terjual.
 - **Bukti paket combo lemah.** Pizza Gaza tidak punya pasangan menu yang muncul 3 kali. Dapur Frozen Mitra punya 2 pasangan yang muncul tepat 3 kali.
 - **Penolakan rendah:** 16 dari 300 pesanan (5,3%), senilai Rp 2.665.000.
-- **Validasi:** 16 cek silang antara hitungan notebook dan fungsi dasbor semuanya cocok, jadi angka yang tampil di dasbor dihitung dengan definisi yang sama.
+- **Omzet hanya menghitung pesanan selesai**, sama dengan dasbor. Pola permintaan (jumlah pesanan, menu terlaris, jam ramai, pasangan menu) tetap memakai pesanan valid. Omzet kedua toko: Rp 34.359.000 dari pesanan selesai, dibanding Rp 48.424.000 bila semua pesanan valid dihitung.
+- **Validasi:** 24 cek silang antara hitungan notebook dan fungsi dasbor semuanya cocok, jadi angka yang tampil di dasbor dihitung dengan definisi yang sama.
 
 ## 2. Masalah UMKM dan peran data
 
-Masalah dan peran data dijelaskan di `docs/pertanyaan_bisnis.md` bagian 1. Singkatnya: seller kecil seperti Pizza Gaza mencatat pesanan secara manual lewat WhatsApp, sehingga sulit menilai penjualannya sendiri. Data dipakai untuk mengubah pencatatan itu menjadi riwayat pesanan per toko, meringkas polanya di dasbor seller beserta satu saran tindak lanjut, dan menjadi bahan fitur AI.
+Masalah dan peran data dijelaskan di `docs/pertanyaan_bisnis.md` bagian 1. Singkatnya: seller kecil seperti Pizza Gaza mencatat pesanan secara manual lewat WhatsApp, sehingga sulit menilai penjualannya sendiri. Data dipakai untuk mengubah pencatatan itu menjadi riwayat pesanan per toko, meringkas polanya di dasbor seller beserta saran tindak lanjut, dan menjadi bahan fitur AI.
 
 ## 3. Pertanyaan bisnis
 
@@ -50,6 +51,8 @@ Isi data resmi:
 | Rentang (WIB) | 19 Okt 2026 07.54 sampai 18 Nov 2026 20.00 |
 | Status | SELESAI 198, DIKONFIRMASI 49, MENUNGGU_KONFIRMASI 37, DITOLAK 16 |
 
+Dua istilah dipakai di seluruh laporan: **pesanan valid** = semua pesanan kecuali Ditolak (284), dipakai untuk pola permintaan; **pesanan selesai** = berstatus SELESAI (198), dipakai untuk angka uang (omzet).
+
 Angka di laporan ini tidak sama dengan angka di dasbor demo, karena dasbor demo memakai data seeder.
 
 ### 4.2 Penilaian data (assessing)
@@ -80,29 +83,29 @@ Tidak ada baris yang dibuang atau diubah; hasil penilaian di atas menjadi buktin
 
 ### Q1. Pembanding 7 hari
 
-Dasbor membandingkan 7 hari penuh terakhir (kemarin dan 6 tanggal sebelumnya) dengan 7 hari penuh sebelumnya. Hari ini tidak dihitung karena belum selesai. Data ini berhenti pada 18 Nov, jadi laporan memakai **tanggal acuan 19 Nov 2026**, seolah-olah dasbor dibuka hari itu: 12–18 Nov dibanding 5–11 Nov.
+Dasbor membandingkan 7 hari penuh terakhir (kemarin dan 6 tanggal sebelumnya) dengan 7 hari penuh sebelumnya. Hari ini tidak dihitung karena belum selesai. Data ini berhenti pada 18 Nov, jadi laporan memakai **tanggal acuan 19 Nov 2026**, seolah-olah dasbor dibuka hari itu: 12–18 Nov dibanding 5–11 Nov. Omzet memakai pesanan selesai.
 
-| Toko | Omzet 12–18 Nov | Omzet 5–11 Nov | Selisih | Pesanan valid |
-|---|---|---|---|---|
-| Pizza Gaza | Rp 7.427.000 | Rp 9.457.000 | turun Rp 2.030.000 (21,5%) | 44 vs 52 |
-| Dapur Frozen Mitra | Rp 1.851.000 | Rp 927.000 | naik Rp 924.000 (99,7%) | 15 vs 8 |
+| Toko | Omzet 12–18 Nov | Omzet 5–11 Nov | Selisih | Pesanan selesai | Pesanan valid |
+|---|---|---|---|---|---|
+| Pizza Gaza | Rp 4.928.000 | Rp 6.294.000 | turun Rp 1.366.000 (21,7%) | 29 vs 34 | 44 vs 52 |
+| Dapur Frozen Mitra | Rp 1.383.000 | Rp 513.000 | naik Rp 870.000 (169,6%) | 11 vs 6 | 15 vs 8 |
 
-**Makna bagi seller:** kartu ini memberi tanda cepat apakah minggu lalu lebih baik atau lebih buruk. Kenaikan 99,7% di Dapur Frozen Mitra hanya berasal dari 8 menjadi 15 pesanan, sehingga pada toko kecil persentase mudah melonjak. Angka rupiah dan jumlah pesanan perlu dibaca bersama persennya.
+**Makna bagi seller:** kartu ini memberi tanda cepat apakah minggu lalu lebih baik atau lebih buruk. Kenaikan 169,6% di Dapur Frozen Mitra hanya berasal dari 6 menjadi 11 pesanan selesai, sehingga pada toko kecil persentase mudah melonjak. Angka rupiah dan jumlah pesanan perlu dibaca bersama persennya.
 
 ### Q2. Kategori dan menu
 
-Omzet per kategori Pizza Gaza (pesanan valid, seluruh periode):
+Omzet per kategori Pizza Gaza, seluruh periode (omzet dari pesanan selesai, porsi dari pesanan valid):
 
 | Kategori | Omzet | Bagian omzet | Porsi |
 |---|---|---|---|
-| Pizza | Rp 12.790.000 | 31,8% | 160 |
-| Frozen Food | Rp 8.414.000 | 20,9% | 146 |
-| Pasta | Rp 6.385.000 | 15,9% | 116 |
-| Calzone | Rp 5.273.000 | 13,1% | 85 |
-| Sides | Rp 4.780.000 | 11,9% | 159 |
-| Beverages | Rp 2.559.000 | 6,4% | 110 |
+| Pizza | Rp 8.664.000 | 30,4% | 160 |
+| Frozen Food | Rp 5.705.000 | 20,0% | 146 |
+| Pasta | Rp 4.807.000 | 16,9% | 116 |
+| Calzone | Rp 3.975.000 | 13,9% | 85 |
+| Sides | Rp 3.535.000 | 12,4% | 159 |
+| Beverages | Rp 1.828.000 | 6,4% | 110 |
 
-Dapur Frozen Mitra hanya punya kategori Frozen Food (Rp 8.223.000).
+Total omzet Pizza Gaza Rp 28.514.000. Dapur Frozen Mitra hanya punya kategori Frozen Food (Rp 5.845.000).
 
 Menu terlaris Pizza Gaza adalah Fusilli Creamy Chicken Mushroom Pesto (21 porsi), dengan median 7 porsi per menu. Di Dapur Frozen Mitra dua menu sama-sama 23 porsi.
 
@@ -127,7 +130,7 @@ Blok Malam paling ramai di kedua toko: 92 dari 224 pesanan valid (41%) di Pizza 
 | Dapur Frozen Mitra | 2 dari 62 (3,2%) | Rp 216.000 (2,6%) |
 | Semua toko | 16 dari 300 (5,3%) | Rp 2.665.000 (5,2%) |
 
-**Makna bagi seller:** kedua toko jauh di bawah ambang saran 20%. Checkout sudah menolak otomatis pesanan yang melebihi stok di aplikasi, jadi penolakan manual menandakan stok di aplikasi tidak sesuai stok nyata atau seller tidak sanggup melayani. Data tidak mencatat alasan penolakan, sehingga penyebabnya tidak bisa dipisahkan.
+**Makna bagi seller:** kedua toko jauh di bawah 20%, ambang aturan penolakan di API (bagian 6). Checkout sudah menolak otomatis pesanan yang melebihi stok di aplikasi, jadi penolakan manual menandakan stok di aplikasi tidak sesuai stok nyata atau seller tidak sanggup melayani. Data tidak mencatat alasan penolakan, sehingga penyebabnya tidak bisa dipisahkan.
 
 ### Q5. Pasangan menu
 
@@ -153,19 +156,20 @@ Daftar memuat lebih dari 20% produk karena produk dengan porsi sama dengan batas
 
 ## 6. Saran tindak lanjut per toko
 
-Dasbor menampilkan satu saran per toko memakai 6 aturan berurutan (`docs/pertanyaan_bisnis.md` bagian 5). Pada seluruh periode:
+Halaman Ringkasan menampilkan sampai tiga saran untuk seluruh toko dan seluruh riwayat (tidak ikut filter): jam ramai, paket combo (pasangan menu ≥ 3 kali), dan satu menu yang perlu dicek dari daftar 20% terbawah. Saran jam ramai dan menu baru muncul setelah toko punya 20 pesanan valid (`docs/pertanyaan_bisnis.md` bagian 5). Pada seluruh periode:
 
-| Toko | Aturan yang terpenuhi | Saran yang tampil |
+| Toko | Pesanan valid | Saran yang tampil |
 |---|---|---|
-| Pizza Gaza | 4 (blok ramai), 5 (produk terbawah) | Blok Malam memuat 41% pesanan valid (92 dari 224); unggah promosi menjelang blok ramai |
-| Dapur Frozen Mitra | 3 (pasangan menu), 4, 5 | Tawarkan paket combo Frozen Bakso Sapi Urat Malang + Frozen Otak-Otak Ikan Tenggiri Goreng |
+| Pizza Gaza | 224 | Jam ramai Malam (41%); periksa Pizza Super Supreme Gaza |
+| Dapur Frozen Mitra | 60 | Jam ramai Malam (35%); paket combo Frozen Bakso Sapi Urat Malang + Frozen Otak-Otak Ikan Tenggiri Goreng; periksa Frozen Pempek Palembang Campur Cuko Asli |
 
-Dapur Frozen Mitra lolos aturan 4 tepat di ambang (21 dari 60 = 35%).
+Pizza Gaza tidak mendapat saran combo karena tidak ada pasangan yang muncul 3 kali (Q5). API juga masih mengirim satu saran per toko (`actionable_insight`, 6 aturan berurutan) yang tidak lagi ditampilkan; hasilnya tetap dicek di notebook (Pizza Gaza aturan 4, Dapur Frozen Mitra aturan 3).
 
 Rekomendasi pengembangan yang muncul dari analisis ini:
 1. Catat alasan saat seller menolak pesanan (stok habis, di luar jangkauan, kapasitas penuh), supaya Q4 bisa menunjuk penyebab.
-2. Bila dua menu seri sebagai terlaris, tampilkan keduanya. Sekarang dasbor hanya menampilkan satu nama, dan pilihannya mengikuti urutan dari database.
+2. Bila dua menu seri sebagai terlaris, beri tanda di Ringkasan. Kartu Ringkasan menampilkan satu nama (menu seri diurutkan menurut nama, jadi Dapur Frozen Mitra menampilkan Frozen Otak-Otak Ikan Tenggiri Goreng), sedangkan menu seri lainnya baru terlihat di daftar 3 terlaris halaman Analisis.
 3. Saran combo baru diberikan setelah datanya cukup besar. Ambang 3 kali cocok untuk toko kecil, tetapi tetap tipis.
+4. Minta seller menandai pesanan Selesai setelah diantar. Omzet hanya menghitung pesanan selesai, jadi pesanan yang lupa ditandai membuat omzet tampak lebih kecil.
 
 ## 7. Hasil untuk tim lain
 
@@ -175,8 +179,9 @@ Cara memakai endpoint analitik dan arti setiap field ada di `docs/serah_terima_a
 
 | Cek | Hasil |
 |---|---|
-| Notebook dibandingkan dengan fungsi dasbor (`get_seller_summary`, `get_seller_deep_dive`, `_compare_last_7_days`) pada data yang sama, dimuat ke SQLite sementara di memori | 16 dari 16 cocok: menu terlaris, omzet tiap kategori, 35 sel heatmap per toko, tingkat penolakan, 10 pasangan teratas, daftar produk terbawah, kalimat saran |
-| Pembanding 7 hari dengan definisi 7 hari penuh | Sama dengan tabel Q1 (dicek dengan versi fungsi yang sudah memakai definisi ini) |
+| Notebook dibandingkan dengan fungsi dasbor (`get_seller_summary`, `get_seller_deep_dive`, `_compare_last_7_days`) pada data yang sama, dimuat ke SQLite sementara di memori | 24 dari 24 cocok: pembanding 7 hari (omzet pesanan selesai, jumlah pesanan valid dan selesai), menu terlaris, 3 menu terlaris, omzet tiap kategori, total omzet, 35 sel heatmap per toko, tingkat penolakan, jumlah per status, 10 pasangan teratas, daftar produk terbawah, saran Ringkasan, dan kalimat `actionable_insight` di API |
+| Pembanding 7 hari dengan definisi 7 hari penuh | Sama dengan tabel Q1 |
+| Saran Ringkasan | Notebook meniru aturan `buildWeeklyTodos` dan menghitungnya dari pandas dan dari keluaran API; keduanya sama. Ini memastikan masukan saran benar. Logika fungsi frontend itu sendiri diuji di `frontend/tests/dasbor_saran.test.js` |
 | Isolasi data antartoko | 25/25 permintaan API dan 12/12 tes, lihat `docs/test_reports/uji_isolasi_dua_toko.md` |
 | Angka di `docs/pertanyaan_bisnis.md` | Sama dengan hasil notebook |
 | Kualitas data (bagian 4.2) | 38 dari 39 cek lolos; 1 temuan dijelaskan, tidak ada baris yang dibuang |
@@ -187,6 +192,7 @@ Cara memakai endpoint analitik dan arti setiap field ada di `docs/serah_terima_a
 - Data hanya 30 hari dan 300 pesanan. Rincian per minggu, per hari, atau per menu memuat sedikit pesanan, sehingga persen mudah bergeser.
 - 75 dari 300 pesanan sengaja dibuat tanpa event interaksi oleh generator, sehingga jumlah VIEW per produk lebih rendah dari jumlah pembeliannya.
 - Alasan penolakan, biaya dan laba, serta pelanggan berulang tidak tersedia (setiap pesanan punya sesi unik).
+- Di data sintetis status pesanan tidak bergantung pada umurnya. Dari 86 pesanan yang belum selesai (Menunggu Konfirmasi atau Dikonfirmasi), 47 berumur lebih dari 14 hari pada tanggal acuan, sehingga omzet pesanan selesai turun hampir merata di semua periode. Di aplikasi nyata, pesanan yang belum selesai biasanya pesanan beberapa hari terakhir, sehingga omzet minggu terakhir akan tampak lebih rendah dari minggu sebelumnya.
 - Hasil bersifat asosiatif. Tidak ada klaim bahwa saran di dasbor menaikkan omzet.
 - Nama dan nomor telepon pelanggan di data dummy fiktif. Katalog referensi `menu_pizza_gaza.json` hanya untuk keperluan internal, sehingga repo tetap privat.
 
