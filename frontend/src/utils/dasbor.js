@@ -3,6 +3,12 @@
  */
 import { TIME_SLOT_DESCRIPTIONS, findPeakSlot, summarizeBusyTime } from './analyticsDeepDive.js';
 
+/**
+ * Di bawah jumlah pesanan valid ini, pola jam dan penjualan menu belum layak dijadikan saran.
+ * Angka usulan, belum diuji ke data penjual.
+ */
+export const MIN_PESANAN_SARAN = 20;
+
 /** Tanggal singkat WIB, contoh "7 Des". offsetDays = -1 untuk batas akhir eksklusif. */
 export function formatShortDate(iso, offsetDays = 0) {
   const date = new Date(new Date(iso).getTime() + offsetDays * 24 * 60 * 60 * 1000);
@@ -30,11 +36,24 @@ export function slotHours(slot) {
 /**
  * Saran minggu ini dari data seluruh toko (tanpa filter). Maksimal tiga:
  * jam ramai, paket combo, dan menu yang perlu dicek.
+ * Jam ramai dan menu yang perlu dicek menunggu MIN_PESANAN_SARAN pesanan valid; paket combo
+ * punya ambang sendiri (meets_combo_threshold).
  * Mengembalikan daftar kosong bila belum ada data, supaya halaman menampilkan langkah awal.
  */
 export function buildWeeklyTodos({ heatmap = [], baskets = [], lowProducts = [], validOrders = 0 }) {
   const todos = [];
-  const busy = summarizeBusyTime(heatmap);
+  const cukupData = validOrders >= MIN_PESANAN_SARAN;
+  if (validOrders > 0 && !cukupData) {
+    todos.push({
+      action: 'tautan',
+      title: 'Datanya masih sedikit',
+      detail:
+        `Baru ${validOrders} pesanan valid. Saran jam ramai dan menu yang perlu dicek muncul ` +
+        `setelah ${MIN_PESANAN_SARAN} pesanan.`,
+    });
+  }
+
+  const busy = cukupData ? summarizeBusyTime(heatmap) : null;
   if (busy) {
     const slot = busy.topSlots[0];
     const [start, end] = slotHours(slot);
@@ -59,7 +78,7 @@ export function buildWeeklyTodos({ heatmap = [], baskets = [], lowProducts = [],
   }
 
   const low = lowProducts[0];
-  if (low && validOrders > 0) {
+  if (low && cukupData) {
     todos.push({
       action: 'menu',
       title: `Periksa ${low.product_name}`,

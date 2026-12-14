@@ -19,7 +19,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useAnalyticsDeepDive } from '../../hooks/useAnalyticsDeepDive.js';
 import { useStoreInsights } from '../../hooks/useStoreInsights.js';
 import { DAYS_OF_WEEK, TIME_SLOTS, findPeakSlot } from '../../utils/analyticsDeepDive.js';
-import { formatShortDate, slotHours } from '../../utils/dasbor.js';
+import { MIN_PESANAN_SARAN, formatShortDate, slotHours } from '../../utils/dasbor.js';
 import './dasbor.css';
 
 const HEAT_LABELS = ['Kosong', 'Sepi', 'Sedang', 'Ramai', 'Puncak'];
@@ -284,6 +284,8 @@ export default function AnalyticsDeepDivePage() {
   const topPair = baskets[0] || null;
   const peak = findPeakSlot(deepDiveData?.heatmap || []);
   const total = busyTime?.total || 0;
+  const cukupData = total >= MIN_PESANAN_SARAN;
+  const belumCukup = `Datanya masih sedikit (di bawah ${MIN_PESANAN_SARAN} pesanan), jadi belum bisa dijadikan patokan stok.`;
   // Tanggal datang dari ringkasan; dipakai hanya kalau jumlah pesanannya sama dengan heatmap,
   // supaya tanggal dari filter sebelumnya tidak menempel saat data masih dimuat atau gagal
   const jumlahRingkasan = summary?.busy_hours_distribution?.reduce((a, j) => a + j.count, 0);
@@ -341,12 +343,13 @@ export default function AnalyticsDeepDivePage() {
                   <strong>
                     {busyTime.slotCount} dari {total} pesanan valid ({busyTime.percent}%)
                   </strong>
-                  . Siapkan stok sebelum blok ini dimulai.
+                  . {cukupData ? 'Siapkan stok sebelum blok ini dimulai.' : belumCukup}
                 </>
               ) : (
                 <>
                   Blok <strong>{busyTime.topSlots.join(' dan ').toLowerCase()}</strong> sama ramainya: masing-masing{' '}
-                  {busyTime.slotCount} dari {total} pesanan valid ({busyTime.percent}%). Siapkan stok sebelum blok-blok ini.
+                  {busyTime.slotCount} dari {total} pesanan valid ({busyTime.percent}%).{' '}
+                  {cukupData ? 'Siapkan stok sebelum blok-blok ini.' : belumCukup}
                 </>
               )}
             </InsightCard>
