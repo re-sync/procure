@@ -32,6 +32,7 @@ sebagai pembanding.
 | Seeder `backend/scripts/seed_realistic_3months.py` | Menambah simulasi 3 bulan dengan pola kombo menu untuk satu toko berisi 8 menu (180 pesanan, 884 event). Seed 42, tetapi tanggal dihitung dari waktu seeder dijalankan |
 | Katalog publik pizzagaza.com | Referensi nama dan jenis produk, bukan data latih |
 | Gemini API | Fitur generator teks promosi (modul terpisah, bukan bagian model rekomendasi) |
+| Database demo tim Full Stack (`pizza-gaza-recsys-demo.sqlite`) | Hanya untuk melatih artefak layanan, bukan untuk evaluasi. Satu toko Pizza Gaza (`4e2d5c76-...`), 8 produk, 180 pesanan (19 DITOLAK), 900 event (540 VIEW, 360 ADD_TO_CART), 1 Sep sampai 29 Nov 2026. Data pribadi dikeluarkan dan ID sesi disamarkan. Tidak di-commit |
 
 **Dua dataset dalam evaluasi:**
 
@@ -42,6 +43,9 @@ sebagai pembanding.
   pesanan, ±1.500 event, rentang 19 Okt sampai 18 Nov 2026. Hasil v1 dihitung dari
   file JSON DS (isinya hampir identik dengan isi `procura.db` hasil `seed_database.py`).
   Pembelian di data ini acak seragam.
+
+Artefak layanan dilatih dari `procura.db` dan database demo di atas, sedangkan angka evaluasi
+hanya berasal dari toko seeder dan data v1.
 
 **Cara mengulang pengisian data (dari folder `backend`, dengan venv aktif):**
 
