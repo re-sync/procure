@@ -317,7 +317,7 @@ export default function AnalyticsDeepDivePage() {
         subtitle="Menu apa yang dibeli bersamaan, menu mana yang laku, dan kapan pelanggan memesan. Semua jam dalam WIB."
         actions={
           <>
-            <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode analisis" />
+            <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode analisis" short />
             <PillButton onClick={refresh} disabled={loading} aria-label="Segarkan data" title="Segarkan data" className="!w-10 !px-0">
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </PillButton>

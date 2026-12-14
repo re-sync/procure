@@ -279,7 +279,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode ringkasan" />
+          <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode ringkasan" short />
           <select
             aria-label="Filter kategori ringkasan"
             value={category}
