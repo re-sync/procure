@@ -1,9 +1,9 @@
 import logging
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
-from google import genai
 from sqlmodel import Session, select
 
+from app.common.ai_client import AIServiceError, ai_service_enabled, call_ai_service
 from app.config import get_settings
 from app.dependencies import CurrentSeller
 from app.models.entities import Product, Promotion, Store
@@ -14,7 +14,17 @@ from app.modules.promotions.schemas import (
 )
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
+
+# Nilai `source` di respons ke frontend
+SOURCE_AI_MODEL = "AI_MODEL"  # teks dibuat model di layanan AI
+SOURCE_AI_TEMPLATE = "AI_TEMPLATE"  # layanan AI menjawab, tapi memakai template-nya sendiri
+SOURCE_FALLBACK = "RULE_BASED_FALLBACK"  # layanan AI tidak terpakai; template di backend
+
+AI_CHANNEL = {
+    PromoChannel.WHATSAPP_STATUS: "whatsapp_status",
+    PromoChannel.INSTAGRAM_CAPTION: "instagram_caption",
+}
+MAX_STORE_PRODUCTS = 5  # promo tingkat toko: kirim beberapa menu aktif sebagai konteks
 
 
 def _format_price(price: int) -> str:
@@ -73,26 +83,51 @@ def _rule_based_fallback(
             )
 
 
-def _call_gemini_api(prompt: str) -> Optional[str]:
-    """Call Google Gemini API using google-genai SDK, returning generated text or None on failure."""
-    api_key = settings.GEMINI_API_KEY
-    if not api_key or not api_key.strip():
+def _promo_product(p: Product) -> dict:
+    # Hanya field yang dibutuhkan; batas panjang mengikuti skema layanan AI agar tidak ditolak (422).
+    return {
+        "name": p.name[:128],
+        "price": p.price,
+        "description": (p.description or "")[:500] or None,
+        "category": p.category,
+    }
+
+
+def _call_ai_service(
+    store: Store,
+    products: List[Product],
+    channel: PromoChannel,
+    custom_note: Optional[str],
+) -> Optional[Tuple[str, str, List[str]]]:
+    """Minta teks promosi ke layanan AI (POST /v1/promo).
+
+    Mengembalikan (teks, source, warnings), atau None bila layanan AI tidak diatur, gagal,
+    atau jawabannya tidak sesuai kontrak. None berarti pemanggil memakai template backend.
+    """
+    if not ai_service_enabled() or not products:
         return None
 
+    payload = {
+        "products": [_promo_product(p) for p in products],
+        "channel": AI_CHANNEL[channel],
+        "style": "santai",
+        "custom_note": custom_note or None,
+        "store_name": store.name[:100],
+    }
     try:
-        client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-        )
-        if response and getattr(response, "text", None):
-            text = response.text.strip()
-            if text:
-                return text
+        data = call_ai_service("/v1/promo", payload, get_settings().AI_PROMO_TIMEOUT_S)
+    except AIServiceError as exc:
+        logger.warning("Layanan AI promosi tidak tersedia (%s), memakai template backend", exc)
         return None
-    except Exception as e:
-        logger.warning("Gemini API call failed (%s). Falling back to rule-based copy.", e)
+
+    text, source, warnings = data.get("text"), data.get("source"), data.get("warnings", [])
+    if not isinstance(text, str) or not text.strip() or source not in ("gemini", "template"):
+        logger.warning("Respons layanan AI promosi tidak sesuai kontrak, memakai template backend")
         return None
+    if not isinstance(warnings, list):
+        warnings = []
+    warnings = [str(w)[:300] for w in warnings[:10]]
+    return text.strip(), (SOURCE_AI_MODEL if source == "gemini" else SOURCE_AI_TEMPLATE), warnings
 
 
 def _validate_and_sanitize_catalog_data(
@@ -158,48 +193,29 @@ def generate_promotion_text(
                 detail="Product is not active",
             )
 
-    # 3. Build Prompt for Gemini LLM
-    formatted_price = _format_price(product.price) if product else ""
-    channel_name = (
-        "WhatsApp Status"
-        if req.channel == PromoChannel.WHATSAPP_STATUS
-        else "Instagram Caption"
-    )
-
-    prompt = (
-        f"Kamu adalah copywriter profesional Indonesia untuk UMKM kuliner.\n"
-        f"Tugasmu membuat teks promosi yang menarik, santai, persuasif, dan menggugah selera untuk channel: {channel_name}.\n\n"
-        f"Aturan Wajib:\n"
-        f"1. Gunakan Bahasa Indonesia yang natural, ramah, dan memikat.\n"
-        f"2. Jika ada nama produk dan harga, WAJIB menyertakan nama menu persis \"{product.name if product else ''}\" dan harga persis \"{formatted_price}\".\n"
-        f"3. Jangan mengubah atau mengarang harga lain selain harga di katalog database.\n"
-        f"4. Format sesuai channel:\n"
-        f"   - WhatsApp Status: Singkat, padat, persuasif, emoji menarik, to-the-point, ada Call to Action (CTA) ke WhatsApp.\n"
-        f"   - Instagram Caption: Engaging storytelling/narrative, menonjolkan kelezatan rasa, ada Call to Action (CTA), dan sertakan hashtag relevan (#pizzagaza #kulinerjogja #frozenfood, dll).\n\n"
-        f"Detail Toko & Menu:\n"
-        f"- Nama Toko: {store.name}\n"
-    )
+    # 3. Produk yang dipromosikan: satu produk, atau beberapa menu aktif untuk promo tingkat toko
     if product:
-        prompt += (
-            f"- Nama Menu: {product.name}\n"
-            f"- Kategori: {product.category}\n"
-            f"- Harga: {formatted_price}\n"
-            f"- Karakter Rasa: {product.taste_profile or 'Lezat'}\n"
-            f"- Bahan Utama: {product.main_ingredients or '-'}\n"
-            f"- Deskripsi: {product.description or '-'}\n"
+        promo_products = [product]
+    else:
+        promo_products = list(
+            session.exec(
+                select(Product)
+                .where(Product.store_id == store.id)
+                .where(Product.is_active == True)
+                .order_by(Product.created_at.desc())
+                .limit(MAX_STORE_PRODUCTS)
+            ).all()
         )
-    if req.custom_note:
-        prompt += f"- Catatan Tambahan Penjual: {req.custom_note}\n"
 
-    prompt += "\nKeluarkan hanya teks promosi siap pakai tanpa kata pengantar atau catatan tambahan."
-
-    # 4. Attempt Gemini LLM, fallback on failure or empty key
-    generated_text = _call_gemini_api(prompt)
-    if generated_text:
-        source = "GEMINI_LLM"
+    # 4. Layanan AI dulu; bila tidak tersedia, template backend (tanpa layanan eksternal)
+    warnings: List[str] = []
+    ai_result = _call_ai_service(store, promo_products, req.channel, req.custom_note)
+    if ai_result:
+        generated_text, source, warnings = ai_result
+        # Pengaman: nama dan harga dari katalog wajib ada, apa pun yang ditulis model
         final_text = _validate_and_sanitize_catalog_data(generated_text, product)
     else:
-        source = "RULE_BASED_FALLBACK"
+        source = SOURCE_FALLBACK
         final_text = _rule_based_fallback(store, product, req.channel, req.custom_note)
 
     # 5. Persist promotion to DB
@@ -220,6 +236,7 @@ def generate_promotion_text(
         channel=promotion.channel,
         generated_text=promotion.generated_text,
         source=source,
+        warnings=warnings,
         created_at=promotion.created_at,
     )
 
