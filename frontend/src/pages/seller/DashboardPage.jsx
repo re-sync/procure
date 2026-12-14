@@ -12,7 +12,13 @@ import { useSellerDashboard } from '../../hooks/useSellerDashboard.js';
 import { useStoreInsights } from '../../hooks/useStoreInsights.js';
 import { formatRupiah } from '../../utils/format.js';
 import { generateBundlePromoDraft } from '../../utils/analyticsDeepDive.js';
-import { buildWeeklyTodos, formatDayLabel, formatShortDate, formatShortNumber } from '../../utils/dasbor.js';
+import {
+  buildWeeklyTodos,
+  formatDayLabel,
+  formatShortDate,
+  formatShortNumber,
+  formatTodayLine,
+} from '../../utils/dasbor.js';
 import apiClient from '../../api/client.js';
 import './dasbor.css';
 
@@ -144,9 +150,7 @@ function WeekHero({ comparison, trend }) {
         </div>
         {/* Hari ini belum selesai, jadi tidak digambar sebagai batang; angkanya ditulis di sini */}
         {today && (
-          <p className="mt-3 border-t border-page/15 pt-3 text-[13px] font-medium">
-            Hari ini sejauh ini: {formatRupiah(today.sales)}, {today.orders_count} pesanan
-          </p>
+          <p className="mt-3 border-t border-page/15 pt-3 text-[13px] font-medium">{formatTodayLine(today)}</p>
         )}
       </div>
     </div>

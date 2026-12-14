@@ -2,12 +2,18 @@
  * Helper tampilan untuk halaman Ringkasan dan Analisis Penjualan.
  */
 import { TIME_SLOT_DESCRIPTIONS, findPeakSlot, summarizeBusyTime } from './analyticsDeepDive.js';
+import { formatRupiah } from './format.js';
 
 /**
  * Di bawah jumlah pesanan valid ini, pola jam dan penjualan menu belum layak dijadikan saran.
  * Angka usulan, belum diuji ke data penjual.
  */
 export const MIN_PESANAN_SARAN = 20;
+
+/** Kalimat angka hari ini; hari yang belum ada pesanan tidak ditulis sebagai dua angka nol */
+export function formatTodayLine({ sales, orders_count }) {
+  return orders_count ? `Hari ini: ${formatRupiah(sales)} dari ${orders_count} pesanan` : 'Hari ini belum ada pesanan';
+}
 
 /** Tanggal singkat WIB, contoh "7 Des". offsetDays = -1 untuk batas akhir eksklusif. */
 export function formatShortDate(iso, offsetDays = 0) {

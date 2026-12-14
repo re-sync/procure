@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_PESANAN_SARAN, buildWeeklyTodos } from '../src/utils/dasbor.js';
+import { MIN_PESANAN_SARAN, buildWeeklyTodos, formatTodayLine } from '../src/utils/dasbor.js';
 
 const data = (validOrders, baskets = []) => ({
   heatmap: [{ day_of_week: 'Jumat', time_slot: 'Malam', order_count: validOrders }],
@@ -27,4 +27,9 @@ test('Saran: tepat di ambang, saran jam ramai dan menu muncul', () => {
 test('Saran: paket combo memakai ambangnya sendiri, walau pesanan masih sedikit', () => {
   const combo = { product_a_name: 'A', product_b_name: 'B', pair_count: 3, meets_combo_threshold: true };
   assert.deepEqual(aksi(buildWeeklyTodos(data(5, [combo]))), ['tautan', 'promo']);
+});
+
+test('Baris hari ini: menyebut uang dan jumlah pesanan, atau bilang belum ada', () => {
+  assert.equal(formatTodayLine({ sales: 0, orders_count: 0 }), 'Hari ini belum ada pesanan');
+  assert.match(formatTodayLine({ sales: 62000, orders_count: 1 }), /^Hari ini: Rp\s?62\.000 dari 1 pesanan$/);
 });
