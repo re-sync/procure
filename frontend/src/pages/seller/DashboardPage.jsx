@@ -16,7 +16,7 @@ import { buildWeeklyTodos, formatDayLabel, formatShortDate, formatShortNumber } 
 import apiClient from '../../api/client.js';
 import './dasbor.css';
 
-const smallPill = `inline-flex h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition cursor-pointer ${focusRing}`;
+const smallPill = `inline-flex h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-semibold transition cursor-pointer ${focusRing}`;
 
 const STATUS_ROWS = [
   { key: 'SELESAI', label: 'Selesai', color: 'bg-ink' },
@@ -137,7 +137,7 @@ function WeekHero({ comparison, trend }) {
                 className={`block min-h-[3px] w-full max-w-[34px] rounded-t-lg ${d.is_today ? 'v7-bar-berjalan' : 'bg-page/80'}`}
                 style={{ height: d.is_today ? 0 : `${(d.sales / maxSales) * 100}%` }}
               />
-              <small className="whitespace-nowrap opacity-75">{d.is_today ? 'Hari ini' : formatDayLabel(d.date)}</small>
+              <small className="whitespace-nowrap text-[1em] opacity-75">{d.is_today ? 'Hari ini' : formatDayLabel(d.date)}</small>
             </div>
           ))}
         </div>
@@ -275,7 +275,7 @@ export default function DashboardPage() {
             onChange={(e) => setCategory(e.target.value)}
             className={`h-10 cursor-pointer rounded-full border border-line bg-card px-4 pr-8 text-xs font-semibold text-ink hover:bg-line sm:text-sm ${focusRing}`}
           >
-            <option value="">Semua Kategori</option>
+            <option value="">Semua kategori</option>
             {(summary?.available_categories || []).map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
@@ -288,14 +288,14 @@ export default function DashboardPage() {
           <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
           <PillButton onClick={() => setPromoModalOpen(true)}>
             <Sparkles className="h-3.5 w-3.5" />
-            Tulis Promosi
+            Tulis promosi
           </PillButton>
           <Link
             to="/seller/orders"
             className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-4 text-xs font-semibold text-page hover:opacity-90 sm:text-sm ${focusRing}`}
           >
             <ShoppingBag className="h-3.5 w-3.5" />
-            Daftar Pesanan
+            Daftar pesanan
           </Link>
         </div>
       </div>

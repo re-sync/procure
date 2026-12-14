@@ -253,7 +253,7 @@ export default function AnalyticsDeepDivePage() {
   const total = busyTime?.total || 0;
 
   return (
-    <SellerPage navbar={<SellerNavbar />} mainClassName="dasbor-v7">
+    <SellerPage navbar={<SellerNavbar />} mainClassName="dasbor-v7 v7-analisis">
       <PageTitle
         title="Analisis Penjualan"
         subtitle="Kapan pelanggan memesan, menu apa yang dibeli bersamaan, dan menu mana yang laku. Semua jam dalam WIB."
@@ -411,7 +411,7 @@ export default function AnalyticsDeepDivePage() {
                     <thead>
                       <tr className="border-b border-line bg-card text-[11px] font-semibold uppercase tracking-wider text-muted dark:bg-page">
                         <th className="px-4 py-3.5">Pasangan Menu</th>
-                        <th className="px-4 py-3.5 text-center">Dibeli Bersama</th>
+                        <th className="whitespace-nowrap px-4 py-3.5 text-center">Dibeli Bersama</th>
                         <th className="px-4 py-3.5">Saran Paket Promo</th>
                         <th className="px-4 py-3.5 text-right">Aksi</th>
                       </tr>

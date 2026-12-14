@@ -44,7 +44,7 @@ export default function StoreAppearanceSettings({ store, onSave }) {
   };
 
   return (
-    <Tile className="v7-rinci space-y-6">
+    <Tile className="v7-rinci v7-tagline space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="flex items-center gap-2 text-lg font-medium tracking-[-0.01em] text-ink" style={display}>

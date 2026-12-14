@@ -37,6 +37,35 @@ html:not(.dark) .dasbor-v7 .v7-rinci {
   border-color: rgb(214 204 180);
 }
 
+/* Baris judul (anak pertama <main>): ukuran huruf tombol mengikuti mockup */
+.dasbor-v7 > div:first-child :is(button, a, select) { font-size: 13px; }
+@media (min-width: 640px) {
+  .dasbor-v7 > div:first-child h1 { font-size: 32px; }
+}
+
+/* Dropdown: panah digambar sendiri supaya jaraknya tetap dari teks, bukan panah bawaan browser */
+.dasbor-v7 select {
+  appearance: none;
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 17px, calc(100% - 13px) 17px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* Kartu tagline */
+.dasbor-v7 label[for="store-tagline"] { font-size: 13px; }
+.dasbor-v7 textarea { padding: 12px 14px; background: rgb(var(--page)); }
+html:not(.dark) .dasbor-v7 textarea { background: rgb(var(--card)); }
+
+@media (min-width: 641px) {
+  .dasbor-v7 .v7-rinci.v7-tagline { padding: 26px; }
+  .dasbor-v7.v7-analisis .v7-utama,
+  .dasbor-v7.v7-analisis .v7-rinci { padding: 22px; }
+}
+
 /* Heatmap */
 .dasbor-v7 .v7-heat { width: 100%; border-collapse: separate; border-spacing: 5px; font-size: 13px; }
 .dasbor-v7 .v7-heat th { padding: 0 0 4px; text-align: center; font-weight: 500; color: rgb(var(--muted)); }
