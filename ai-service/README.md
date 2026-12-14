@@ -244,3 +244,113 @@ Dari folder `ai-service` dengan virtual environment aktif:
 
 ID toko 8 menu dicari dengan:
 `select store_id, count(*) from products group by store_id having count(*)=8`.
+
+## 9. Layanan Inferensi
+
+Bagian ini menjelaskan cara model terpilih (Item-Based Cosine, tetangga=4) dipakai di aplikasi.
+
+### 9.1 Alur
+
+Frontend -> backend -> layanan AI (`POST /v1/recommend`) -> backend melengkapi data produk -> frontend.
+Layanan AI tidak mengakses database dan tidak menyimpan status. Semua yang dibutuhkan
+(event sesi, produk yang sudah dibeli, produk yang dikecualikan) dikirim backend lewat request.
+Bila layanan AI gagal atau melewati batas waktu, backend memakai fallback popularitasnya sendiri
+supaya halaman toko tidak error.
+
+### 9.2 Artefak
+
+Model dilatih offline, lalu disimpan sebagai satu file JSON: `artifacts/recsys_artifacts.json`.
+Per `store_id`, file ini berisi:
+
+| Kunci | Isi |
+|---|---|
+| `product_ids` | Daftar produk aktif toko itu, urut tetap (alfabet ID) agar baris dan kolom matriks tidak tertukar |
+| `similarity` | Matriks kemiripan cosine antar produk (tetangga=4, diagonal 0) |
+| `popularity` | Urutan produk terlaris, dipakai untuk fallback |
+
+Alasan memakai JSON, bukan pickle/joblib: JSON hanya berisi angka dan teks, sehingga tidak bergantung
+pada versi Python atau scikit-learn di server, dan aman dibuka. Saat layanan berjalan hanya `numpy`
+yang dibutuhkan; `pandas` dan `scikit-learn` hanya dipakai saat melatih.
+
+Berbeda dengan evaluasi (bagian 4), artefak layanan dilatih dari **semua pesanan valid**
+tanpa menyisihkan data uji, karena tujuannya memakai seluruh pengetahuan yang ada,
+bukan mengukur kualitas. Pesanan berstatus DITOLAK tetap dibuang.
+
+### 9.3 Perilaku Inferensi
+
+Fungsi `recsys/inference.py::recommend` menghitung skor tiap produk sebagai
+jumlah kemiripan dengan produk di riwayat sesi, dikali bobot aksinya:
+
+| Sinyal | Bobot |
+|---|---|
+| `VIEW` | 1 |
+| `ADD_TO_CART` | 3 |
+| `purchased_product_ids` | 5 |
+
+Aturannya:
+- **Tanpa riwayat** (atau semua skor 0): `POPULARITY_FALLBACK`, yaitu produk terlaris toko itu.
+  Ini bukan error, jadi responsnya tetap 200.
+- **Produk yang dibuang** sebelum dipotong ke `k`: semua `purchased_product_ids` dan
+  `exclude_product_ids`. Produk pembelian tetap dihitung sebagai sinyal sebelum dibuang.
+  Produk yang hanya di-`VIEW` boleh muncul lagi. Produk di keranjang dikeluarkan backend
+  lewat `exclude_product_ids`.
+- **Produk atau event yang tidak dikenal** (misalnya produk baru setelah artefak dilatih)
+  diabaikan diam-diam, bukan error.
+- **Pengisi skor 0:** bila kandidat berskor kurang dari `k`, sisanya diisi produk berskor 0
+  yang diurutkan menurut popularitas.
+- Skor tidak punya batas atas, jadi hanya urutannya yang bermakna dan tidak boleh
+  ditampilkan sebagai persentase.
+
+### 9.4 Kode Respons
+
+| Kode | Kapan |
+|---|---|
+| 200 | Sukses, termasuk sesi tanpa riwayat (fallback) |
+| 401 | `X-API-Key` salah (hanya bila `AI_SERVICE_KEY` diisi di server; `/health` tetap terbuka) |
+| 404 | `store_id` tidak dikenal artefak |
+| 422 | Input tidak valid (`k` di luar 1-50, `store_id` kosong, jenis event tidak dikenal) |
+| 503 | Artefak belum termuat |
+| 500 | Kegagalan tak terduga |
+
+Dokumentasi interaktif (Swagger/OpenAPI) tersedia di `/docs`. Kontrak lengkap ada di
+`docs/api_contract_recommendation.md`.
+
+### 9.5 Melatih Ulang Artefak
+
+Artefak dilatih dengan `train_artifacts.py`, yang menerima satu atau beberapa database SQLite
+(tabel `products`, `orders`, `order_items`, `event_interaksi`):
+
+```
+cd ai-service
+python train_artifacts.py <database1> <database2> ...
+```
+
+Tanpa argumen, skrip memakai database bawaan di dalam kode. Toko dari semua database digabung
+dalam satu file; bila `store_id` muncul di dua database, skrip memberi peringatan dan memakai yang terakhir.
+Artefak saat ini berisi 4 toko: tiga dari database seeder DS dan satu (Pizza Gaza, `4e2d5c76-...`)
+dari database demo tim Full Stack.
+
+Artefak menyimpan ID produk, jadi **harus dilatih dari database yang sama dengan yang dipakai
+backend**. Bila ID berbeda, produk di request dianggap tidak dikenal dan hasilnya diam-diam
+jatuh ke popularitas, atau `store_id` dijawab 404. Setelah melatih ulang, commit file artefak
+dan deploy ulang layanan, karena artefak ikut di dalam image.
+
+### 9.6 Deployment
+
+- `Dockerfile` menyalin `app/`, `recsys/`, dan `artifacts/`, lalu menjalankan `uvicorn` di port
+  dari variabel `PORT` (bawaan 8000).
+- Variabel environment: `AI_SERVICE_KEY` (opsional; bila diisi, header `X-API-Key` wajib untuk
+  `/v1/recommend` dan `/v1/promo`) dan `GEMINI_API_KEY` (fitur promosi).
+- Pemeriksaan kesehatan: `GET /health`.
+- Hosting: (rencana: render. diisi lagi jika nanti fixed)
+- Pada hosting gratis yang tidur saat sepi, permintaan pertama bisa lambat. Backend memakai
+  fallback popularitasnya sendiri bila layanan melewati batas waktu 2 detik.
+- Fitur promosi (Gemini) didokumentasikan terpisah di `README-promo.md`.
+
+### 9.7 Keterbatasan Layanan
+
+- Artefak adalah foto data saat dilatih. Pembelian atau produk baru tidak memengaruhi
+  rekomendasi sampai artefak dilatih ulang dan layanan di-deploy ulang. Belum ada jadwal
+  latih otomatis.
+- Hanya toko di artefak yang dilayani; toko lain dijawab 404.
+- Kualitas
