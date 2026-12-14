@@ -4,6 +4,8 @@ import numpy as np
 from sqlalchemy import desc, func
 from sqlmodel import Session, select
 
+from app.common.ai_client import AIServiceError, ai_service_enabled, call_ai_service
+from app.config import get_settings
 from app.models.entities import EventInteraksi, Order, OrderItem, Product
 from app.models.enums import EventType
 from app.modules.recommendations.schemas import (
@@ -12,6 +14,95 @@ from app.modules.recommendations.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+AI_STRATEGIES = {"ITEM_BASED_COSINE", "TRUNCATED_SVD", "POPULARITY_FALLBACK"}
+MAX_SESSION_EVENTS = 50  # kontrak: kirim maksimal 50 event terbaru
+
+
+def _to_item(prod: Product, score: float) -> ProductRecommendationItem:
+    return ProductRecommendationItem(
+        id=prod.id,
+        name=prod.name,
+        price=prod.price,
+        category=prod.category,
+        taste_profile=prod.taste_profile,
+        image_url=prod.image_url,
+        score=round(float(score), 4),
+    )
+
+
+def _recommend_via_ai_service(
+    session: Session,
+    store_id: str,
+    sesi_id: str,
+    k: int,
+    purchased_product_ids: set,
+) -> Optional[RecommendationResponse]:
+    """Minta rekomendasi ke layanan AI (POST /v1/recommend), lalu lengkapi data produk dari database.
+
+    Mengembalikan None bila sesi tidak punya event atau layanan AI gagal; pemanggil lalu memakai
+    popularity fallback, sehingga halaman toko tidak pernah error karena layanan AI.
+    """
+    events = session.exec(
+        select(EventInteraksi)
+        .where(EventInteraksi.store_id == store_id)
+        .where(EventInteraksi.sesi_id == sesi_id)
+        .where(EventInteraksi.jenis.in_([EventType.VIEW, EventType.ADD_TO_CART]))
+        .order_by(desc(EventInteraksi.created_at))
+        .limit(MAX_SESSION_EVENTS)
+    ).all()
+    if not events:
+        return None
+
+    payload = {
+        "store_id": store_id,
+        "k": k,
+        "session_events": [{"product_id": ev.product_id, "jenis": ev.jenis.value} for ev in events],
+        "purchased_product_ids": sorted(purchased_product_ids),
+        "exclude_product_ids": sorted(purchased_product_ids),
+    }
+    try:
+        data = call_ai_service("/v1/recommend", payload, get_settings().AI_RECOMMEND_TIMEOUT_S)
+    except AIServiceError as exc:
+        logger.warning("Layanan AI rekomendasi tidak tersedia (%s), memakai popularity fallback", exc)
+        return None
+
+    strategy_used = data.get("strategy_used")
+    raw_items = data.get("recommendations")
+    if strategy_used not in AI_STRATEGIES or not isinstance(raw_items, list):
+        logger.warning("Respons layanan AI rekomendasi tidak sesuai kontrak, memakai popularity fallback")
+        return None
+
+    # Urutan dari model dipertahankan. Yang tidak valid dibuang: ID asing, produk toko lain,
+    # produk nonaktif, yang sudah dibeli, dan duplikat. Jangan percaya ID dari luar begitu saja.
+    ranked = []
+    seen = set()
+    for it in raw_items:
+        if not isinstance(it, dict):
+            continue
+        pid, score = it.get("product_id"), it.get("score", 0.0)
+        if not isinstance(pid, str) or pid in seen or pid in purchased_product_ids:
+            continue
+        if not isinstance(score, (int, float)):
+            score = 0.0
+        seen.add(pid)
+        ranked.append((pid, float(score)))
+    if not ranked:
+        return None
+
+    products = {
+        p.id: p
+        for p in session.exec(
+            select(Product)
+            .where(Product.id.in_([pid for pid, _ in ranked]))
+            .where(Product.store_id == store_id)
+            .where(Product.is_active == True)
+        ).all()
+    }
+    items = [_to_item(products[pid], score) for pid, score in ranked if pid in products][:k]
+    if not items:
+        return None
+    return RecommendationResponse(store_id=store_id, strategy_used=strategy_used, recommendations=items)
 
 
 def get_recommendations(
@@ -82,7 +173,18 @@ def get_recommendations(
         )
 
     # 2. Cek apakah personalisasi diminta dan dapat dilakukan
-    if strategy == "POPULARITY_FALLBACK" or not clean_sesi_id or not artifacts or not isinstance(artifacts, dict):
+    if strategy == "POPULARITY_FALLBACK" or not clean_sesi_id:
+        return _popularity_fallback()
+
+    # 2a. Layanan AI (deployment): model ada di ai-service, backend hanya memanggil lewat HTTP.
+    if ai_service_enabled():
+        return (
+            _recommend_via_ai_service(session, store_id, clean_sesi_id, k, purchased_product_ids)
+            or _popularity_fallback()
+        )
+
+    # 2b. Tanpa layanan AI (development/test lama): artefak lokal di backend/app/artifacts.
+    if not artifacts or not isinstance(artifacts, dict):
         return _popularity_fallback()
 
     try:

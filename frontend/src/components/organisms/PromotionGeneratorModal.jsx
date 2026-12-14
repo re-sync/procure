@@ -127,8 +127,8 @@ export default function PromotionGeneratorModal({ isOpen, onClose, initialProduc
               <span className="text-xs font-semibold">Draf Teks Promosi (dapat diedit langsung)</span>
               {source && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-page px-2.5 py-0.5 text-[11px] text-muted">
-                  {source === 'GEMINI_LLM' && <Sparkles className="h-3 w-3" />}
-                  {source === 'GEMINI_LLM' ? 'Dihasilkan oleh model AI' : 'Dihasilkan dari pola kalimat'}
+                  {source === 'AI_MODEL' && <Sparkles className="h-3 w-3" />}
+                  {source === 'AI_MODEL' ? 'Dihasilkan oleh model AI' : 'Dihasilkan dari pola kalimat'}
                 </span>
               )}
             </div>

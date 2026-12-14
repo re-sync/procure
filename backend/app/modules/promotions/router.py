@@ -22,7 +22,7 @@ router = APIRouter()
     "/generate",
     response_model=PromoGenerateResponse,
     status_code=status.HTTP_200_OK,
-    summary="Generate marketing copy using Gemini API with catalog validation and rule-based fallback",
+    summary="Generate marketing copy via the AI service, with catalog validation and rule-based fallback",
     dependencies=[Depends(rate_limit("promotions_generate", max_requests=15, window_seconds=60))],
 )
 def generate_promo(
