@@ -355,6 +355,23 @@ def test_scenario_4_multi_tenant_data_isolation(client: TestClient):
         assert deep_dive.json()["store_id"] == store_id
         assert sum(cell["order_count"] for cell in deep_dive.json()["heatmap"]) == 1
 
+    # Past cart additions affect personalized fallback but never the public ranking.
+    buyer_headers = {"X-Session-ID": "tenant-a-cart"}
+    event = client.post(
+        "/api/v1/events",
+        json={"store_id": store_a_id, "product_id": prod_a_id, "jenis": "ADD_TO_CART"},
+        headers=buyer_headers,
+    )
+    assert event.status_code == 201
+    fallback = client.get(
+        f"/api/v1/recommendations/{store_a_id}?strategy=POPULARITY_FALLBACK",
+        headers=buyer_headers,
+    )
+    assert fallback.status_code == 200
+    assert fallback.json()["recommendations"] == []
+    public_ranking = client.get(f"/api/v1/recommendations/{store_a_id}/popular", headers=buyer_headers)
+    assert [item["id"] for item in public_ranking.json()["recommendations"]] == [prod_a_id]
+
     # A rejected order is removed from the public ranking.
     rejected = client.patch(f"/api/v1/orders/{order_b_id}/status", json={"status": "DITOLAK"}, headers=headers_b)
     assert rejected.status_code == 200
