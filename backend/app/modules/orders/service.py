@@ -2,6 +2,7 @@ import re
 import urllib.parse
 from typing import List, Optional
 from fastapi import HTTPException, status
+from sqlalchemy import update
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
 
@@ -67,11 +68,9 @@ def checkout_order(session: Session, payload: OrderCreate, sesi_id: str) -> Orde
     for item in payload.items:
         consolidated_items[item.product_id] = consolidated_items.get(item.product_id, 0) + item.quantity
 
-    # Validate items and check stock
-    validated_items = []
-    total_amount = 0
-
-    for prod_id, qty in consolidated_items.items():
+    # Validate all products before changing stock. Apply updates in a consistent lock order.
+    products = {}
+    for prod_id, qty in sorted(consolidated_items.items()):
         product = session.get(Product, prod_id)
         if not product or product.store_id != store.id or not product.is_active:
             raise HTTPException(
@@ -85,14 +84,30 @@ def checkout_order(session: Session, payload: OrderCreate, sesi_id: str) -> Orde
                 detail=f"Stok tidak mencukupi untuk produk: {product.name}",
             )
 
-        subtotal = product.price * qty
-        total_amount += subtotal
-        validated_items.append((product, qty, subtotal))
+        products[prod_id] = product.name
 
-    # Atomically deduct stock and create order
-    for product, qty, _ in validated_items:
-        product.stock -= qty
-        session.add(product)
+    reserved_items = {}
+    for prod_id, name in products.items():
+        qty = consolidated_items[prod_id]
+        reserved = session.execute(
+            update(Product)
+            .where(
+                Product.id == prod_id,
+                Product.store_id == store.id,
+                Product.is_active.is_(True),
+                Product.stock >= qty,
+            )
+            .values(stock=Product.stock - qty)
+            .returning(Product.name, Product.price)
+            .execution_options(synchronize_session=False)
+        ).one_or_none()
+        if reserved is None:
+            session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Stok atau ketersediaan produk berubah: {name}",
+            )
+        reserved_items[prod_id] = reserved
 
     order = Order(
         store_id=store.id,
@@ -100,21 +115,22 @@ def checkout_order(session: Session, payload: OrderCreate, sesi_id: str) -> Orde
         customer_name=payload.customer_name.strip(),
         customer_phone=payload.customer_phone.strip(),
         customer_address=payload.customer_address.strip(),
-        total_amount=total_amount,
+        total_amount=sum(reserved_items[prod_id].price * qty for prod_id, qty in consolidated_items.items()),
         status=OrderStatus.MENUNGGU_KONFIRMASI,
         notes=payload.notes.strip() if payload.notes else None,
     )
     session.add(order)
     session.flush()
 
-    for product, qty, subtotal in validated_items:
+    for prod_id, qty in consolidated_items.items():
+        name, price = reserved_items[prod_id]
         order_item = OrderItem(
             order_id=order.id,
-            product_id=product.id,
-            product_name=product.name,
-            price_at_purchase=product.price,
+            product_id=prod_id,
+            product_name=name,
+            price_at_purchase=price,
             quantity=qty,
-            subtotal=subtotal,
+            subtotal=price * qty,
         )
         session.add(order_item)
 

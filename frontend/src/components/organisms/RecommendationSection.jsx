@@ -1,11 +1,39 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Sparkles } from 'lucide-react';
 import apiClient from '../../api/client.js';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
+import { TasteChips, AddToCartButton } from './ProductCard.jsx';
 
-export default function RecommendationSection({ storeId }) {
-  const { addToCart } = useCart();
+const display = { fontFamily: "'Inter Tight', 'Inter', sans-serif" };
+
+const getStrategyDescription = (strategyKey) => {
+  switch (strategyKey) {
+    case 'ITEM_BASED_COSINE':
+      return 'Pilihan lauk dan menu pendamping yang cocok dengan selera pesanan.';
+    case 'TRUNCATED_SVD':
+      return 'Menu yang paling cocok dipadukan menurut kebiasaan pembeli.';
+    case 'POPULARITY_FALLBACK':
+    default:
+      return 'Menu paling laris dan cepat habis minggu ini.';
+  }
+};
+
+// Dark beige panel (same as the landing page panel, in both themes) with a soft warm light,
+// so the AI suggestions stand apart from the regular menu below.
+function Panel({ children, className = '' }) {
+  return (
+    <section
+      className={`relative overflow-hidden rounded-[32px] bg-[#4A443B] p-5 text-[#FAF7F0] dark:bg-[#38332C] sm:p-7 ${className}`}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_90%_at_100%_0%,rgba(212,163,56,0.18)_0%,transparent_60%)]" />
+      <div className="relative">{children}</div>
+    </section>
+  );
+}
+
+export default function RecommendationSection({ storeId, products }) {
+  const { items, addToCart } = useCart();
   const [recommendations, setRecommendations] = useState([]);
   const [strategy, setStrategy] = useState('');
   const [loading, setLoading] = useState(true);
@@ -15,7 +43,6 @@ export default function RecommendationSection({ storeId }) {
       setLoading(false);
       return;
     }
-
     let isMounted = true;
 
     apiClient
@@ -44,120 +71,90 @@ export default function RecommendationSection({ storeId }) {
 
   if (loading) {
     return (
-      <div className="mb-8 rounded-lg bg-stone-100/80 border border-stone-200 p-4 sm:p-5 skeleton-pulse">
-        <div className="h-5 w-44 bg-stone-200 rounded mb-2" />
-        <div className="h-3 w-64 bg-stone-200 rounded mb-4" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <Panel className="skeleton-pulse">
+        <div className="mb-2 h-6 w-52 rounded-full bg-[#FAF7F0]/15" />
+        <div className="mb-6 h-3 w-72 rounded-full bg-[#FAF7F0]/10" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-white rounded-lg border border-stone-200 p-3 h-48 flex flex-col justify-between">
-              <div className="aspect-[4/3] w-full bg-stone-200 rounded mb-2" />
-              <div className="h-4 w-3/4 bg-stone-200 rounded" />
-              <div className="h-4 w-1/2 bg-stone-200 rounded" />
-            </div>
+            <div key={i} className="h-64 rounded-[24px] bg-[#FAF7F0]/10" />
           ))}
         </div>
-      </div>
+      </Panel>
     );
   }
 
-  if (recommendations.length === 0) {
-    return null;
-  }
-
-  const getStrategyDescription = (strategyKey) => {
-    switch (strategyKey) {
-      case 'ITEM_BASED_COSINE':
-        return 'Pilihan lauk dan menu pendamping yang cocok dengan selera pesanan.';
-      case 'TRUNCATED_SVD':
-        return 'Menu yang paling cocok dipadukan menurut kebiasaan pembeli.';
-      case 'POPULARITY_FALLBACK':
-      default:
-        return 'Menu paling laris dan cepat habis minggu ini.';
-    }
-  };
+  const catalog = new Map(products.map((product) => [product.id, product]));
+  const availableRecommendations = recommendations
+    .map(({ id }) => catalog.get(id))
+    .filter((product) => product?.stock > 0);
+  if (availableRecommendations.length === 0) return null;
 
   return (
-    <section className="mb-8 rounded-lg bg-stone-100/80 border border-stone-200 p-4 sm:p-5">
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4">
+    <Panel>
+      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-stone-900">
+          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F0]/10 px-2.5 py-1 text-[11px] font-semibold text-[#EBE2CC]">
+            <Sparkles className="h-3.5 w-3.5" />
+            Disarankan AI
+          </span>
+          <h2 className="text-2xl font-medium tracking-[-0.02em] sm:text-[28px]" style={display}>
             Saran Menu Pendamping
           </h2>
-          <p className="text-xs text-stone-600 mt-0.5">
-            {getStrategyDescription(strategy)}
-          </p>
+          <p className="mt-1 text-sm text-[#CFC6B1]">{getStrategyDescription(strategy)}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {recommendations.map((item) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {availableRecommendations.map((item) => (
           <div
             key={item.id}
-            className="bg-white rounded-lg border border-stone-200 p-3 flex flex-col justify-between"
+            className="group flex flex-col overflow-hidden rounded-[24px] border border-line bg-card text-ink transition duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
-            <div>
-              <div className="relative aspect-[4/3] w-full bg-stone-100 rounded overflow-hidden mb-2.5">
-                {item.image_url ? (
-                  <img
-                    src={item.image_url}
-                    alt={item.name}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-stone-100 text-stone-400">
-                    <ShoppingBag className="w-6 h-6" />
-                  </div>
-                )}
-                {item.category && (
-                  <span className="absolute top-2 left-2 bg-stone-900/80 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">
-                    {item.category}
-                  </span>
-                )}
-              </div>
-
-              <h3 className="font-semibold text-stone-900 text-sm line-clamp-1 mb-1" title={item.name}>
-                {item.name}
-              </h3>
-
-              {item.taste_profile && (
-                <p className="text-[11px] text-amber-900 bg-amber-50 inline-block px-1.5 py-0.5 rounded border border-amber-200 mb-2">
-                  {item.taste_profile}
-                </p>
+            <div className="relative m-2 aspect-[4/3] overflow-hidden rounded-[18px] bg-page">
+              {item.image_url ? (
+                <img
+                  src={item.image_url}
+                  alt={item.name}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05] motion-reduce:group-hover:scale-100"
+                  loading="lazy"
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-muted">
+                  <ShoppingBag className="h-6 w-6" />
+                </div>
+              )}
+              {item.category && (
+                <span className="absolute left-2.5 top-2.5 rounded-full bg-[#1C1A17]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF7F0] backdrop-blur">
+                  {item.category}
+                </span>
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-2.5 border-t border-stone-100 mt-1">
-              <span className="font-bold text-stone-900 text-sm">
-                {formatRupiah(item.price)}
-              </span>
-
-              <button
-                type="button"
-                onClick={() =>
-                  addToCart(
-                    {
-                      id: item.id,
-                      name: item.name,
-                      price: item.price,
-                      image_url: item.image_url,
-                      max_stock: 99,
-                    },
-                    storeId
-                  )
-                }
-                className="min-h-[36px] inline-flex items-center space-x-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium px-3 py-1.5 rounded transition focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer tap-press-sm"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Pesan</span>
-              </button>
+            <div className="flex flex-1 flex-col justify-between px-3.5 pb-3.5 pt-1">
+              <div>
+                <h3 className="line-clamp-1 text-[15px] font-medium tracking-[-0.01em]" style={display} title={item.name}>
+                  {item.name}
+                </h3>
+                <TasteChips tasteProfile={item.taste_profile} className="mt-2" />
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
+                <span className="text-base font-medium tracking-[-0.01em]" style={display}>
+                  {formatRupiah(item.price)}
+                </span>
+                <AddToCartButton
+                  onAdd={() => addToCart(item.id)}
+                  disabled={(items.find(({ id }) => id === item.id)?.quantity ?? 0) >= item.stock}
+                  disabledLabel="Stok maksimal"
+                  className="min-h-[34px] min-w-[76px] px-3"
+                />
+              </div>
             </div>
           </div>
         ))}
       </div>
-    </section>
+    </Panel>
   );
 }

@@ -1,6 +1,7 @@
 import urllib.parse
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.models.entities import Order, Product, Store, User
@@ -68,6 +69,52 @@ def test_checkout_calculates_server_price_and_deducts_stock(
     # Stock deduction verification in DB
     session.refresh(sample_product)
     assert sample_product.stock == initial_stock - 2
+
+
+def test_checkout_rolls_back_all_items_when_stock_changed(
+    client: TestClient,
+    session: Session,
+    sample_store: Store,
+    sample_product: Product,
+):
+    limited_product = Product(
+        id=f"{sample_product.id}-limited",
+        store_id=sample_store.id,
+        name="Menu stok terbatas",
+        category="Sides",
+        price=18000,
+        stock=1,
+    )
+    session.add(limited_product)
+    session.commit()
+    session.refresh(limited_product)
+    initial_stock = sample_product.stock
+    limited_id = limited_product.id
+
+    # Keep checkout's product snapshot stale after another session claims the last item.
+    with Session(session.get_bind()) as other_session:
+        other_session.execute(update(Product).where(Product.id == limited_id).values(stock=0))
+        other_session.commit()
+    assert limited_product.stock == 1
+
+    response = client.post("/api/v1/orders/checkout", json={
+        "store_id": sample_store.id,
+        "customer_name": "Pak Budi",
+        "customer_phone": "08123456789",
+        "customer_address": "Jl. Kaliurang KM 7",
+        "items": [
+            {"product_id": sample_product.id, "quantity": 2},
+            {"product_id": limited_id, "quantity": 1},
+        ],
+    })
+
+    assert response.status_code == 400
+    assert "Stok atau ketersediaan produk berubah" in response.json()["detail"]
+    session.refresh(sample_product)
+    session.refresh(limited_product)
+    assert sample_product.stock == initial_stock
+    assert limited_product.stock == 0
+    assert session.exec(select(Order)).first() is None
 
 
 def test_whatsapp_redirect_url_structure_and_encoding(
