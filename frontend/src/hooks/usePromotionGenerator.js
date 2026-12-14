@@ -60,7 +60,7 @@ export function usePromotionGenerator({ isOpen, initialProductId }) {
       };
       const res = await apiClient.post('/promotions/generate', payload);
       setGeneratedText(res.data.generated_text || '');
-      setSource(res.data.source || 'GEMINI_LLM');
+      setSource(res.data.source || 'AI_MODEL');
       fetchHistory();
     } catch (err) {
       const detail =

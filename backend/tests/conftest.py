@@ -22,6 +22,19 @@ from app.models.enums import UserRole
 
 
 @pytest.fixture(autouse=True)
+def ai_service_off_by_default(monkeypatch):
+    """Tests must not depend on a developer's backend/.env.
+
+    With AI_SERVICE_URL set in .env, every test would try to reach a real AI service. Tests that need
+    the AI service turn it on themselves with a fake (see tests/test_ai_integration.py).
+    """
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "AI_SERVICE_URL", "")
+    monkeypatch.setattr(get_settings(), "AI_SERVICE_KEY", "")
+
+
+@pytest.fixture(autouse=True)
 def clear_rate_limits_between_tests():
     reset_rate_limits()
     yield
