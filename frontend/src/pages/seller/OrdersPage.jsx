@@ -303,7 +303,7 @@ export default function OrdersPage() {
   const view = searchParams.get('tab') === 'riwayat' ? 'riwayat' : 'masuk';
   const setView = (id) => setSearchParams(id === 'riwayat' ? { tab: 'riwayat' } : {}, { replace: true });
 
-  // ?status=MENUNGGU_KONFIRMASI membuka Pesanan Masuk dengan filter itu (dipakai tombol "Buka pesanan" di Ringkasan).
+  // ?status=MENUNGGU_KONFIRMASI membuka Pesanan Masuk dengan filter itu (dipakai tombol "Konfirmasi sekarang" di Ringkasan).
   // Sama seperti ?tab di atas: filter dibaca dari alamat dan ditulis kembali saat tab diganti.
   const statusFromUrl = searchParams.get('status');
   const inboxTab = INBOX_TABS.some((t) => t.id === statusFromUrl) ? statusFromUrl : 'ACTIVE';

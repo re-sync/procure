@@ -300,13 +300,19 @@ export default function DashboardPage() {
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </PillButton>
           <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
-          <PillButton onClick={() => setPromoModalOpen(true)}>
+          {/* Satu tombol utama per ukuran layar: di layar lebar "Tulis promosi" hitam; di ponsel (navbar di menu
+              tiga garis) "Daftar pesanan" yang hitam, jadi "Tulis promosi" tetap bergaris */}
+          <PillButton
+            onClick={() => setPromoModalOpen(true)}
+            className="md:border-transparent md:bg-ink md:text-page md:hover:bg-ink md:hover:opacity-90"
+          >
             <Sparkles className="h-3.5 w-3.5" />
             Tulis promosi
           </PillButton>
+          {/* Hanya saat navbar tersembunyi (< md, sama dengan SellerNavbar); di layar lebar navbar sudah memuat Pesanan */}
           <Link
             to="/seller/orders"
-            className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-4 text-xs font-semibold text-page hover:opacity-90 sm:text-sm ${focusRing}`}
+            className={`inline-flex h-10 items-center md:hidden gap-1.5 whitespace-nowrap rounded-full bg-ink px-4 text-xs font-semibold text-page hover:opacity-90 sm:text-sm ${focusRing}`}
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             Daftar pesanan
@@ -351,14 +357,14 @@ export default function DashboardPage() {
                   <p className="text-[32px] font-medium leading-none tracking-[-0.03em]" style={display}>
                     {pending ?? '–'}
                   </p>
-                  {/* Bergaris seperti tombol kartu lain; langsung membuka filter Menunggu Konfirmasi
-                      supaya tidak sama dengan tombol "Daftar pesanan" di baris judul */}
+                  {/* Bergaris seperti tombol kartu lain; langsung membuka filter Menunggu Konfirmasi dan hanya
+                      muncul bila ada pesanan menunggu, jadi berbeda dari tautan Pesanan di navbar */}
                   {pending > 0 && (
                     <Link
                       to="/seller/orders?status=MENUNGGU_KONFIRMASI"
                       className={`${smallPill} border border-line bg-page text-ink hover:bg-line`}
                     >
-                      Buka pesanan
+                      Konfirmasi sekarang
                     </Link>
                   )}
                 </div>
