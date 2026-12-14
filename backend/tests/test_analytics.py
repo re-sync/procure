@@ -856,3 +856,87 @@ def test_wib_batas_tengah_malam_filter_dan_tren(client: TestClient, session: Ses
     tren = {t["date"]: t["sales"] for t in _summary(client, seller_store_setup["headers"])["sales_trend_7d"]}
     assert tren[hari_ini.strftime("%Y-%m-%d")] == 60000
     assert tren[(hari_ini - timedelta(days=1)).strftime("%Y-%m-%d")] == 45000
+
+
+def test_summary_status_counts_all_statuses_follow_filter(client: TestClient, session: Session, seller_store_setup: dict):
+    """status_counts: keempat status selalu ada dengan urutan tetap, dan ikut filter kategori."""
+    store = seller_store_setup["store"]
+    p1 = seller_store_setup["prod1"]
+    es_teh = Product(store_id=store.id, name="Es Teh", price=10000, stock=50, category="Minuman", is_active=True)
+    session.add(es_teh)
+    session.commit()
+    session.refresh(es_teh)
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    for status in (OrderStatus.MENUNGGU_KONFIRMASI, OrderStatus.DIKONFIRMASI, OrderStatus.DIKONFIRMASI,
+                   OrderStatus.SELESAI, OrderStatus.DITOLAK):
+        _add_order(session, store.id, [p1], status, t)
+    _add_order(session, store.id, [es_teh], OrderStatus.SELESAI, t)
+
+    headers = seller_store_setup["headers"]
+    semua = {s["status"]: s["count"] for s in _summary(client, headers)["status_counts"]}
+    assert list(semua) == ["MENUNGGU_KONFIRMASI", "DIKONFIRMASI", "SELESAI", "DITOLAK"]
+    assert semua == {"MENUNGGU_KONFIRMASI": 1, "DIKONFIRMASI": 2, "SELESAI": 2, "DITOLAK": 1}
+    minuman = {s["status"]: s["count"] for s in _summary(client, headers, "?category=Minuman")["status_counts"]}
+    assert minuman == {"MENUNGGU_KONFIRMASI": 0, "DIKONFIRMASI": 0, "SELESAI": 1, "DITOLAK": 0}
+
+
+def test_summary_top_products_sorted_limited_valid_only(client: TestClient, session: Session, seller_store_setup: dict):
+    """top_products: maksimal 3, porsi turun lalu nama; pesanan ditolak tidak dihitung; VIEW ikut."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # Pizza Rendang Spesial, Pizza Keju Mozzarella
+    extra = [Product(store_id=store.id, name=n, price=20000, stock=50, category="Pizza", is_active=True)
+             for n in ("Pizza Alpukat", "Pizza Zaitun")]
+    for p in extra:
+        session.add(p)
+    session.commit()
+    for p in extra:
+        session.refresh(p)
+    a, z = extra
+    t = datetime.now(timezone.utc) - timedelta(hours=1)
+    for prods in ([p1], [p1], [p1], [p2], [p2], [a], [a], [z]):
+        _add_order(session, store.id, prods, OrderStatus.SELESAI, t)
+    for _ in range(5):
+        _add_order(session, store.id, [z], OrderStatus.DITOLAK, t)  # tidak dihitung
+    session.add(EventInteraksi(store_id=store.id, product_id=p1.id, sesi_id="sesi-uji", jenis=EventType.VIEW))
+    session.commit()
+
+    top = _summary(client, seller_store_setup["headers"])["top_products"]
+    # p2 dan Pizza Alpukat sama-sama 2 porsi: urut nama, jadi Pizza Alpukat dulu; Pizza Zaitun (1) terpotong
+    assert [(i["product_name"], i["quantity"], i["view_count"]) for i in top] == [
+        ("Pizza Rendang Spesial", 3, 1),
+        ("Pizza Alpukat", 2, 0),
+        ("Pizza Keju Mozzarella", 2, 0),
+    ]
+
+
+def test_summary_top_products_empty_store(client: TestClient, seller_store_setup: dict):
+    data = _summary(client, seller_store_setup["headers"])
+    assert data["top_products"] == []
+    assert [s["count"] for s in data["status_counts"]] == [0, 0, 0, 0]
+    assert len(data["week_trend"]) == 8
+    assert all(d["sales"] == 0 and d["orders_count"] == 0 for d in data["week_trend"])
+
+
+def test_summary_week_trend_seven_full_days_plus_today(client: TestClient, session: Session, seller_store_setup: dict):
+    """week_trend: 7 hari penuh sampai kemarin + hari ini, batas 00.00 WIB, seluruh toko, tidak ikut filter."""
+    store = seller_store_setup["store"]
+    p1, p2 = seller_store_setup["prod1"], seller_store_setup["prod2"]  # 60.000 dan 45.000
+    today = datetime.now(WIB).date()
+    today_start = datetime(today.year, today.month, today.day, tzinfo=WIB)
+    sec = timedelta(seconds=1)
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start)                         # hari ini
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - sec)                   # kemarin 23.59.59
+    _add_order(session, store.id, [p1], OrderStatus.DITOLAK, today_start - sec)                   # ditolak
+    _add_order(session, store.id, [p2], OrderStatus.SELESAI, today_start - timedelta(days=7))     # tanggal pertama
+    _add_order(session, store.id, [p1], OrderStatus.SELESAI, today_start - timedelta(days=7) - sec)  # di luar
+
+    headers = seller_store_setup["headers"]
+    for query in ("", "?days=1", "?category=Minuman"):
+        trend = _summary(client, headers, query)["week_trend"]
+        expected_dates = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7, -1, -1)]
+        assert [d["date"] for d in trend] == expected_dates
+        assert [d["is_today"] for d in trend] == [False] * 7 + [True]
+        assert (trend[0]["sales"], trend[0]["orders_count"]) == (45000, 1)
+        assert (trend[6]["sales"], trend[6]["orders_count"]) == (45000, 1)
+        assert (trend[7]["sales"], trend[7]["orders_count"]) == (60000, 1)
+        assert sum(d["orders_count"] for d in trend) == 3
