@@ -158,6 +158,25 @@ Di data v1 tidak ada model yang melampaui peluang acak. Satu-satunya tren yang
 terlihat: SVD menurun saat n_components dinaikkan (9, 7, 4 di hit@4). Co-occurrence
 tidak dievaluasi di data v1.
 
+### Hasil dataset ketiga: toko demo (Pizza Gaza, 8 menu, 67 soal)
+
+Database demo tim Full Stack (satu toko, 8 produk), dievaluasi dengan skema yang sama.
+Konfigurasi **tidak disetel ulang**: hanya Item-Based Cosine (tetangga=4), yang terpilih di toko
+seeder, dibandingkan dengan popularitas dan peluang acak. Kriteria dikunci sebelum melihat
+hasil: hit@4 harus di atas popularitas dan di atas acak. Cutoff 12 Nov 2026 21:21, matriks
+latih 141 x 8.
+
+| Model | Hit@2 | Precision@2 | Hit@4 | Precision@4 |
+|---|---|---|---|---|
+| Popularitas | 23 (34,3%) | 17,16% | 49 (73,1%) | 18,28% |
+| Cosine (tetangga=4) | 44 (65,7%) | 32,84% | 59 (88,1%) | 22,01% |
+| acak (referensi) | 20,2 (30,2%) | 15,09% | 40,4 (60,3%) | 15,09% |
+
+Cosine memenuhi kriteria di toko ini. Batasannya sama dengan dataset utama: satu pesanan
+menghasilkan beberapa soal sehingga soal tidak independen, dan skor tinggi menunjukkan
+pipeline menemukan pola yang dibuat generator data dummy, bukan performa di Pizza Gaza
+nyata. Skrip: `run_eval_demo.py`.
+
 ### Alasan pemilihan model terbaik
 
 Berdasarkan kriteria terkunci, model terpilih adalah **Item-Based Cosine (tetangga=4)**
