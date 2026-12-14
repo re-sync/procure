@@ -6,7 +6,7 @@ class SalesTrendItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     date: str = Field(description="Tanggal penjualan (WIB) format YYYY-MM-DD")
-    sales: int = Field(description="Total nominal omzet pesanan valid")
+    sales: int = Field(description="Omzet pesanan SELESAI pada tanggal tersebut")
     orders_count: int = Field(description="Jumlah pesanan valid")
 
 
@@ -14,7 +14,7 @@ class DailyTrendItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     date: str = Field(description="Tanggal (WIB) format YYYY-MM-DD")
-    sales: int = Field(description="Omzet pesanan valid pada tanggal tersebut")
+    sales: int = Field(description="Omzet pesanan SELESAI pada tanggal tersebut")
     orders_count: int = Field(description="Jumlah pesanan valid pada tanggal tersebut")
     is_today: bool = Field(description="True untuk hari ini (belum selesai, angkanya masih bisa bertambah)")
 
@@ -49,12 +49,14 @@ class PeriodComparison(BaseModel):
     current_end: str = Field(description="Akhir 7 hari penuh terakhir = 00.00 WIB hari ini (ISO 8601 UTC, eksklusif); tanggal terakhir yang dihitung = kemarin")
     previous_start: str = Field(description="Awal 7 hari sebelumnya = 00.00 WIB, ditulis ISO 8601 UTC (inklusif)")
     previous_end: str = Field(description="Akhir 7 hari sebelumnya = current_start (eksklusif)")
-    current_revenue: int = Field(description="Omzet pesanan valid 7 hari penuh terakhir (tanpa hari ini)")
-    previous_revenue: int = Field(description="Omzet pesanan valid 7 hari sebelumnya")
+    current_revenue: int = Field(description="Omzet pesanan SELESAI 7 hari penuh terakhir (tanpa hari ini)")
+    previous_revenue: int = Field(description="Omzet pesanan SELESAI 7 hari sebelumnya")
     revenue_change: int = Field(description="Selisih omzet: current_revenue - previous_revenue")
     current_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari penuh terakhir (tanpa hari ini)")
     previous_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari sebelumnya")
     valid_orders_change: int = Field(description="Selisih pesanan valid: current - previous")
+    current_completed_orders: int = Field(description="Jumlah pesanan SELESAI 7 hari penuh terakhir (sumber current_revenue)")
+    previous_completed_orders: int = Field(description="Jumlah pesanan SELESAI 7 hari sebelumnya (sumber previous_revenue)")
 
 
 class LowPerformerItem(BaseModel):
@@ -69,7 +71,7 @@ class LowPerformerItem(BaseModel):
 class SellerSummaryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    total_revenue: int = Field(description="Total omzet pesanan valid (status bukan DITOLAK)")
+    total_revenue: int = Field(description="Total omzet pesanan SELESAI; pesanan yang masih berjalan dan DITOLAK tidak dihitung")
     total_orders: int = Field(description="Total seluruh pesanan masuk")
     pending_orders: int = Field(description="Jumlah pesanan menunggu konfirmasi")
     completed_orders: int = Field(description="Jumlah pesanan selesai")

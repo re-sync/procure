@@ -96,4 +96,4 @@ Arti setiap field, parameter, dan cara pakainya ada di `docs/serah_terima_analit
 
 ## 6. Catatan penggunaan
 - Nilai enum kanal promosi mengikuti `enums.py`: `WHATSAPP_STATUS` dan `INSTAGRAM_CAPTION`.
-- `total_revenue` pada `SellerSummaryResponse` adalah omzet pesanan yang bukan DITOLAK (`service.py`). Definisi indikator lengkap ada di `docs/pertanyaan_bisnis.md`, bagian 4.
+- `total_revenue` pada `SellerSummaryResponse` adalah omzet pesanan SELESAI (`service.py`); jumlah pesanan dan pola permintaan tetap memakai pesanan yang bukan DITOLAK. Definisi indikator lengkap ada di `docs/pertanyaan_bisnis.md`, bagian 4.

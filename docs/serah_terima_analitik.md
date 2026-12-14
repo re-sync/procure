@@ -1,6 +1,6 @@
 # Panduan Serah-Terima Data dan Analitik: Procura (Tim A26-CS051)
 
-Versi 1.1, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.2, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Panduan ini untuk anggota tim yang memakai hasil analitik: Full Stack (tampilan dasbor, deploy), AI Engineer (data interaksi), dan Data Science (validasi). Isinya cara menyiapkan data demo, cara memanggil endpoint analitik, dan arti setiap field. Bila panduan ini berbeda dengan kode, kode yang berlaku.
 
@@ -50,16 +50,16 @@ Parameter (keduanya opsional):
 
 | Field | Isi | Ikut `days`? | Ikut `category`? |
 |---|---|---|---|
-| `total_revenue` | Omzet pesanan valid (status bukan `DITOLAK`); dengan `category`, subtotal item kategori saja | Ya | Ya |
+| `total_revenue` | Omzet pesanan `SELESAI`; dengan `category`, subtotal item kategori saja. Pesanan `MENUNGGU_KONFIRMASI` dan `DIKONFIRMASI` belum dihitung | Ya | Ya |
 | `total_orders` | Semua pesanan, termasuk yang ditolak | Ya | Ya |
 | `pending_orders`, `completed_orders` | Pesanan `MENUNGGU_KONFIRMASI` dan `SELESAI` | Ya | Ya |
 | `rejection_rate` | Persen pesanan `DITOLAK` (0-100, satu desimal) | Ya | Ya |
 | `top_selling_product` | Menu dengan porsi terbanyak pada pesanan valid; `null` bila belum ada | Ya | Ya |
-| `sales_trend_7d` | Omzet dan pesanan valid per hari (`date`, `sales`, `orders_count`); 7 hari bila tanpa filter, atau sebanyak `days` | Ya | Ya |
+| `sales_trend_7d` | Omzet pesanan selesai (`sales`) dan jumlah pesanan valid (`orders_count`) per hari (`date`); 7 hari bila tanpa filter, atau sebanyak `days` | Ya | Ya |
 | `busy_hours_distribution` | Jumlah pesanan valid per jam 0-23 (`hour`, `count`), jam dalam WIB | Ya | Ya |
 | `low_performing_products` | Produk aktif di 20% penjualan terbawah (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi naik lalu `VIEW` turun; kosong bila belum ada pesanan | Ya | Ya, 20% dihitung di antara produk kategori tersebut |
 | `actionable_insight` | Satu saran tindak lanjut (aturan di `docs/pertanyaan_bisnis.md` bagian 5). Tidak ditampilkan di halaman seller; lihat bagian 5 dokumen ini | Ya | **Tidak**, selalu seluruh toko |
-| `period_comparison` | Omzet dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang | **Tidak**, selalu seluruh toko |
+| `period_comparison` | Omzet (pesanan selesai) dan pesanan valid 7 hari terakhir vs 7 hari sebelumnya, beserta selisih dan rentang tanggal | **Tidak**, selalu dari waktu sekarang | **Tidak**, selalu seluruh toko |
 | `available_categories` | Daftar kategori produk toko (terurut), untuk isi pilihan filter | Tidak | Tidak |
 | `status_counts` | Jumlah pesanan per status (`status`, `count`); keempat status selalu ada dengan urutan `MENUNGGU_KONFIRMASI`, `DIKONFIRMASI`, `SELESAI`, `DITOLAK` | Ya | Ya |
 | `top_products` | Maksimal 3 produk terlaris (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi turun lalu nama; kosong bila belum ada pesanan | Ya | Ya |
@@ -72,8 +72,9 @@ Isi `period_comparison`:
 |---|---|
 | `current_start`, `current_end` | Rentang 7 hari penuh terakhir (ditulis ISO 8601 UTC): `current_start` = pukul 00.00 WIB tujuh tanggal sebelum hari ini, `current_end` = pukul 00.00 WIB hari ini. Tanggal terakhir yang dihitung = kemarin (tampilkan `current_end` dikurangi 1 hari) |
 | `previous_start`, `previous_end` | Rentang 7 hari sebelumnya; `previous_end` = `current_start` |
-| `current_revenue`, `previous_revenue`, `revenue_change` | Omzet kedua periode dan selisihnya (current - previous) |
+| `current_revenue`, `previous_revenue`, `revenue_change` | Omzet pesanan selesai kedua periode dan selisihnya (current - previous) |
 | `current_valid_orders`, `previous_valid_orders`, `valid_orders_change` | Jumlah pesanan valid kedua periode dan selisihnya |
+| `current_completed_orders`, `previous_completed_orders` | Jumlah pesanan selesai kedua periode, yaitu pesanan yang menjadi sumber omzet |
 
 Rentang memakai batas awal inklusif dan batas akhir eksklusif, sehingga satu pesanan tidak terhitung di dua periode. Hari ini yang belum selesai sengaja tidak dihitung: kalau ikut, pagi hari yang dibandingkan hanya sekitar 6 hari melawan 7 hari penuh, sehingga penjualan stabil pun tampak turun.
 
@@ -98,6 +99,8 @@ Parameter `days` sama dengan ringkasan.
 - Dasbor dan halaman analitik tidak menampilkan keterangan data simulasi. Status data dummy dinyatakan di dokumen ini, di `analytics/README.md`, dan saat demo.
 - Pita "Minggu ini" (omzet 7 hari penuh, batang per hari dari `week_trend`, dan selisih dari `period_comparison`) tidak berubah saat filter diganti; ini disengaja dan tertulis di subjudul pita.
 - Jam pada grafik jam ramai dan heatmap memakai WIB. Database tetap menyimpan UTC; konversi ke WIB dilakukan di `backend/app/modules/analytics/service.py` (`_to_wib`). Data dummy (generator dan seeder) menentukan jam makan dalam WIB lalu menyimpannya sebagai UTC, sama seperti pesanan dari aplikasi.
+- Omzet di dasbor hanya dari pesanan selesai, sama dengan Riwayat Penjualan; kartu Omzet dan kartu omzet 7 hari diberi label "(pesanan selesai)" dan kalimat "Pesanan yang belum ditandai selesai belum dihitung". Kalimat "Hari ini" di bawah grafik 7 hari hanya menyebut jumlah pesanan masuk, karena pesanan hari ini biasanya belum selesai.
+- Tombol "Lihat riwayat" di kartu Omzet membuka Riwayat Penjualan dengan periode yang sama (`/seller/orders?tab=riwayat&days=7|30|90|all`). Tombol disembunyikan saat filter kategori aktif, karena Riwayat tidak punya filter kategori. Riwayat menghitung periode N x 24 jam dari sekarang, bukan hari kalender WIB, sehingga pesanan di jam batas bisa membuat angkanya berbeda sedikit.
 - Pilihan filter kategori di dasbor diisi dari `available_categories`, bukan daftar tetap, karena seeder dan dataset JSON memakai nama kategori berbeda. Saat kategori dipilih, kartu Omzet menyebut bahwa angkanya hanya item kategori tersebut.
 - Filter kategori baru ada di endpoint ringkasan (dasbor), belum di halaman analitik mendalam.
 
