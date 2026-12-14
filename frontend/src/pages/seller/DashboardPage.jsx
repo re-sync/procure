@@ -212,7 +212,7 @@ export default function DashboardPage() {
       </button>
     ),
     promo: (todo) => (
-      <button type="button" onClick={() => copyText('promo', generateBundlePromoDraft(todo.combo, 10, storeName))} className={todoButton}>
+      <button type="button" onClick={() => copyText('promo', generateBundlePromoDraft(todo.combo, storeName))} className={todoButton}>
         {copied === 'promo' ? 'Tersalin!' : 'Salin promo WA'}
       </button>
     ),
