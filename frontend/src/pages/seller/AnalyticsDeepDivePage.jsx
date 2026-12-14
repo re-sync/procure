@@ -284,6 +284,16 @@ export default function AnalyticsDeepDivePage() {
   const topPair = baskets[0] || null;
   const peak = findPeakSlot(deepDiveData?.heatmap || []);
   const total = busyTime?.total || 0;
+  // Tanggal datang dari ringkasan; dipakai hanya kalau jumlah pesanannya sama dengan heatmap,
+  // supaya tanggal dari filter sebelumnya tidak menempel saat data masih dimuat atau gagal
+  const jumlahRingkasan = summary?.busy_hours_distribution?.reduce((a, j) => a + j.count, 0);
+  const { first_order_date: dari, last_order_date: sampai } = summary || {};
+  const periode =
+    !dari || jumlahRingkasan !== total
+      ? ''
+      : dari === sampai
+        ? ` pada ${formatShortDate(dari)}`
+        : ` antara ${formatShortDate(dari)} dan ${formatShortDate(sampai)}`;
 
   // Tunggu bagian di atas terisi dulu; kalau tidak, posisi tujuan bergeser setelah digulir
   const { hash, key: lokasi } = useLocation();
@@ -491,7 +501,7 @@ export default function AnalyticsDeepDivePage() {
             title="Kapan pelanggan memesan"
             subtitle={
               total
-                ? `Angka di tiap kotak adalah jumlah pesanan. Dari ${total} pesanan valid; warna lebih pekat berarti lebih ramai.`
+                ? `Angka di tiap kotak adalah jumlah pesanan. Dari ${total} pesanan valid${periode}; warna lebih pekat berarti lebih ramai.`
                 : 'Belum ada pesanan valid.'
             }
           >
