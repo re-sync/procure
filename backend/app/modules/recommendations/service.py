@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 from app.common.ai_client import AIServiceError, ai_service_enabled, call_ai_service
 from app.config import get_settings
 from app.models.entities import EventInteraksi, Order, OrderItem, Product
-from app.models.enums import EventType
+from app.models.enums import EventType, OrderStatus
 from app.modules.recommendations.schemas import (
     ProductRecommendationItem,
     RecommendationResponse,
@@ -28,6 +28,41 @@ def _to_item(prod: Product, score: float) -> ProductRecommendationItem:
         taste_profile=prod.taste_profile,
         image_url=prod.image_url,
         score=round(float(score), 4),
+    )
+
+
+def get_popular_products(
+    session: Session,
+    store_id: str,
+    k: int,
+    excluded_product_ids: Optional[set[str]] = None,
+    *,
+    sold_in_stock_only: bool = False,
+) -> RecommendationResponse:
+    sales = (
+        select(OrderItem.product_id, func.sum(OrderItem.quantity).label("quantity"))
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(Order.store_id == store_id, Order.status != OrderStatus.DITOLAK)
+        .group_by(OrderItem.product_id)
+        .subquery()
+    )
+    score = func.coalesce(sales.c.quantity, 0)
+    stmt = (
+        select(Product, score)
+        .outerjoin(sales, Product.id == sales.c.product_id)
+        .where(Product.store_id == store_id, Product.is_active == True)
+        .order_by(score.desc(), Product.created_at.desc(), Product.id)
+        .limit(k)
+    )
+    if excluded_product_ids:
+        stmt = stmt.where(Product.id.not_in(excluded_product_ids))
+    if sold_in_stock_only:
+        stmt = stmt.where(Product.stock > 0, score > 0)
+
+    return RecommendationResponse(
+        store_id=store_id,
+        strategy_used="POPULARITY_FALLBACK",
+        recommendations=[_to_item(product, quantity) for product, quantity in session.exec(stmt).all()],
     )
 
 
@@ -150,43 +185,7 @@ def get_recommendations(
 
     # Fallback function: Mengambil produk terpopuler berdasarkan total kuantitas order di toko ini
     def _popularity_fallback() -> RecommendationResponse:
-        pop_sub = (
-            select(
-                OrderItem.product_id,
-                func.coalesce(func.sum(OrderItem.quantity), 0).label("total_sold"),
-            )
-            .group_by(OrderItem.product_id)
-            .subquery()
-        )
-        stmt = (
-            select(Product, func.coalesce(pop_sub.c.total_sold, 0).label("score"))
-            .outerjoin(pop_sub, Product.id == pop_sub.c.product_id)
-            .where(Product.store_id == store_id)
-            .where(Product.is_active == True)
-        )
-        if excluded_product_ids:
-            stmt = stmt.where(Product.id.not_in(excluded_product_ids))
-
-        stmt = stmt.order_by(desc("score"), desc(Product.created_at)).limit(k)
-        rows = session.exec(stmt).all()
-
-        items = [
-            ProductRecommendationItem(
-                id=prod.id,
-                name=prod.name,
-                price=prod.price,
-                category=prod.category,
-                taste_profile=prod.taste_profile,
-                image_url=prod.image_url,
-                score=float(score),
-            )
-            for prod, score in rows
-        ]
-        return RecommendationResponse(
-            store_id=store_id,
-            strategy_used="POPULARITY_FALLBACK",
-            recommendations=items,
-        )
+        return get_popular_products(session, store_id, k, excluded_product_ids)
 
     # 2. Cek apakah personalisasi diminta dan dapat dilakukan
     if strategy == "POPULARITY_FALLBACK" or not clean_sesi_id:

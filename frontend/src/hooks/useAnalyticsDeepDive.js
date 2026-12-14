@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import apiClient from '../api/client.js';
 import {
   buildHeatmapMatrix,
@@ -14,25 +14,33 @@ export function useAnalyticsDeepDive(storeName, pageSize = 3) {
   const [error, setError] = useState(null);
   const [copiedKey, setCopiedKey] = useState(null);
   const [basketPage, setBasketPage] = useState(1);
+  const activeRequest = useRef(null);
 
   const fetchDeepDiveData = async (selectedDays = days) => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setError(null);
     try {
       const params = selectedDays ? { days: Number(selectedDays) } : {};
-      const response = await apiClient.get('/analytics/seller/deep-dive', { params });
+      const response = await apiClient.get('/analytics/seller/deep-dive', { params, signal });
+      if (signal.aborted) return;
       setDeepDiveData(response.data);
       setBasketPage(1);
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Gagal memuat data deep-dive:', err);
       setError('Gagal memuat analitik Data Science toko. Pastikan Anda sudah login.');
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchDeepDiveData(days);
+    return () => activeRequest.current?.abort();
   }, [days]);
 
   const handleCopyBundle = (item, key) => {

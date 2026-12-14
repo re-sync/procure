@@ -158,17 +158,18 @@ function WeekHero({ comparison, trend }) {
   );
 }
 
-// Data terakhir disimpan per toko, supaya kembali ke halaman ini langsung tampil
-const summaryCache = {};
-
 export default function DashboardPage() {
   const { seller } = useAuth();
+  return <DashboardContent key={seller?.store?.id || 'no-store'} store={seller?.store} />;
+}
+
+function DashboardContent({ store }) {
   const navigate = useNavigate();
-  const storeName = seller?.store?.name || 'Toko Anda';
-  const storeSlug = seller?.store?.slug || '';
+  const storeName = store?.name || 'Toko Anda';
+  const storeSlug = store?.slug || '';
 
   const {
-    summary: liveSummary,
+    summary,
     products,
     days,
     setDays,
@@ -181,9 +182,6 @@ export default function DashboardPage() {
   const insights = useStoreInsights({ withDeepDive: true });
   const [promoModalOpen, setPromoModalOpen] = useState(false);
   const [copied, setCopied] = useState(null);
-
-  if (liveSummary) summaryCache[storeSlug] = liveSummary;
-  const summary = liveSummary ?? summaryCache[storeSlug];
 
   const refresh = () => {
     fetchDashboardData(days);
@@ -435,10 +433,10 @@ export default function DashboardPage() {
       )}
 
       {/* Pengaturan tampilan toko, dipisah paling bawah */}
-      {seller?.store && (
+      {store && (
         <div id="tampilan-toko">
           <Band id="pita-tampilan" title="Tampilan toko" caption="Pengaturan, bukan angka penjualan">
-            <StoreAppearanceSettings store={seller.store} onSave={({ tagline }) => apiClient.patch('/stores/me', { tagline })} />
+            <StoreAppearanceSettings store={store} onSave={({ tagline }) => apiClient.patch('/stores/me', { tagline })} />
           </Band>
         </div>
       )}

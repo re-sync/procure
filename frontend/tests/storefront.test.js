@@ -148,6 +148,11 @@ test('Product Filter: Mengembalikan array kosong jika tidak ada yang cocok', () 
   assert.equal(results.length, 0);
 });
 
+test('Product Filter: beberapa kata dapat cocok dari nama dan bahan', () => {
+  const results = filterProducts(sampleProducts, 'Pizza', '  BASIL   Margherita ');
+  assert.deepEqual(results.map(({ id }) => id), ['prod-1']);
+});
+
 test('Product Filter: Menangani input null atau bukan array secara aman', () => {
   assert.deepEqual(filterProducts(null), []);
   assert.deepEqual(filterProducts(undefined), []);
