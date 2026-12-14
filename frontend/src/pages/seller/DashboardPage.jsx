@@ -346,8 +346,13 @@ export default function DashboardPage() {
                   <p className="text-[32px] font-medium leading-none tracking-[-0.03em]" style={display}>
                     {pending}
                   </p>
+                  {/* Bergaris seperti tombol kartu lain; langsung membuka filter Menunggu Konfirmasi
+                      supaya tidak sama dengan tombol "Daftar pesanan" di baris judul */}
                   {pending > 0 && (
-                    <Link to="/seller/orders" className={`${smallPill} bg-ink text-page hover:opacity-90`}>
+                    <Link
+                      to="/seller/orders?status=MENUNGGU_KONFIRMASI"
+                      className={`${smallPill} border border-line bg-page text-ink hover:bg-line`}
+                    >
                       Buka pesanan
                     </Link>
                   )}
