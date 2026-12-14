@@ -1,13 +1,23 @@
 # Laporan Uji Dasbor Seller (Uji #10 dan sebagian Uji #7)
 
-Issue #13: menguji data dan dasbor pada seluruh skenario, termasuk toko tanpa riwayat dan isolasi antartoko. Laporan ini **belum final**: uji lewat API dan skrip sudah dijalankan, sedangkan cek tampilan di browser menunggu tampilan dasbor final (lihat bagian 5).
+Issue #13: menguji data dan dasbor pada seluruh skenario, termasuk toko tanpa riwayat dan isolasi antartoko. Uji dijalankan pada tampilan dasbor final (desain baru PR #41, omzet pesanan selesai PR #43).
 
 | | |
 |---|---|
-| Tanggal | 14 Desember 2026, 17.06 WIB |
-| Kode yang diuji | `main` terbaru (`f3e9b42`, sesudah PR #35, #36, #37) digabung dengan dua skrip uji di branch `ds/uji-dasbor` (commit gabungan `e7081e0`) |
-| Lingkungan | Lokal, Python 3.12. API dipanggil lewat `TestClient` FastAPI (tanpa server dan tanpa jaringan) |
-| Data | Data simulasi, bukan data penjualan asli. Salinan database demo yang diisi `backend/scripts/seed_realistic_3months.py` pada 14 Des 2026 (toko `reseller-contoh`: 180 pesanan, 8 produk, 4 kategori). Database kerja tidak diubah |
+| Tanggal | 14 Desember 2026, 21.05–21.45 WIB |
+| Kode yang diuji | `main` terbaru (`b653391`, sesudah PR #38, #39, #41, #43, #44) digabung dengan dua skrip uji di branch `ds/uji-dasbor` (commit gabungan `01e88e8`) |
+| Lingkungan | Lokal, Python 3.12. Uji skrip memanggil API lewat `TestClient` FastAPI (tanpa server dan tanpa jaringan). Uji browser memakai server lokal (`127.0.0.1`) dan browser bawaan aplikasi desktop, lebar 1280 px dan 375 px |
+| Data | Data simulasi, bukan data penjualan asli. Database demo yang diisi `backend/scripts/seed_realistic_3months.py` pada 14 Des 2026 (toko `reseller-contoh`: 180 pesanan, 8 produk, 4 kategori). Uji skrip memakai salinan database; uji browser kelompok C memakai satu toko uji sementara yang dihapus lagi setelah uji |
+
+Ringkasan hasil:
+
+| Kelompok | Cara | Hasil |
+|---|---|---|
+| A. Angka dasbor = query basis data | Skrip | 264 dari 264 cek cocok |
+| C-01, D, E. Toko baru, akses, isolasi, batas waktu WIB | Skrip | 37 dari 37 uji lulus |
+| B. Filter di browser dan input filter salah | Browser + API | 6 dari 6 lulus |
+| C-02 s.d. C-05. Toko dengan data sedikit | Browser | 4 dari 4 lulus, 2 catatan kata-kata |
+| F. Tampilan | Browser | F-01 dan F-02 lulus dengan 1 temuan kontras; F-03 dan F-04 lulus sebagian |
 
 ## 1. Cara uji
 
@@ -21,31 +31,36 @@ Dua skrip di `analytics/scripts/` dijalankan dari root repo. Keduanya bisa diula
    ```
    python -X utf8 analytics/scripts/uji_akses_dan_waktu.py --db <salinan_lain.db>
    ```
+3. **Uji browser** (kelompok B, C-02 s.d. C-05, F) dijalankan manual pada server lokal. Isi halaman dibaca dari teks halaman dan dicocokkan dengan angka kelompok A; tangkapan layar dipakai untuk mode terang dan gelap.
 
 ## 2. Hasil kelompok A: angka dasbor cocok dengan query basis data
 
-**Hasil: 200 dari 200 cek cocok.**
+**Hasil: 264 dari 264 cek cocok.**
 
 | ID | Yang dicocokkan | Cek | Cocok |
 |---|---|---|---|
 | A-01 | Total pesanan, pesanan menunggu, pesanan selesai | 60 | 60 |
-| A-02 | Omzet pesanan bukan Ditolak; dengan kategori, subtotal item kategori itu saja | 20 | 20 |
+| A-02 | Omzet dari pesanan Selesai; dengan kategori, subtotal item kategori itu saja | 20 | 20 |
 | A-03 | Tingkat penolakan (persen, satu desimal) | 20 | 20 |
 | A-04 | Menu terlaris (porsi terbanyak pada pesanan valid) | 20 | 20 |
-| A-05 | Tren harian: jumlah hari, tanggal WIB, omzet dan pesanan per hari | 20 | 20 |
+| A-05 | Tren harian: jumlah hari, tanggal WIB, omzet pesanan selesai dan jumlah pesanan valid per hari | 20 | 20 |
 | A-06 | Distribusi 24 jam WIB | 20 | 20 |
 | A-07 | Produk berkinerja rendah (20% terbawah, termasuk yang belum terjual) | 20 | 20 |
-| A-08 | Pembanding 7 hari: rentang tanggal dan angka | 8 | 8 |
+| A-08 | Pembanding 7 hari penuh sampai kemarin: rentang tanggal, omzet pesanan selesai, jumlah pesanan valid dan selesai | 8 | 8 |
 | A-09 | Analisis: heatmap 35 sel (total = pesanan valid) dan 10 pasangan menu teratas dengan ambang combo ≥ 3 | 8 | 8 |
-| A-10 | Saran tindak lanjut (`actionable_insight`) memakai aturan yang benar | 4 | 4 |
+| A-10 | Saran tindak lanjut di API (`actionable_insight`) memakai aturan yang benar | 4 | 4 |
+| A-11 | Jumlah pesanan per status (`status_counts`) | 20 | 20 |
+| A-12 | 3 menu terlaris (`top_products`): nama, porsi, jumlah dilihat, urutan porsi lalu nama | 20 | 20 |
+| A-13 | Tanggal pesanan valid pertama dan terakhir (`first_order_date`, `last_order_date`) | 20 | 20 |
+| A-14 | Kartu "Minggu ini" (`week_trend`): 7 hari penuh + hari ini, omzet pesanan selesai, jumlah pesanan valid | 4 | 4 |
 
-A-08 sampai A-10 dicek per periode saja (4 periode), karena pembanding 7 hari dan saran selalu dihitung untuk seluruh toko.
+A-08, A-09, A-10, dan A-14 dicek per periode saja (4 periode), karena keempatnya selalu dihitung untuk seluruh toko.
 
-**Catatan A-08.** Skrip memakai definisi pembanding 7 hari yang berlaku di `main`, yaitu 7 hari termasuk hari ini. Perbaikan "7 hari penuh sampai kemarin" sudah disiapkan di branch terpisah dan belum masuk `main`. Bila skrip yang sama dijalankan pada kode perbaikan itu, hasilnya 196 dari 200: keempat cek **rentang** A-08 berbeda satu hari (sesuai perubahan yang disengaja), sedangkan keempat cek **angka** A-08 tetap cocok. Setelah perbaikan itu masuk `main`, cek rentang A-08 di skrip perlu disesuaikan.
+Cek omzet memang bisa membedakan definisi: pada database ini omzet pesanan selesai Rp 10.104.000, sedangkan bila semua pesanan yang tidak ditolak dihitung Rp 11.567.000. API memberi angka pertama.
 
 ## 3. Hasil kelompok C-01, D, dan E: akses, isolasi, dan batas waktu
 
-**Hasil: 35 dari 35 uji lulus.**
+**Hasil: 37 dari 37 uji lulus.**
 
 | No | ID | Uji | Harapan | Hasil | Lulus |
 |---|---|---|---|---|---|
@@ -55,9 +70,9 @@ A-08 sampai A-10 dicek per periode saja (4 periode), karena pembanding 7 hari da
 | 4 | D-01 | deep-dive tanpa token | 401 | 401 | Ya |
 | 5 | D-01 | deep-dive dengan token rusak | 401 | 401 | Ya |
 | 6 | D-04 | deep-dive dengan token kedaluwarsa | 401 | 401 | Ya |
-| 7 | C-01 | Ringkasan toko B baru (0 produk, 0 pesanan) | semua 0, tanpa error | pesanan 0, omzet 0, saran "Belum ada pesanan masuk pada periode ini. Data belum tersedia..." | Ya |
+| 7 | C-01 | Ringkasan toko B baru (0 produk, 0 pesanan) | semua 0, tanpa error | pesanan 0, omzet 0, saran "Belum ada pesanan masuk pada periode ini..." | Ya |
 | 8 | D-02 | Pembeli checkout ke toko B | 201 | 201 | Ya |
-| 9 | D-02 | Ringkasan B hanya data B | 1 pesanan, omzet 12000, kategori ['Uji'] | 1 pesanan, omzet 12000, kategori ['Uji'] | Ya |
+| 9 | D-02 | Ringkasan B hanya data B (pesanan masih Menunggu) | 1 pesanan, omzet 0, kategori ['Uji'] | 1 pesanan, omzet 0, kategori ['Uji'] | Ya |
 | 10 | D-02 | Ringkasan B dengan filter `days=7` | 1 pesanan (tanpa data A) | 1 | Ya |
 | 11 | D-02 | Ringkasan B dengan filter `days=30` | 1 pesanan (tanpa data A) | 1 | Ya |
 | 12 | D-02 | Ringkasan B dengan filter `category=Pizza` | 0 pesanan (tanpa data A) | 0 | Ya |
@@ -69,49 +84,87 @@ A-08 sampai A-10 dicek per periode saja (4 periode), karena pembanding 7 hari da
 | 18 | D-03 | B melihat daftar pesanannya | hanya pesanan B | pesanan A ikut: 0 | Ya |
 | 19 | D-03 | B menolak pesanan A | 403, status A tetap | 403, status: MENUNGGU_KONFIRMASI | Ya |
 | 20 | D-03 | A menolak pesanan B | 403, status B tetap | 403, status: MENUNGGU_KONFIRMASI | Ya |
-| 21 | D-03 | Checkout ke toko A dengan produk B | 400 | 400 | Ya |
-| 22 | D-03 | Event VIEW toko A untuk produk B | 404 | 404 | Ya |
-| 23 | D-03 | Etalase A dan etalase B | tidak saling memuat produk | irisan 0 | Ya |
-| 24 | D-03 | Rekomendasi etalase B | tanpa produk A | 200, produk A: 0 | Ya |
-| 25 | D-03 | B membuat promosi atas nama toko A | 403 | 403 | Ya |
-| 26 | D-03 | B membuat promosi untuk produk A | 403/404 | 403 | Ya |
-| 27 | D-02 | Ringkasan A setelah B punya data | sama persis dengan sebelum uji | pesanan 180 (awal 180), omzet 11567000 | Ya |
-| 28 | D-02 | Analisis A setelah B punya data | sama persis dengan sebelum uji | dibandingkan utuh | Ya |
-| 29 | E-01 | Pesanan 23.30 WIB (16.30 UTC) masuk jam 23; pesanan ditolak tidak dihitung | jam 0: 3, jam 23: 3 | {0: 3, 23: 3} | Ya |
-| 30 | E-02 | Tanggal tren memakai WIB (00.30 WIB = 17.30 UTC hari sebelumnya) | 08-12: 1, 12-12: 1, 13-12: 2, 14-12: 1 | sama | Ya |
-| 31 | E-02 | Heatmap: hari dan blok WIB (23.xx dan 00.xx = Dini Hari) | Sabtu 1, Minggu 2, Senin 2, Selasa 1 (Dini Hari) | sama | Ya |
-| 32 | E-03 | Batas filter 1 hari (hanya 00.00 hari ini; 23.59.59 kemarin tidak) | 1 pesanan | 1 | Ya |
-| 33 | E-03 | Batas filter 7 hari (00.00 enam hari lalu masuk; 23.59.59 tujuh hari lalu tidak) | 6 pesanan | 6 | Ya |
-| 34 | E-03 | Penolakan 7 hari (1 dari 6) | 16.7 | 16.7 | Ya |
-| 35 | E-04 | Pembanding 7 hari: rentang mulai 08-12 00.00 WIB | ini 5, lalu 1 | ini 5, lalu 1 | Ya |
+| 21 | D-02 | Ringkasan B setelah B menandai pesanannya Selesai | 1 pesanan, omzet 12000 | 1 pesanan, omzet 12000 | Ya |
+| 22 | D-03 | Checkout ke toko A dengan produk B | 400 | 400 | Ya |
+| 23 | D-03 | Event VIEW toko A untuk produk B | 404 | 404 | Ya |
+| 24 | D-03 | Etalase A dan etalase B | tidak saling memuat produk | irisan 0 | Ya |
+| 25 | D-03 | Rekomendasi etalase B | tanpa produk A | 200, produk A: 0 | Ya |
+| 26 | D-03 | B membuat promosi atas nama toko A | 403 | 403 | Ya |
+| 27 | D-03 | B membuat promosi untuk produk A | 403/404 | 403 | Ya |
+| 28 | D-02 | Ringkasan A setelah B punya data | sama persis dengan sebelum uji | pesanan 180 (awal 180), omzet 10104000 | Ya |
+| 29 | D-02 | Analisis A setelah B punya data | sama persis dengan sebelum uji | dibandingkan utuh | Ya |
+| 30 | E-01 | Pesanan 23.30 WIB (16.30 UTC) masuk jam 23; pesanan ditolak tidak dihitung | jam 0: 3, jam 23: 3 | {0: 3, 23: 3} | Ya |
+| 31 | E-02 | Tanggal tren memakai WIB (00.30 WIB = 17.30 UTC hari sebelumnya) | 08-12: 1, 12-12: 1, 13-12: 2, 14-12: 1 | sama | Ya |
+| 32 | E-02 | Heatmap: hari dan blok WIB (23.xx dan 00.xx = Dini Hari) | Sabtu 1, Minggu 2, Senin 2, Selasa 1 (Dini Hari) | sama | Ya |
+| 33 | E-03 | Batas filter 1 hari (hanya 00.00 hari ini; 23.59.59 kemarin tidak) | 1 pesanan | 1 | Ya |
+| 34 | E-03 | Batas filter 7 hari (00.00 enam hari lalu masuk; 23.59.59 tujuh hari lalu tidak) | 6 pesanan | 6 | Ya |
+| 35 | E-03 | Penolakan 7 hari (1 dari 6) | 16.7 | 16.7 | Ya |
+| 36 | E-04 | Pembanding 7 hari penuh: 00.00 WIB tujuh hari lalu s.d. 00.00 WIB hari ini (pesanan 00.00 hari ini tidak masuk) | 07-12 00.00 s.d. 14-12 00.00, ini 5, lalu 0 | sama | Ya |
+| 37 | E-05 | Kartu "Minggu ini": 8 tanggal WIB, hari ini di akhir | 07-12: 1, 08-12: 1, 12-12: 1, 13-12: 2, 14-12: 1 | sama | Ya |
 
-Data checkout toko B dan C memenuhi batas input baru dari PR #35 (harga, stok, jumlah, alamat, nomor HP), dan konfigurasi baru dari PR #37 tidak mengganggu uji (kunci Gemini dikosongkan oleh skrip).
+Uji 9 dan 21 menunjukkan definisi omzet: pesanan baru belum menambah omzet sampai seller menandainya Selesai. Rentang E-04 dicek terhadap jam yang ditetapkan di skrip, bukan terhadap rentang yang dilaporkan API.
 
-## 4. Temuan yang sudah diketahui sebelum uji
+## 4. Hasil kelompok B: filter di browser
 
-Temuan ini berasal dari pemeriksaan dasbor 12 Desember 2026, dicatat sebagai hasil, bukan dicari ulang. Status dicek pada kode `main` `f3e9b42`.
+Toko `reseller-contoh`, lebar 1280 px.
 
-| Temuan | Status di `main` |
+| ID | Uji | Hasil | Lulus |
+|---|---|---|---|
+| B-01 | Ganti periode semua → 7 → 30 → 90 hari di Ringkasan | Omzet Rp 10.104.000 / Rp 624.000 / Rp 2.666.000 / Rp 10.104.000, sama dengan kelompok A. Keterangan "Mengikuti filter" dan tautan "Lihat riwayat" (`days=all/7/30/90`) ikut berubah. Di Analisis, heatmap dan kartu jam ramai berubah dari 162 ke 47 pesanan valid (30 hari) | Ya |
+| B-02 | Pilih kategori | Angka Ringkasan mengikuti kategori (Pizza, semua waktu: Rp 4.148.000); tombol "Lihat riwayat" disembunyikan karena Riwayat Penjualan tidak punya filter kategori; kartu "Minggu ini" tetap seluruh toko | Ya |
+| B-03 | Periode + kategori bersamaan (7 hari, Pizza) | Rp 376.000, menu terlaris Pizza Meat Lovers; sama dengan API | Ya |
+| B-04 | Kategori yang tidak ada (`category=Tidakada`) | Ringkasan 200, pesanan 0, omzet 0. Analisis tidak punya filter kategori, jadi parameter ini diabaikan (sesuai rancangan) | Ya |
+| B-05 | `days=0`, `days=400`, `days=-7`, `days=abc` | 422 dengan pesan validasi; `days=365` diterima | Ya |
+| B-06 | Tombol "Segarkan data" | Ringkasan (dengan filter), ringkasan seluruh toko, dan analisis dimuat ulang; filter 7 hari / Pizza tetap | Ya |
+
+## 5. Hasil kelompok C-02 s.d. C-05: toko dengan data sedikit
+
+Satu toko uji sementara (2 produk aktif, kategori "Uji"), isinya diubah antar-skenario lewat API.
+
+| ID | Keadaan | Hasil | Lulus |
+|---|---|---|---|
+| C-02 | Ada produk, 0 pesanan | Omzet Rp 0, menu terlaris "Belum ada", status "Belum ada pesanan pada periode ini", tiga langkah awal untuk toko baru. Analisis: semua kartu berisi teks kosong, "Perlu dicek" kosong | Ya |
+| C-03 | Hanya 1 pesanan, ditolak | Omzet Rp 0, batang status Ditolak 1 (100%), grafik jam "Belum ada pesanan valid". Analisis "Perlu dicek" memuat kedua produk (0 terjual) | Ya, dengan catatan 1 |
+| C-04 | 1 pesanan valid berisi 1 produk (masih Menunggu) | Omzet Rp 0 dari 0 pesanan selesai dan 1 pesanan tidak ditolak; Perlu dikonfirmasi 1; saran "Datanya masih sedikit". Analisis: heatmap 1 sel (Senin malam), tabel pasangan menu kosong dengan teks penjelas, terlaris Produk Uji Dua 1 porsi | Ya, dengan catatan 2 |
+| C-05 | Toko tanpa pesanan dengan filter 7 hari, 30 hari + Uji, semua waktu + Uji; Analisis 7 hari | Tanpa error; teks kosong menyebut filter ("Belum ada pesanan pada filter ini") | Ya |
+
+Catatan:
+1. Pada C-03 Ringkasan menulis "Belum ada pesanan" (kartu menu terlaris dan langkah awal), padahal ada satu pesanan yang ditolak. Angkanya benar; kalimatnya kurang tepat.
+2. Pada C-04 kartu "Hari tersibuk" menulis "Senin dengan 1 pesanan (100% dari seminggu)" tanpa peringatan data sedikit, sedangkan kartu "Waktu paling ramai" di sebelahnya sudah memberi peringatan di bawah 20 pesanan.
+
+## 6. Hasil kelompok F: tampilan
+
+| ID | Uji | Hasil | Lulus |
+|---|---|---|---|
+| F-01 | Mode terang dan gelap, dua halaman | Semua teks terbaca, termasuk nomor halaman tabel combo. Cek kontras otomatis atas semua teks halaman: satu temuan nyata, lencana "34x dipesan" di tabel combo mode terang (warna `#9A7418` di atas latar emas tipis) kontrasnya 3,61, di bawah batas 4,5 untuk teks 12 px. Warna ini berasal dari komponen `Chip` nada "warning" yang dipakai di beberapa halaman. Peringatan lain bukan masalah: tombol "Simpan" yang sedang nonaktif dan teks putih di atas banner gelap | Ya, dengan 1 temuan |
+| F-02 | Layar 375 px, mode terang dan gelap, dua halaman | Tidak ada elemen yang melebihi lebar layar; tabel dan grafik yang lebar bisa digeser di dalam kotaknya | Ya |
+| F-03 | Backend dimatikan | Bila dasbor sudah terbuka, "Segarkan data" menampilkan "Gagal memuat data analitik toko. Silakan periksa koneksi atau coba lagi." dan angka terakhir tetap terlihat. **Temuan:** bila halaman dibuka atau dimuat ulang saat backend tidak bisa dihubungi (termasuk sekitar 15 detik saat backend baru dinyalakan dan memuat model), pengguna langsung dibawa ke halaman login tanpa penjelasan, seolah-olah keluar akun. Setelah backend hidup, muat ulang memulihkan sesi | Sebagian |
+| F-04 | Salin promo combo | Teks yang disalin memuat nama toko dan pasangan menu yang benar ("Kentang Goreng Keju + Tahu Walik Crispy", 34x) tanpa janji diskon; tombol berubah menjadi "Tersalin!". Penulisan ke clipboard sungguhan tidak bisa diuji di browser uji karena jendelanya tidak aktif | Sebagian |
+
+## 7. Temuan sebelumnya
+
+Temuan pemeriksaan dasbor 12 Desember 2026, dicek ulang pada `main` `b653391`.
+
+| Temuan | Status |
 |---|---|
-| Legenda Status Pesanan di Ringkasan tidak memuat "Dikonfirmasi" | Masih ada; perbaikan disiapkan di branch desain dasbor |
-| Nomor halaman tabel pasangan menu tidak terlihat di mode gelap (`text-stone-900`) | Masih ada; perbaikan disiapkan di branch desain dasbor |
-| Grafik tren berakhir di hari ini yang belum selesai, sehingga terbaca anjlok | Masih ada; perbaikan disiapkan di branch desain dasbor |
-| Pembanding 7 hari ikut menghitung hari ini | Masih ada; perbaikan disiapkan di branch terpisah (lihat catatan A-08) |
-| Kartu "Saran Menu AI di Etalase" di Analisis hanya satu kalimat tanpa data | Masih ada; perbaikan disiapkan di branch desain dasbor |
-| Teks promo paket combo menjanjikan diskon tetap ("Hemat 10%") | Masih ada; perbaikan disiapkan di branch desain dasbor |
+| Legenda Status Pesanan di Ringkasan tidak memuat "Dikonfirmasi" | Sudah diperbaiki (PR #41) |
+| Nomor halaman tabel pasangan menu tidak terlihat di mode gelap | Sudah diperbaiki (PR #41) |
+| Grafik tren berakhir di hari ini yang belum selesai, sehingga terbaca anjlok | Sudah diperbaiki (PR #41): hari ini ditandai "berjalan" |
+| Pembanding 7 hari ikut menghitung hari ini | Sudah diperbaiki (PR #38) |
+| Kartu "Saran Menu AI di Etalase" di Analisis hanya satu kalimat tanpa data | Sudah dihapus (PR #41) |
+| Teks promo paket combo menjanjikan diskon tetap ("Hemat 10%") | Sudah diperbaiki (PR #41) |
 
-## 5. Yang belum diuji
+## 8. Yang belum diuji
 
 | ID | Skenario | Alasan |
 |---|---|---|
-| B-01 s.d. B-06 | Filter periode dan kategori di browser, input filter salah (`days=0`, `days=abc`, kategori yang tidak ada), tombol perbarui data | Menunggu tampilan dasbor final; angka filter lewat API sudah tercakup kelompok A |
-| C-02 s.d. C-05 | Toko dengan produk tanpa pesanan, satu pesanan ditolak, satu pesanan berisi satu produk, toko baru dengan filter | Menunggu tampilan dasbor final |
-| F-01 s.d. F-04 | Mode terang dan gelap, layar 375 px, backend mati, salin promo combo | Menunggu tampilan dasbor final |
+| F-04 (sebagian) | Teks benar-benar masuk clipboard dan bisa ditempel | Butuh jendela browser yang aktif; dicek isi teksnya saja |
 | G-02 | Pencarian katalog dengan kata kunci acak (bagian Uji #7) | Di luar modul analitik; belum dibagi dengan pemilik fitur pencarian |
 | Unggah file data (Uji #10) | File data salah ditolak | Tidak diuji: aplikasi tidak punya fitur unggah file data (tidak ada halaman atau endpoint) |
 
-## 6. Batasan
+## 9. Batasan
 
 - Data yang diuji adalah data simulasi dari seeder. Uji ini membuktikan bahwa dasbor menghitung dengan benar dari isi database, bukan bahwa pola datanya mewakili penjualan nyata.
-- Seeder membuat pesanan relatif terhadap tanggal saat dijalankan, sehingga angka (misalnya omzet 11567000) berbeda bila database diisi ulang di hari lain. Hasil cocok atau tidaknya tidak bergantung pada tanggal.
+- Seeder membuat pesanan relatif terhadap tanggal saat dijalankan, sehingga angka (misalnya omzet Rp 10.104.000) berbeda bila database diisi ulang di hari lain. Hasil cocok atau tidaknya tidak bergantung pada tanggal.
 - Uji kelompok A memakai satu toko (`reseller-contoh`). Isolasi antartoko diuji terpisah di kelompok D dan di `uji_isolasi_dua_toko.md`.
+- Uji browser dilakukan pada satu browser (Chromium, browser bawaan aplikasi desktop), belum di perangkat ponsel sungguhan.
