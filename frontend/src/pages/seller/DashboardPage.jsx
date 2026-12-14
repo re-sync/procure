@@ -249,12 +249,17 @@ export default function DashboardPage() {
   const todoList = todos && (todos.length ? todos : firstSteps);
 
   return (
-    <SellerPage navbar={<SellerNavbar />} mainClassName="dasbor-v7">
+    <SellerPage
+      navbar={<SellerNavbar />}
+      mainClassName="dasbor-v7"
+      // Jendela promosi di luar <main>, supaya memakai warna FS seperti semula
+      after={<PromotionGeneratorModal isOpen={promoModalOpen} onClose={() => setPromoModalOpen(false)} products={products} />}
+    >
       {/* Judul toko, filter di kiri dan aksi di kanan */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[28px] font-medium leading-tight tracking-[-0.03em] sm:text-[32px]" style={display}>
+            <h1 className="text-[28px] font-medium leading-tight tracking-[-0.03em] sm:text-[36px]" style={display}>
               {storeName}
             </h1>
             {storeSlug && <span className="rounded-lg border border-line px-2 py-0.5 font-mono text-[11.5px] text-muted">/{storeSlug}</span>}
@@ -392,8 +397,6 @@ export default function DashboardPage() {
           </Band>
         </div>
       )}
-
-      <PromotionGeneratorModal isOpen={promoModalOpen} onClose={() => setPromoModalOpen(false)} products={products} />
     </SellerPage>
   );
 }
