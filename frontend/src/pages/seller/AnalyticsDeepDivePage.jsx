@@ -1,32 +1,28 @@
 import React from 'react';
-import { Sparkles, ShoppingBag, Calendar, Check, Copy, RefreshCw, Info, Flame } from 'lucide-react';
+import { Calendar, Check, ChevronDown, Copy, RefreshCw, Flame, Package, AlertTriangle } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
 import Pagination from '../../components/molecules/Pagination.jsx';
 import {
   SellerPage,
+  PageTitle,
   PillButton,
   PeriodSelect,
-  Tile,
   Chip,
   LoadingBlock,
-  EmptyBlock,
   display,
   focusRing,
 } from '../../components/molecules/SellerUI.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAnalyticsDeepDive } from '../../hooks/useAnalyticsDeepDive.js';
-import { DAYS_OF_WEEK, TIME_SLOTS, TIME_SLOT_DESCRIPTIONS } from '../../utils/analyticsDeepDive.js';
+import { useStoreInsights } from '../../hooks/useStoreInsights.js';
+import { DAYS_OF_WEEK, TIME_SLOTS, findPeakSlot } from '../../utils/analyticsDeepDive.js';
+import { MIN_PESANAN_SARAN, formatShortDate, slotHours } from '../../utils/dasbor.js';
+import './dasbor.css';
 
-// Heatmap levels in the palette: empty, then amber getting stronger, then terracotta at the peak.
-const HEAT_LEVELS = [
-  { label: '0', className: 'border-line bg-page text-muted' },
-  { label: 'Sepi', className: 'border-[#D4A338]/25 bg-[#D4A338]/15 text-ink' },
-  { label: 'Sedang', className: 'border-[#D4A338]/45 bg-[#D4A338]/40 text-ink' },
-  { label: 'Ramai', className: 'border-[#D4A338] bg-[#D4A338] text-[#1C1A17]' },
-  { label: 'Puncak', className: 'border-[#C85A4B] bg-[#C85A4B] text-[#FAF7F0] font-bold' },
-];
+const HEAT_LABELS = ['Kosong', 'Sepi', 'Sedang', 'Ramai', 'Puncak'];
 const heatLevel = (count, max) => {
   if (!count || !max) return 0;
   const t = count / max;
@@ -35,6 +31,13 @@ const heatLevel = (count, max) => {
   if (t >= 0.25) return 2;
   return 1;
 };
+const KEY_STYLES = [
+  { border: '1px dashed rgb(var(--line))' },
+  { background: 'rgb(var(--h1))' },
+  { background: 'rgb(var(--h2))' },
+  { background: 'rgb(var(--h3))' },
+  { background: 'rgb(var(--h4))', boxShadow: 'inset 0 0 0 2px rgb(var(--ink))' },
+];
 
 function CopyPromoButton({ copied, onClick, className = '' }) {
   return (
@@ -51,160 +54,362 @@ function CopyPromoButton({ copied, onClick, className = '' }) {
   );
 }
 
-function InsightTile({ icon: Icon, iconClass, title, children, delay }) {
+function InsightCard({ icon: Icon, title, children }) {
   return (
-    <Tile className="flex flex-col gap-3">
+    <section className="v7-utama flex flex-col gap-3">
       <div className="flex items-center gap-2.5">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-full ${iconClass}`}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D4A338]/20 text-[rgb(var(--accent-ink))]">
           <Icon className="h-4 w-4" />
         </span>
-        <h2 className="text-[15px] font-medium tracking-[-0.01em]" style={display}>
+        <h2 className="text-[15px] font-medium" style={display}>
           {title}
         </h2>
       </div>
-      <div className="text-sm leading-relaxed text-muted [&_strong]:font-semibold [&_strong]:text-ink">{children}</div>
-    </Tile>
+      <p className="text-sm leading-relaxed text-muted [&_strong]:font-semibold [&_strong]:text-ink">{children}</p>
+    </section>
   );
 }
 
-// Last analysis shown, kept for the session
-let analyticsCache = null;
+function Section({ id, title, subtitle, children }) {
+  return (
+    <section id={id} tabIndex={id ? -1 : undefined} className="v7-rinci scroll-mt-24 focus:outline-none">
+      <h2 className="text-lg font-medium tracking-[-0.02em]" style={display}>
+        {title}
+      </h2>
+      {subtitle && <p className="mt-1 max-w-[70ch] text-[13.5px] text-muted">{subtitle}</p>}
+      {children}
+    </section>
+  );
+}
+
+function EmptyNote({ title, children }) {
+  return (
+    <div className="mt-4 rounded-2xl border border-dashed border-line p-4 text-[13px] text-muted">
+      <p className="font-semibold text-ink">{title}</p>
+      <p className="mt-1">{children}</p>
+    </div>
+  );
+}
+
+// Jumlah pesanan per hari dan blok waktu, dengan total di tepi
+function Heatmap({ matrix, maxCount, topSlot, total }) {
+  const slotTotals = TIME_SLOTS.map((slot) => DAYS_OF_WEEK.reduce((sum, day) => sum + (matrix[day]?.[slot] || 0), 0));
+
+  return (
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Heatmap jadwal ramai pesanan"
+      className={`mt-4 overflow-x-auto ${focusRing}`}
+    >
+      <table className="v7-heat">
+        <caption className="sr-only">Jumlah pesanan valid per hari dan blok waktu (WIB)</caption>
+        <thead>
+          <tr>
+            <td />
+            {TIME_SLOTS.map((slot) => (
+              <th key={slot} scope="col">
+                {slot}
+                <small className="block text-[11.5px] font-normal">{slotHours(slot).join(' sampai ')}</small>
+              </th>
+            ))}
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {DAYS_OF_WEEK.map((day) => (
+            <tr key={day}>
+              <th scope="row">{day}</th>
+              {TIME_SLOTS.map((slot) => {
+                const count = matrix[day]?.[slot] || 0;
+                const label = `${day} ${slot.toLowerCase()}: ${count} pesanan`;
+                return (
+                  <td key={slot} className={`l${heatLevel(count, maxCount)}`} title={label} aria-label={label}>
+                    {count}
+                  </td>
+                );
+              })}
+              <td className="tot">{TIME_SLOTS.reduce((sum, slot) => sum + (matrix[day]?.[slot] || 0), 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            {slotTotals.map((value, i) => (
+              <td key={TIME_SLOTS[i]} className={TIME_SLOTS[i] === topSlot ? 'sum' : ''}>
+                {value}
+              </td>
+            ))}
+            <td className="sum">{total}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
+// Jam tepatnya (0 sampai 23), melengkapi blok waktu di heatmap
+function HourlyChart({ hours, dari, sampai }) {
+  const counts = Array.from({ length: 24 }, (_, h) => hours.find((item) => item.hour === h)?.count || 0);
+  const max = Math.max(...counts);
+  const peak = counts.indexOf(max);
+  const pad = (h) => String(h).padStart(2, '0');
+  const jumlah = counts.reduce((a, b) => a + b, 0);
+  // Sebut periodenya, supaya tidak terbaca sebagai "hari ini"
+  const rentang = !dari
+    ? 'semua hari pada periode ini'
+    : dari === sampai
+      ? `tanggal ${formatShortDate(dari)}`
+      : `semua hari antara ${formatShortDate(dari)} dan ${formatShortDate(sampai)}`;
+
+  return (
+    <div className="mt-6 border-t border-line pt-5">
+      <h3 className="text-[15px] font-semibold">Per jam (WIB)</h3>
+      <p className="mt-1 text-[13.5px] text-muted">
+        {max
+          ? `Gabungan ${jumlah} pesanan dari ${rentang}, dikelompokkan menurut jam. Puncak pukul ${pad(peak)}.00 dengan ${max} pesanan.`
+          : 'Belum ada pesanan pada periode ini.'}
+      </p>
+      <div
+        role="img"
+        aria-label={`Pesanan per jam: ${counts.map((c, h) => (c ? `${h}.00 ${c}` : null)).filter(Boolean).join(', ')}`}
+        className="mt-3.5 grid h-[140px] grid-cols-[repeat(24,minmax(0,1fr))] items-end gap-[3px]"
+      >
+        {counts.map((count, h) => (
+          <span
+            key={h}
+            title={`${pad(h)}.00: ${count} pesanan`}
+            className="block min-h-[2px] rounded-t-[5px]"
+            style={{
+              height: `${max ? (count / max) * 100 : 0}%`,
+              background: count && h === peak ? '#D4A338' : 'rgb(var(--bar))',
+            }}
+          />
+        ))}
+      </div>
+      <div className="mt-1.5 grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px] text-center text-[11.5px] text-muted" aria-hidden="true">
+        {counts.map((_, h) => (
+          <span key={h}>{h % 3 === 0 ? pad(h) : ''}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Keterangan warna heatmap; grafik per jam baru tampil kalau diminta
+function DetailJam({ hours, dari, sampai }) {
+  const [terbuka, setTerbuka] = React.useState(false);
+
+  return (
+    <>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12.5px] text-muted">
+          {HEAT_LABELS.map((label, i) => (
+            <span key={label} className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-3.5 w-[22px] rounded" style={KEY_STYLES[i]} />
+              {label}
+            </span>
+          ))}
+        </div>
+        <PillButton onClick={() => setTerbuka((v) => !v)} aria-expanded={terbuka} aria-controls="grafik-per-jam" className="!text-[13px]">
+          {terbuka ? 'Sembunyikan per jam' : 'Lihat per jam'}
+          <ChevronDown className={`h-3.5 w-3.5 ${terbuka ? 'rotate-180' : ''}`} />
+        </PillButton>
+      </div>
+      <div id="grafik-per-jam">{terbuka && <HourlyChart hours={hours} dari={dari} sampai={sampai} />}</div>
+    </>
+  );
+}
+
+function MenuTable({ title, caption, icon: Icon, rows }) {
+  return (
+    <div className="min-w-0 rounded-[20px] border border-line px-4 py-4">
+      <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+        {Icon && <Icon className="h-4 w-4 text-[rgb(var(--accent-ink))]" />}
+        {title}
+      </h3>
+      <p className="mb-2 mt-0.5 text-[12.5px] text-muted">{caption}</p>
+      {rows.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13.5px]">
+            <thead>
+              <tr className="text-left text-[12.5px] text-muted">
+                <th className="pb-2 font-medium">Menu</th>
+                <th className="pb-2 pl-3 text-right font-medium">Terjual</th>
+                <th className="pb-2 pl-3 text-right font-medium">Dilihat</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.product_id} className="border-t border-line">
+                  <td className="py-2.5">{row.product_name}</td>
+                  <td className="py-2.5 pl-3 text-right">{row.quantity}</td>
+                  <td className="whitespace-nowrap py-2.5 pl-3 text-right">{row.view_count} kali</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-[13.5px] text-muted">Belum ada pesanan pada periode ini.</p>
+      )}
+    </div>
+  );
+}
+
+// Analisis terakhir disimpan per toko, supaya kembali ke halaman ini langsung tampil
+const analyticsCache = {};
 
 export default function AnalyticsDeepDivePage() {
   const { seller } = useAuth();
   const storeName = seller?.store?.name || 'Toko Anda';
+  const storeKey = seller?.store?.slug || '';
 
   const live = useAnalyticsDeepDive(storeName);
-  // Keep the last loaded analysis between visits, so coming back shows it instantly while it refreshes.
-  if (live.deepDiveData) analyticsCache = live;
-  const view = live.deepDiveData ? live : analyticsCache ?? live;
+  if (live.deepDiveData) analyticsCache[storeKey] = live;
+  const view = live.deepDiveData ? live : analyticsCache[storeKey] ?? live;
   const { days, setDays, loading, error, copiedKey, setBasketPage, fetchDeepDiveData, handleCopyBundle } = live;
-  const {
-    deepDiveData,
-    basketPage,
-    totalBasketPages,
-    paginatedBaskets,
-    heatmapMatrix,
-    maxOrderCount,
-    busyTime,
-  } = view;
+  const { deepDiveData, basketPage, totalBasketPages, paginatedBaskets, heatmapMatrix, maxOrderCount, busyTime } = view;
+  // Jam per jam dan performa menu berasal dari ringkasan, dengan periode yang sama
+  const insights = useStoreInsights({ days });
+  const summary = insights.summary;
 
-  const topPair = deepDiveData?.basket_cooccurrence?.[0] || null;
+  const refresh = () => {
+    fetchDeepDiveData(days);
+    insights.reload();
+  };
+
+  const baskets = deepDiveData?.basket_cooccurrence || [];
+  const topPair = baskets[0] || null;
+  const peak = findPeakSlot(deepDiveData?.heatmap || []);
+  const total = busyTime?.total || 0;
+  const cukupData = total >= MIN_PESANAN_SARAN;
+  const belumCukup = `Datanya masih sedikit (di bawah ${MIN_PESANAN_SARAN} pesanan), jadi belum bisa dijadikan patokan stok.`;
+  // Tanggal datang dari ringkasan; dipakai hanya kalau jumlah pesanannya sama dengan heatmap,
+  // supaya tanggal dari filter sebelumnya tidak menempel saat data masih dimuat atau gagal
+  const jumlahRingkasan = summary?.busy_hours_distribution?.reduce((a, j) => a + j.count, 0);
+  const { first_order_date: dari, last_order_date: sampai } = summary || {};
+  const periode =
+    !dari || jumlahRingkasan !== total
+      ? ''
+      : dari === sampai
+        ? ` pada ${formatShortDate(dari)}`
+        : ` antara ${formatShortDate(dari)} dan ${formatShortDate(sampai)}`;
+
+  // Tunggu bagian di atas terisi dulu; kalau tidak, posisi tujuan bergeser setelah digulir
+  const { hash, key: lokasi } = useLocation();
+  const siapDigulir = Boolean(deepDiveData && (summary || insights.error));
+  const sudahDigulir = React.useRef(null);
+  React.useEffect(() => {
+    // Sekali saja per kunjungan, supaya ganti filter tidak menarik layar kembali ke sini
+    if (hash !== '#jadwal' || !siapDigulir || sudahDigulir.current === lokasi) return;
+    sudahDigulir.current = lokasi;
+    const tujuan = document.getElementById('jadwal');
+    tujuan?.scrollIntoView({ block: 'start' });
+    tujuan?.focus({ preventScroll: true });
+  }, [hash, lokasi, siapDigulir]);
 
   return (
-    <SellerPage navbar={<SellerNavbar />}>
-      {/* Hero: inverted card like the dashboard's Total Omzet (dark in light mode, cream in dark mode) */}
-      <section className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-page sm:p-8">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_120%_at_100%_0%,rgb(var(--muted)/0.45)_0%,transparent_60%)]" />
-        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <h1 className="text-[28px] font-medium leading-tight tracking-[-0.03em] sm:text-[40px]" style={display}>
-              Analisis Penjualan {storeName}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed opacity-75">
-              Waktu tersibuk, pasangan menu favorit untuk promo paket, dan saran menu di etalase Anda.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 [&_select]:border-page/20 [&_select]:bg-page/10 [&_select]:text-page [&_button]:border-page/20 [&_button]:bg-page/10 [&_button]:text-page">
-            <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode analisis" />
-            <PillButton onClick={() => fetchDeepDiveData(days)} disabled={loading}>
+    <SellerPage navbar={<SellerNavbar />} mainClassName="dasbor-v7 v7-analisis">
+      <PageTitle
+        title="Analisis Penjualan"
+        subtitle="Menu apa yang dibeli bersamaan, menu mana yang laku, dan kapan pelanggan memesan. Semua jam dalam WIB."
+        actions={
+          <>
+            <PeriodSelect value={days} onChange={setDays} ariaLabel="Filter periode analisis" short />
+            <PillButton onClick={refresh} disabled={loading} aria-label="Segarkan data" title="Segarkan data" className="!w-10 !px-0">
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Segarkan</span>
             </PillButton>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {loading && !deepDiveData && <LoadingBlock text="Menyiapkan insight penjualan..." />}
 
-      <AlertBanner variant="error">{error}</AlertBanner>
+      <AlertBanner variant="error">{error || insights.error}</AlertBanner>
 
       {deepDiveData && (
-        <div className="space-y-6">
-          {/* 1. Plain-language insights */}
-          <section aria-label="Ringkasan insight penjualan" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <InsightTile icon={Flame} iconClass="bg-[#C85A4B]/15 text-[#C85A4B]" title="Waktu Paling Ramai" delay={60}>
-              {busyTime && busyTime.topSlots.length === 1 ? (
-                <p>
-                  Blok <strong>{busyTime.topSlots[0]}</strong> ({TIME_SLOT_DESCRIPTIONS[busyTime.topSlots[0]]} WIB) paling
-                  ramai:{' '}
+        <div className="space-y-3.5">
+          {/* 1. Tiga pola utama */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <InsightCard icon={Flame} title="Waktu paling ramai">
+              {!busyTime ? (
+                'Belum ada pola jam ramai. Insight akan muncul otomatis setelah ada pesanan masuk.'
+              ) : busyTime.topSlots.length === 1 ? (
+                <>
+                  Blok <strong>{busyTime.topSlots[0].toLowerCase()}</strong> ({slotHours(busyTime.topSlots[0]).join(' sampai ')}{' '}
+                  WIB) memuat{' '}
                   <strong>
-                    {busyTime.slotCount} dari {busyTime.total} pesanan valid ({busyTime.percent}%)
+                    {busyTime.slotCount} dari {total} pesanan valid ({busyTime.percent}%)
                   </strong>
-                  .{busyTime.topDay ? ` Hari teramai: ${busyTime.topDay}.` : ''} Siapkan stok ekstra sebelum blok ini.
-                </p>
-              ) : busyTime ? (
-                <p>
-                  Blok <strong>{busyTime.topSlots.join(' dan ')}</strong> sama ramainya: masing-masing{' '}
-                  {busyTime.slotCount} dari {busyTime.total} pesanan valid ({busyTime.percent}%). Siapkan stok ekstra
-                  sebelum blok-blok ini.
-                </p>
+                  . {cukupData ? 'Siapkan stok sebelum blok ini dimulai.' : belumCukup}
+                </>
               ) : (
-                <p>Belum ada pola jam ramai. Insight akan muncul otomatis setelah ada pesanan masuk.</p>
+                <>
+                  Blok <strong>{busyTime.topSlots.join(' dan ').toLowerCase()}</strong> sama ramainya: masing-masing{' '}
+                  {busyTime.slotCount} dari {total} pesanan valid ({busyTime.percent}%).{' '}
+                  {cukupData ? 'Siapkan stok sebelum blok-blok ini.' : belumCukup}
+                </>
               )}
-            </InsightTile>
+            </InsightCard>
 
-            <InsightTile icon={ShoppingBag} iconClass="bg-[#4E8752]/15 text-[#4E8752]" title="Peluang Paket Combo" delay={110}>
+            <InsightCard icon={Calendar} title="Hari tersibuk">
+              {!busyTime ? (
+                'Belum ada hari tersibuk. Akan muncul otomatis setelah ada pesanan masuk.'
+              ) : busyTime.topDay ? (
+                <>
+                  <strong>{busyTime.topDay}</strong> dengan <strong>{busyTime.dayCount} pesanan</strong> (
+                  {Math.round((busyTime.dayCount / total) * 100)}% dari seminggu). Puncaknya {peak.day_of_week}{' '}
+                  {peak.time_slot.toLowerCase()}, {peak.order_count} pesanan.
+                </>
+              ) : (
+                <>
+                  Ada beberapa hari yang sama ramainya, masing-masing <strong>{busyTime.dayCount} pesanan</strong>.
+                </>
+              )}
+            </InsightCard>
+
+            <InsightCard icon={Package} title="Peluang paket combo">
               {topPair && topPair.meets_combo_threshold ? (
-                <p>
+                <>
                   <strong>
                     {topPair.product_a_name} + {topPair.product_b_name}
                   </strong>{' '}
-                  paling sering dipesan bersamaan (<strong>{topPair.pair_count}x</strong>). Cocok dijadikan paket promo
-                  hemat di WhatsApp.
-                </p>
+                  dipesan bersama {topPair.pair_count} kali. Cocok dijadikan paket promo di WhatsApp.
+                </>
               ) : topPair ? (
-                <p>
-                  Belum ada pasangan menu yang cukup kuat untuk paket combo (minimal dipesan bersama 3x). Pasangan
-                  terbanyak saat ini:{' '}
-                  <strong>
-                    {topPair.product_a_name} + {topPair.product_b_name}
-                  </strong>{' '}
-                  ({topPair.pair_count}x).
-                </p>
+                'Belum ada pasangan menu yang dipesan bersama minimal 3 kali.'
               ) : (
-                <p>Belum ada pasangan menu yang sering dibeli bersamaan dalam satu pesanan.</p>
+                'Belum ada pasangan menu yang sering dibeli bersamaan dalam satu pesanan.'
               )}
-            </InsightTile>
+            </InsightCard>
+          </div>
 
-            <InsightTile icon={Sparkles} iconClass="bg-[#D4A338]/20 text-[#B58A22] dark:text-[#E3BB5C]" title="Saran Menu AI di Etalase" delay={160}>
-              {/* Sengaja tanpa angka: evaluasi offline tidak mengukur dampak saran ke pembelian */}
-              <p>Etalase menampilkan saran menu pendamping untuk pembeli.</p>
-            </InsightTile>
-          </section>
-
-          {/* 2. Items bought together */}
-          <Tile className="space-y-5">
-            <div>
-              <h2 className="text-xl font-medium tracking-[-0.02em]" style={display}>
-                Menu yang Sering Dibeli Bersamaan
-              </h2>
-              <p className="mt-0.5 text-sm text-muted">
-                Salin teks promosi paket combo untuk dibagikan ke status atau chat WhatsApp pelanggan.
-              </p>
-            </div>
-
-            {deepDiveData.basket_cooccurrence.length === 0 ? (
-              <EmptyBlock
-                icon={<ShoppingBag className="h-6 w-6" />}
-                title="Belum ada pola pembelian multi-item"
-                description="Saat pelanggan memesan lebih dari satu menu dalam satu transaksi, pasangan menu favorit akan muncul di sini."
-              />
+          {/* 2. Menu yang dibeli bersamaan */}
+          <Section
+            title="Menu yang sering dibeli bersamaan"
+            subtitle="Salin teks promosi paket combo untuk dibagikan ke status atau chat WhatsApp pelanggan."
+          >
+            {baskets.length === 0 ? (
+              <EmptyNote title="Belum ada pola pembelian multi-item">
+                Tabel ini terisi setelah pelanggan memesan lebih dari satu menu dalam satu pesanan.
+              </EmptyNote>
             ) : (
-              <>
+              <div className="mt-5 space-y-3.5">
                 {/* Phones */}
                 <div className="space-y-3 md:hidden">
                   {paginatedBaskets.map((item) => {
                     const pairKey = `${item.product_a_id}-${item.product_b_id}`;
                     return (
-                      <div key={pairKey} className="space-y-3 rounded-3xl border border-line bg-page p-4">
+                      <div key={pairKey} className="space-y-3 rounded-3xl border border-line bg-card p-4 dark:bg-page">
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-semibold">
                             {item.product_a_name} <span className="text-[#C85A4B]">+</span> {item.product_b_name}
                           </p>
                           <Chip tone="warning">{item.pair_count}x</Chip>
                         </div>
-                        <p className="rounded-2xl border border-line bg-card p-3 text-xs leading-relaxed text-muted">
+                        <p className="rounded-2xl border border-line p-3 text-xs leading-relaxed text-muted dark:bg-card">
                           {item.bundle_suggestion}
                         </p>
                         {/* Tombol promo hanya untuk pasangan yang dipesan bersama minimal 3x */}
@@ -225,13 +430,13 @@ export default function AnalyticsDeepDivePage() {
                   tabIndex={0}
                   role="region"
                   aria-label="Pasangan menu yang sering dibeli bersamaan"
-                  className="hidden overflow-x-auto rounded-2xl border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7C9B] md:block"
+                  className={`hidden overflow-x-auto rounded-2xl border border-line md:block ${focusRing}`}
                 >
                   <table className="w-full border-collapse text-left text-ink">
                     <thead>
-                      <tr className="border-b border-line bg-page text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      <tr className="border-b border-line bg-card text-[11px] font-semibold uppercase tracking-wider text-muted dark:bg-page">
                         <th className="px-4 py-3.5">Pasangan Menu</th>
-                        <th className="px-4 py-3.5 text-center">Dibeli Bersama</th>
+                        <th className="whitespace-nowrap px-4 py-3.5 text-center">Dibeli Bersama</th>
                         <th className="px-4 py-3.5">Saran Paket Promo</th>
                         <th className="px-4 py-3.5 text-right">Aksi</th>
                       </tr>
@@ -240,7 +445,7 @@ export default function AnalyticsDeepDivePage() {
                       {paginatedBaskets.map((item) => {
                         const pairKey = `${item.product_a_id}-${item.product_b_id}`;
                         return (
-                          <tr key={pairKey} className="transition-colors hover:bg-page/60">
+                          <tr key={pairKey} className="transition-colors hover:bg-card/60 dark:hover:bg-page/60">
                             <td className="px-4 py-3.5 font-semibold">
                               {item.product_a_name} <span className="font-bold text-[#C85A4B]">+</span>{' '}
                               {item.product_b_name}
@@ -268,90 +473,61 @@ export default function AnalyticsDeepDivePage() {
                   </table>
                 </div>
 
-                <Pagination
-                  page={basketPage}
-                  totalPages={totalBasketPages}
-                  totalItems={deepDiveData.basket_cooccurrence.length}
-                  onPageChange={setBasketPage}
+                <Pagination page={basketPage} totalPages={totalBasketPages} totalItems={baskets.length} onPageChange={setBasketPage} />
+              </div>
+            )}
+          </Section>
+
+          {/* 3. Performa menu */}
+          <Section
+            title="Performa menu"
+            subtitle="Berapa porsi terjual dibanding berapa kali menu dilihat di etalase. Menu yang sering dilihat tapi jarang dibeli perlu dicek foto, deskripsi, dan harganya."
+          >
+            {summary ? (
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <MenuTable title="Terlaris" caption="3 menu dengan porsi terjual terbanyak" rows={summary.top_products || []} />
+                <MenuTable
+                  title="Perlu dicek"
+                  icon={AlertTriangle}
+                  caption="Penjualan terendah (20% menu terbawah)"
+                  rows={summary.low_performing_products || []}
+                />
+              </div>
+            ) : (
+              <p className="mt-4 text-[13px] text-muted">{insights.error ? 'Data menu belum bisa dimuat.' : 'Memuat data menu...'}</p>
+            )}
+          </Section>
+
+          {/* 4. Jadwal ramai: rujukan, jadi paling bawah. Tujuan tombol "Lihat jadwal ramai" di Ringkasan */}
+          <Section
+            id="jadwal"
+            title="Kapan pelanggan memesan"
+            subtitle={
+              total
+                ? `Angka di tiap kotak adalah jumlah pesanan. Dari ${total} pesanan valid${periode}; warna lebih pekat berarti lebih ramai.`
+                : 'Belum ada pesanan valid.'
+            }
+          >
+            {total ? (
+              <>
+                <Heatmap
+                  matrix={heatmapMatrix}
+                  maxCount={maxOrderCount}
+                  topSlot={busyTime.topSlots.length === 1 ? busyTime.topSlots[0] : null}
+                  total={total}
+                />
+                <DetailJam
+                  hours={summary?.busy_hours_distribution || []}
+                  dari={summary?.first_order_date}
+                  sampai={summary?.last_order_date}
                 />
               </>
+            ) : (
+              <EmptyNote title="Belum ada jadwal ramai">
+                Jumlah pesanan per hari, blok waktu, dan jam (WIB) terisi otomatis setelah pesanan masuk.
+              </EmptyNote>
             )}
-          </Tile>
-
-          {/* 3. Weekly busy-hours heatmap */}
-          <Tile className="space-y-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-page text-ink">
-                <Calendar className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-xl font-medium tracking-[-0.02em]" style={display}>
-                  Jadwal Ramai Pesanan Mingguan
-                </h2>
-                <p className="text-sm text-muted">Warna lebih pekat menandakan jam dan hari dengan pesanan paling banyak. Jam dalam WIB.</p>
-              </div>
-            </div>
-
-            <div
-              tabIndex={0}
-              role="region"
-              aria-label="Heatmap jadwal ramai pesanan"
-              className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7C9B]"
-            >
-              <table className="w-full border-separate border-spacing-1.5 text-center text-ink">
-                <thead>
-                  <tr>
-                    <th className="min-w-[90px] p-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      Hari / Waktu
-                    </th>
-                    {TIME_SLOTS.map((slot) => (
-                      <th key={slot} className="min-w-[96px] p-2 text-xs font-semibold">
-                        <div>{slot}</div>
-                        <div className="text-[10px] font-normal text-muted">{TIME_SLOT_DESCRIPTIONS[slot]}</div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {DAYS_OF_WEEK.map((day) => (
-                    <tr key={day}>
-                      <td className="p-2 text-left text-xs font-semibold">{day}</td>
-                      {TIME_SLOTS.map((slot) => {
-                        const count = heatmapMatrix[day]?.[slot] || 0;
-                        const level = HEAT_LEVELS[heatLevel(count, maxOrderCount)];
-                        return (
-                          <td key={slot} className="p-0">
-                            <div
-                              title={`${day} ${slot}: ${count} pesanan`}
-                              className={`flex flex-col items-center justify-center rounded-2xl border px-2 py-2.5 text-xs transition duration-200 hover:scale-[1.06] motion-reduce:hover:scale-100 ${level.className}`}
-                            >
-                              <span className="text-sm font-bold">{count}</span>
-                              <span className="text-[10px] opacity-80">pesanan</span>
-                            </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-medium">Kepadatan:</span>
-                {HEAT_LEVELS.map((lvl) => (
-                  <span key={lvl.label} className={`rounded-full border px-2.5 py-0.5 text-[10px] ${lvl.className}`}>
-                    {lvl.label}
-                  </span>
-                ))}
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <Info className="h-3.5 w-3.5" />
-                <span>Dihitung otomatis dari pesanan valid toko Anda.</span>
-              </div>
-            </div>
-          </Tile>
+          </Section>
         </div>
       )}
     </SellerPage>

@@ -83,7 +83,7 @@ Dihitung dari `synthetic_dataset.json` pada 24 Nov 2026:
 Endpoint analitik memerlukan login seller dan hanya mengembalikan data toko seller itu. Parameter `days` (1 sampai 365) memfilter periode terakhir; ringkasan juga menerima `category`.
 | Endpoint | Isi respons |
 |---|---|
-| `GET /api/v1/analytics/seller/summary` | `total_revenue`, `total_orders`, `pending_orders`, `completed_orders`, `rejection_rate`, `top_selling_product`, `sales_trend_7d`, `busy_hours_distribution`, `actionable_insight`, `period_comparison`, `low_performing_products`, `available_categories`, `status_counts`, `top_products`, `week_trend` |
+| `GET /api/v1/analytics/seller/summary` | `total_revenue`, `total_orders`, `pending_orders`, `completed_orders`, `rejection_rate`, `top_selling_product`, `sales_trend_7d`, `busy_hours_distribution`, `actionable_insight`, `period_comparison`, `low_performing_products`, `available_categories`, `status_counts`, `top_products`, `week_trend`, `first_order_date`, `last_order_date` |
 | `GET /api/v1/analytics/seller/deep-dive` | `heatmap` (hari x blok waktu), `basket_cooccurrence` (pasangan produk beserta `pair_count` dan `meets_combo_threshold`), `recommendation_metrics` (`model_name`, `precision_at_2`, `precision_at_4`, `hit_rate`, `n_sesi_uji` opsional; dibaca dari `analytics/data/evaluation_temporal.json`, daftar kosong bila file belum ada) |
 
 Arti setiap field, parameter, dan cara pakainya ada di `docs/serah_terima_analitik.md`.

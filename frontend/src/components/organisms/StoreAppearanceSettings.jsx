@@ -44,15 +44,30 @@ export default function StoreAppearanceSettings({ store, onSave }) {
   };
 
   return (
-    <Tile className="space-y-6 p-6 sm:p-7">
-      <div>
-        <h3 className="flex items-center gap-2 text-lg font-medium tracking-[-0.01em] text-ink" style={display}>
-          <Type className="h-5 w-5 text-muted" />
-          Tagline banner toko
-        </h3>
-        <p className="mt-1 text-sm text-muted">
-          Satu kalimat yang tampil besar di banner tokomu. Kosongkan untuk memakai kalimat bawaan.
-        </p>
+    <Tile className="v7-rinci v7-tagline space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="flex items-center gap-2 text-lg font-medium tracking-[-0.01em] text-ink" style={display}>
+            <Type className="h-5 w-5 text-muted" />
+            Tagline banner toko
+          </h3>
+          <p className="mt-1 text-sm text-muted">
+            Satu kalimat yang tampil besar di banner tokomu. Kosongkan untuk memakai kalimat bawaan.
+          </p>
+        </div>
+        {/* Tombol sebaris dengan judul supaya terlihat tanpa menggulir melewati pratinjau */}
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <button type="button" onClick={handleSave} disabled={!dirty || saving} className={`${btnSuccess} disabled:opacity-50`}>
+            {saving ? 'Menyimpan...' : saved ? 'Tersimpan' : 'Simpan'}
+          </button>
+          {dirty && !saving && (
+            <PillButton variant="outline" onClick={() => setDraft(savedTagline)}>
+              <RotateCcw className="h-4 w-4" />
+              Batalkan
+            </PillButton>
+          )}
+          {error && <span className="text-sm font-medium text-[#C85A4B]">{error}</span>}
+        </div>
       </div>
 
       <div>
@@ -77,19 +92,6 @@ export default function StoreAppearanceSettings({ store, onSave }) {
       <div>
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Pratinjau</p>
         <StoreBanner store={{ ...store, tagline: trimmed || undefined }} />
-      </div>
-
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={handleSave} disabled={!dirty || saving} className={`${btnSuccess} disabled:opacity-50`}>
-          {saving ? 'Menyimpan...' : saved ? 'Tersimpan' : 'Simpan'}
-        </button>
-        {dirty && !saving && (
-          <PillButton variant="outline" onClick={() => setDraft(savedTagline)}>
-            <RotateCcw className="h-4 w-4" />
-            Batalkan
-          </PillButton>
-        )}
-        {error && <span className="text-sm font-medium text-[#C85A4B]">{error}</span>}
       </div>
     </Tile>
   );

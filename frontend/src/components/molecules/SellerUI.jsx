@@ -128,7 +128,9 @@ export function SearchField({ value, onChange, placeholder, ariaLabel, className
 }
 
 // Period filter select styled as a pill (used by dashboard-like pages).
-export function PeriodSelect({ value, onChange, ariaLabel }) {
+// `short` memakai label pendek; hanya dipakai di halaman Ringkasan dan Analisis Penjualan
+// supaya filter muat satu baris. Halaman lain tetap memakai label bawaan.
+export function PeriodSelect({ value, onChange, ariaLabel, short = false }) {
   return (
     <select
       aria-label={ariaLabel}
@@ -136,10 +138,10 @@ export function PeriodSelect({ value, onChange, ariaLabel }) {
       onChange={(e) => onChange(e.target.value)}
       className={`${pillBase} ${pillVariants.outline} pr-8 focus:outline-none focus:ring-2 focus:ring-ink/10`}
     >
-      <option value="">Semua Waktu</option>
-      <option value="7">7 Hari Terakhir</option>
-      <option value="30">30 Hari Terakhir</option>
-      <option value="90">90 Hari Terakhir</option>
+      <option value="">{short ? 'Semua waktu' : 'Semua Waktu'}</option>
+      <option value="7">{short ? '7 hari' : '7 Hari Terakhir'}</option>
+      <option value="30">{short ? '30 hari' : '30 Hari Terakhir'}</option>
+      <option value="90">{short ? '90 hari' : '90 Hari Terakhir'}</option>
     </select>
   );
 }

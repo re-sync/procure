@@ -99,6 +99,12 @@ class SellerSummaryResponse(BaseModel):
         default_factory=list,
         description="8 tanggal WIB: 7 hari penuh sampai kemarin lalu hari ini (is_today); pesanan valid seluruh toko, tidak ikut filter",
     )
+    first_order_date: Optional[str] = Field(
+        default=None, description="Tanggal WIB (YYYY-MM-DD) pesanan valid paling awal pada periode terpilih"
+    )
+    last_order_date: Optional[str] = Field(
+        default=None, description="Tanggal WIB (YYYY-MM-DD) pesanan valid paling akhir pada periode terpilih"
+    )
 
 
 # --- Task 14 Deep-Dive Analytics Schemas ---
