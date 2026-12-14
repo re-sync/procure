@@ -113,6 +113,7 @@ function StoreCatalogContent({ slug, catalog }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const isSearching = Boolean(searchQuery.trim());
 
   const handleCheckoutClick = () => {
     setIsCartOpen(false);
@@ -181,7 +182,9 @@ function StoreCatalogContent({ slug, catalog }) {
 
         <StoreBanner store={store} />
 
-        <RecommendationSection storeId={store.id} products={products} />
+        <div hidden={isSearching} className="space-y-8">
+          <RecommendationSection storeId={store.id} products={products} onProductClick={setSelectedProduct} />
+        </div>
 
         {/* Menu section: search (phones), category pills and count */}
         <section id="menu" className="scroll-mt-24 space-y-5">
@@ -191,7 +194,7 @@ function StoreCatalogContent({ slug, catalog }) {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CategoryPills categories={categories} selected={selectedCategory} onSelect={setSelectedCategory} />
-            <p className="shrink-0 text-xs font-medium text-muted">
+            <p role="status" className="shrink-0 text-xs font-medium text-muted">
               Menampilkan <strong className="text-ink">{filteredProducts.length}</strong> menu
             </p>
           </div>
@@ -201,12 +204,12 @@ function StoreCatalogContent({ slug, catalog }) {
               icon={<Search className="h-6 w-6" />}
               title="Menu belum ditemukan"
               description={
-                searchQuery
+                isSearching
                   ? `Tidak ada menu yang cocok dengan kata kunci "${searchQuery}".`
                   : 'Belum ada menu di kategori ini.'
               }
               action={
-                (searchQuery || selectedCategory !== 'Semua') && (
+                (isSearching || selectedCategory !== 'Semua') && (
                   <PillButton
                     onClick={() => {
                       setSearchQuery('');

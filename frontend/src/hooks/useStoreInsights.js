@@ -9,30 +9,33 @@ import apiClient from '../api/client.js';
 export function useStoreInsights({ days = '', withDeepDive = false } = {}) {
   const [data, setData] = useState({ summary: null, deepDive: null });
   const [error, setError] = useState(null);
-  const latestRequest = useRef(0);
+  const activeRequest = useRef(null);
 
   const reload = async () => {
-    const request = ++latestRequest.current;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const { signal } = controller;
     setError(null);
-    try {
-      const params = days ? { days: Number(days) } : {};
-      const [summaryRes, deepDiveRes] = await Promise.all([
-        apiClient.get('/analytics/seller/summary', { params }),
-        withDeepDive ? apiClient.get('/analytics/seller/deep-dive', { params }) : Promise.resolve(null),
-      ]);
-      // Abaikan jawaban lama bila periode sudah berganti
-      if (request !== latestRequest.current) return;
-      setData({ summary: summaryRes.data, deepDive: deepDiveRes?.data ?? null });
-    } catch (err) {
-      if (request !== latestRequest.current) return;
-      console.error('Gagal memuat data pendukung dasbor:', err);
+    const params = days ? { days: Number(days) } : {};
+    const [summary, deepDive] = await Promise.allSettled([
+      apiClient.get('/analytics/seller/summary', { params, signal }),
+      withDeepDive ? apiClient.get('/analytics/seller/deep-dive', { params, signal }) : Promise.resolve(null),
+    ]);
+    if (signal.aborted) return;
+    setData({
+      summary: summary.value?.data ?? null,
+      deepDive: deepDive.value?.data ?? null,
+    });
+    if (summary.status === 'rejected' || deepDive.status === 'rejected') {
       setError('Gagal memuat saran dan pola pesanan. Silakan coba lagi.');
     }
   };
 
   useEffect(() => {
     reload();
-  }, [days]);
+    return () => activeRequest.current?.abort();
+  }, [days, withDeepDive]);
 
   return { ...data, error, reload };
 }

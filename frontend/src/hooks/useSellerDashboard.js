@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import apiClient from '../api/client.js';
 
 export function useSellerDashboard() {
@@ -9,8 +9,13 @@ export function useSellerDashboard() {
   const [category, setCategory] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const activeRequest = useRef(null);
 
   const fetchDashboardData = async (selectedDays = days, selectedCategory = category) => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setError(null);
     try {
@@ -18,21 +23,24 @@ export function useSellerDashboard() {
       if (selectedDays) params.days = Number(selectedDays);
       if (selectedCategory) params.category = selectedCategory;
       const [summaryRes, productsRes] = await Promise.all([
-        apiClient.get('/analytics/seller/summary', { params }),
-        apiClient.get('/products').catch(() => ({ data: { items: [] } })),
+        apiClient.get('/analytics/seller/summary', { params, signal }),
+        apiClient.get('/products', { signal }).catch(() => ({ data: { items: [] } })),
       ]);
+      if (signal.aborted) return;
       setSummary(summaryRes.data);
       setProducts(productsRes.data?.items || []);
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Gagal memuat analitik dashboard:', err);
       setError('Gagal memuat data analitik toko. Silakan periksa koneksi atau coba lagi.');
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchDashboardData(days, category);
+    return () => activeRequest.current?.abort();
   }, [days, category]);
 
   const formattedSalesTrend = useMemo(

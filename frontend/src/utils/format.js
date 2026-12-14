@@ -24,7 +24,7 @@ export function filterProducts(products = [], category = 'Semua', searchQuery = 
   if (!Array.isArray(products)) return [];
 
   const cleanCategory = (category || 'Semua').trim().toLowerCase();
-  const cleanQuery = (searchQuery || '').trim().toLowerCase();
+  const terms = (searchQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
 
   return products.filter((product) => {
     // 1. Filter Kategori
@@ -35,14 +35,10 @@ export function filterProducts(products = [], category = 'Semua', searchQuery = 
     if (!matchesCategory) return false;
 
     // 2. Filter Search query (nama, bahan utama, deskripsi, atau taste profile)
-    if (!cleanQuery) return true;
-
-    const nameMatch = product.name?.toLowerCase().includes(cleanQuery);
-    const descMatch = product.description?.toLowerCase().includes(cleanQuery);
-    const ingredientsMatch = product.main_ingredients?.toLowerCase().includes(cleanQuery);
-    const tasteMatch = product.taste_profile?.toLowerCase().includes(cleanQuery);
-
-    return Boolean(nameMatch || descMatch || ingredientsMatch || tasteMatch);
+    const searchableText = [product.name, product.description, product.main_ingredients, product.taste_profile]
+      .join(' ')
+      .toLowerCase();
+    return terms.every((term) => searchableText.includes(term));
   });
 }
 

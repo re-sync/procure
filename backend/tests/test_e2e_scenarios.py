@@ -336,6 +336,30 @@ def test_scenario_4_multi_tenant_data_isolation(client: TestClient):
     assert order_a_id in order_a_ids
     assert order_b_id not in order_a_ids
 
+    # The public popularity list and authenticated dashboard use the same store boundaries.
+    for store_id, product_id, other_product_id, headers in (
+        (store_a_id, prod_a_id, prod_b_id, headers_a),
+        (store_b_id, prod_b_id, prod_a_id, headers_b),
+    ):
+        popular = client.get(f"/api/v1/recommendations/{store_id}/popular")
+        assert popular.status_code == 200
+        assert [item["id"] for item in popular.json()["recommendations"]] == [product_id]
+
+        summary = client.get("/api/v1/analytics/seller/summary", headers=headers)
+        assert summary.status_code == 200
+        assert summary.json()["total_orders"] == 1
+        assert [item["product_id"] for item in summary.json()["top_products"]] == [product_id]
+
+        deep_dive = client.get("/api/v1/analytics/seller/deep-dive", headers=headers)
+        assert deep_dive.status_code == 200
+        assert deep_dive.json()["store_id"] == store_id
+        assert sum(cell["order_count"] for cell in deep_dive.json()["heatmap"]) == 1
+
+    # A rejected order is removed from the public ranking.
+    rejected = client.patch(f"/api/v1/orders/{order_b_id}/status", json={"status": "DITOLAK"}, headers=headers_b)
+    assert rejected.status_code == 200
+    assert client.get(f"/api/v1/recommendations/{store_b_id}/popular").json()["recommendations"] == []
+
     # 3. Seller Toko A tidak bisa mengupdate produk milik Toko B (HTTP 403 atau 404)
     tamper_prod_res = client.put(
         f"/api/v1/products/{prod_b_id}",
