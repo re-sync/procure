@@ -17,7 +17,7 @@ Ringkasan hasil:
 | C-01, D, E. Toko baru, akses, isolasi, batas waktu WIB | Skrip | 37 dari 37 uji lulus |
 | B. Filter di browser dan input filter salah | Browser + API | 6 dari 6 lulus |
 | C-02 s.d. C-05. Toko dengan data sedikit | Browser | 4 dari 4 lulus, 2 catatan kata-kata |
-| F. Tampilan | Browser | F-01 dan F-02 lulus dengan 1 temuan kontras; F-03 dan F-04 lulus sebagian |
+| F. Tampilan | Browser | F-01, F-02, F-04 lulus (F-01 dengan 1 temuan kontras); F-03 lulus sebagian |
 
 ## 1. Cara uji
 
@@ -139,7 +139,9 @@ Catatan:
 | F-01 | Mode terang dan gelap, dua halaman | Semua teks terbaca, termasuk nomor halaman tabel combo. Cek kontras otomatis atas semua teks halaman: satu temuan nyata, lencana "34x dipesan" di tabel combo mode terang (warna `#9A7418` di atas latar emas tipis) kontrasnya 3,61, di bawah batas 4,5 untuk teks 12 px. Warna ini berasal dari komponen `Chip` nada "warning" yang dipakai di beberapa halaman. Peringatan lain bukan masalah: tombol "Simpan" yang sedang nonaktif dan teks putih di atas banner gelap | Ya, dengan 1 temuan |
 | F-02 | Layar 375 px, mode terang dan gelap, dua halaman | Tidak ada elemen yang melebihi lebar layar; tabel dan grafik yang lebar bisa digeser di dalam kotaknya | Ya |
 | F-03 | Backend dimatikan | Bila dasbor sudah terbuka, "Segarkan data" menampilkan "Gagal memuat data analitik toko. Silakan periksa koneksi atau coba lagi." dan angka terakhir tetap terlihat. **Temuan:** bila halaman dibuka atau dimuat ulang saat backend tidak bisa dihubungi (termasuk sekitar 15 detik saat backend baru dinyalakan dan memuat model), pengguna langsung dibawa ke halaman login tanpa penjelasan, seolah-olah keluar akun. Setelah backend hidup, muat ulang memulihkan sesi | Sebagian |
-| F-04 | Salin promo combo | Teks yang disalin memuat nama toko dan pasangan menu yang benar ("Kentang Goreng Keju + Tahu Walik Crispy", 34x) tanpa janji diskon; tombol berubah menjadi "Tersalin!". Penulisan ke clipboard sungguhan tidak bisa diuji di browser uji karena jendelanya tidak aktif | Sebagian |
+| F-04 | Salin promo combo | Teks yang disalin memuat nama toko dan pasangan menu yang benar ("Kentang Goreng Keju + Tahu Walik Crispy", 34x) tanpa janji diskon; tombol berubah menjadi "Tersalin!". Diuji juga secara manual: teks ditempel ke aplikasi lain dan isinya sama persis | Ya |
+
+Catatan kata-kata di C-03 dan C-04 serta temuan F-01 dan F-03 sudah dibahas tim dan diputuskan dibiarkan untuk versi prototipe ini; angka yang ditampilkan tetap benar.
 
 ## 7. Temuan sebelumnya
 
@@ -158,7 +160,6 @@ Temuan pemeriksaan dasbor 12 Desember 2026, dicek ulang pada `main` `b653391`.
 
 | ID | Skenario | Alasan |
 |---|---|---|
-| F-04 (sebagian) | Teks benar-benar masuk clipboard dan bisa ditempel | Butuh jendela browser yang aktif; dicek isi teksnya saja |
 | G-02 | Pencarian katalog dengan kata kunci acak (bagian Uji #7) | Di luar modul analitik; belum dibagi dengan pemilik fitur pencarian |
 | Unggah file data (Uji #10) | File data salah ditolak | Tidak diuji: aplikasi tidak punya fitur unggah file data (tidak ada halaman atau endpoint) |
 
