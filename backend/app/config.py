@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     AI_SERVICE_URL: str = ""
     AI_SERVICE_KEY: str = ""
     AI_RECOMMEND_TIMEOUT_S: float = 2.0
-    AI_PROMO_TIMEOUT_S: float = 25.0
+    AI_PROMO_TIMEOUT_S: float = 20.0
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_STORAGE_BUCKET: str = "products"
