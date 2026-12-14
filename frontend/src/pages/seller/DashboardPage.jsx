@@ -199,11 +199,14 @@ export default function DashboardPage() {
   const rejected = counts.find((c) => c.status === 'DITOLAK')?.count || 0;
   const validOrders = (summary?.total_orders || 0) - rejected;
   const topProduct = summary?.top_products?.[0];
-  const pending = summary?.pending_orders || 0;
+  const filterActive = Boolean(days || category);
   const comparison = summary?.period_comparison;
 
   // Saran selalu dari data seluruh toko, tidak ikut filter di atas
   const storeWide = insights.summary;
+  // Pesanan menunggu adalah pekerjaan yang belum selesai, jadi dihitung dari seluruh toko tanpa filter.
+  // Pesanan lama yang belum dijawab justru paling mudah tersembunyi oleh filter periode.
+  const pending = storeWide ? storeWide.pending_orders || 0 : null;
   const storeWideRejected = storeWide?.status_counts?.find((c) => c.status === 'DITOLAK')?.count || 0;
   const todos =
     storeWide && insights.deepDive
@@ -326,7 +329,9 @@ export default function DashboardPage() {
                 <p className="mt-2 text-[13px] text-muted">
                   {summary.total_orders
                     ? `${category ? `Item kategori ${category}. ` : ''}Dari ${validOrders} pesanan yang tidak ditolak, dari total ${summary.total_orders} pesanan.`
-                    : 'Belum ada pesanan. Angka muncul otomatis setelah pesanan pertama masuk.'}
+                    : filterActive
+                      ? 'Belum ada pesanan pada filter ini.'
+                      : 'Belum ada pesanan. Angka muncul otomatis setelah pesanan pertama masuk.'}
                 </p>
               </div>
 
@@ -336,7 +341,7 @@ export default function DashboardPage() {
                   {topProduct?.product_name || 'Belum ada'}
                 </p>
                 <p className="mt-2 text-[13px] text-muted">
-                  {topProduct ? `${topProduct.quantity} porsi terjual` : 'Belum ada pesanan'}
+                  {topProduct ? `${topProduct.quantity} porsi terjual` : filterActive ? 'Belum ada pesanan pada filter ini' : 'Belum ada pesanan'}
                 </p>
               </div>
 
@@ -344,7 +349,7 @@ export default function DashboardPage() {
                 <CardTitle>Perlu dikonfirmasi</CardTitle>
                 <div className="flex items-center justify-between gap-2.5">
                   <p className="text-[32px] font-medium leading-none tracking-[-0.03em]" style={display}>
-                    {pending}
+                    {pending ?? '–'}
                   </p>
                   {/* Bergaris seperti tombol kartu lain; langsung membuka filter Menunggu Konfirmasi
                       supaya tidak sama dengan tombol "Daftar pesanan" di baris judul */}
@@ -358,7 +363,11 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <p className="mt-2 text-[13px] text-muted">
-                  {pending ? 'Pesanan menunggu jawabanmu.' : 'Semua pesanan sudah dijawab.'}
+                  {pending === null
+                    ? 'Memuat pesanan yang menunggu...'
+                    : pending
+                      ? `Pesanan menunggu jawabanmu${filterActive ? ', dari seluruh toko (tidak ikut filter)' : ''}.`
+                      : `Semua pesanan sudah dijawab${filterActive ? ', di seluruh toko' : ''}.`}
                 </p>
               </div>
 
