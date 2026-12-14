@@ -6,10 +6,10 @@ export default function Pagination({ page, totalPages, totalItems, onPageChange 
   if (totalPages <= 1) return null;
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-stone-100 text-xs text-stone-600">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-line text-xs text-muted">
       <span>
-        Halaman <strong className="text-stone-900">{page}</strong> dari{' '}
-        <strong className="text-stone-900">{totalPages}</strong> ({totalItems} pasangan menu)
+        Halaman <strong className="text-ink">{page}</strong> dari{' '}
+        <strong className="text-ink">{totalPages}</strong> ({totalItems} pasangan menu)
       </span>
 
       <div className="flex items-center space-x-2">
