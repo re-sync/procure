@@ -31,7 +31,7 @@ python scripts/seed_realistic_3months.py
 Akun login toko demo dibuat oleh skrip seeder dan tercantum di skrip itu; tidak disalin ke dokumen ini. Akun contoh di `README.md` bukan akun yang dibuat seeder.
 
 Catatan:
-- **Jalankan seeder di database kosong menjelang demo.** Pesanan seeder berakhir di hari seeder dijalankan, sedangkan pembanding 7 hari dan filter periode dihitung dari waktu sekarang. Bila jarak seeding ke demo lebih dari 7 hari, kartu "7 hari terakhir" dan filter 7 hari kosong; lebih dari 14 hari, kedua kolom pembanding bernilai 0.
+- **Jalankan seeder di database kosong menjelang demo.** Pesanan seeder berakhir di hari seeder dijalankan, sedangkan pembanding 7 hari dan filter periode dihitung dari waktu sekarang. Bila jarak seeding ke demo lebih dari 7 hari, filter 7 hari kosong dan kartu "7 hari terakhir" kosong (kartu ini dihitung sampai kemarin); lebih dari 14 hari, kedua kolom pembanding bernilai 0. Pada hari seeder dijalankan, kartu pembanding belum memuat pesanan hari itu.
 - Pada hari seeder dijalankan, sebagian pesanan bisa bertanggal lebih lambat dari jam saat itu (seeder memilih jam acak). Akibatnya total filter 7 hari dapat sedikit berbeda dari kartu pembanding pada hari yang sama.
 - Jangan menjalankan seeder dengan `--force` di atas database yang sudah berisi dataset JSON. Hasilnya bercampur: dua gaya nama kategori (misalnya `Beverages` dan `Minuman`) dan menu pizza/ayam masuk ke toko frozen food.
 - Angka di `docs/pertanyaan_bisnis.md` dihitung dari `analytics/data/synthetic_dataset.json`, bukan dari seeder. Angka di dasbor demo memang berbeda.
@@ -45,7 +45,7 @@ Semua endpoint analitik butuh login seller. Toko ditentukan dari token, sehingga
 
 ## 3. `GET /api/v1/analytics/seller/summary`
 Parameter (keduanya opsional):
-- `days` (1-365): hanya pesanan `days` hari terakhir dalam hari kalender WIB, yaitu hari ini dan `days`-1 tanggal sebelumnya, mulai pukul 00.00 WIB. Batas yang sama dipakai grafik tren dan pembanding 7 hari, sehingga `total_revenue` sama dengan jumlah `sales_trend_7d`. Tanpa `days` berarti seluruh riwayat.
+- `days` (1-365): hanya pesanan `days` hari terakhir dalam hari kalender WIB, yaitu hari ini dan `days`-1 tanggal sebelumnya, mulai pukul 00.00 WIB. Batas yang sama dipakai grafik tren, sehingga `total_revenue` sama dengan jumlah `sales_trend_7d`. Pembanding 7 hari berbeda: memakai 7 hari penuh sampai kemarin (lihat `period_comparison`). Tanpa `days` berarti seluruh riwayat.
 - `category`: salah satu nilai dari `available_categories`. Dihitung per item: pesanan yang dihitung adalah pesanan yang memuat minimal satu item kategori tersebut, dan omzetnya hanya subtotal item kategori tersebut. Kategori yang tidak ada menghasilkan angka 0.
 
 | Field | Isi | Ikut `days`? | Ikut `category`? |
@@ -66,12 +66,12 @@ Isi `period_comparison`:
 
 | Field | Isi |
 |---|---|
-| `current_start`, `current_end` | Rentang 7 hari terakhir (ditulis ISO 8601 UTC): `current_start` = pukul 00.00 WIB enam tanggal sebelum hari ini, `current_end` = waktu permintaan |
+| `current_start`, `current_end` | Rentang 7 hari penuh terakhir (ditulis ISO 8601 UTC): `current_start` = pukul 00.00 WIB tujuh tanggal sebelum hari ini, `current_end` = pukul 00.00 WIB hari ini. Tanggal terakhir yang dihitung = kemarin (tampilkan `current_end` dikurangi 1 hari) |
 | `previous_start`, `previous_end` | Rentang 7 hari sebelumnya; `previous_end` = `current_start` |
 | `current_revenue`, `previous_revenue`, `revenue_change` | Omzet kedua periode dan selisihnya (current - previous) |
 | `current_valid_orders`, `previous_valid_orders`, `valid_orders_change` | Jumlah pesanan valid kedua periode dan selisihnya |
 
-Rentang memakai batas awal inklusif dan batas akhir eksklusif, sehingga satu pesanan tidak terhitung di dua periode.
+Rentang memakai batas awal inklusif dan batas akhir eksklusif, sehingga satu pesanan tidak terhitung di dua periode. Hari ini yang belum selesai sengaja tidak dihitung: kalau ikut, pagi hari yang dibandingkan hanya sekitar 6 hari melawan 7 hari penuh, sehingga penjualan stabil pun tampak turun.
 
 ## 4. `GET /api/v1/analytics/seller/deep-dive`
 Parameter `days` sama dengan ringkasan.
