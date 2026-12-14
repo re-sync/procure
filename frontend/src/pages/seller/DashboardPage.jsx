@@ -104,15 +104,16 @@ function WeekHero({ comparison, trend }) {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_120%_at_100%_0%,rgb(var(--muted)/0.45)_0%,transparent_60%)]" />
       <div className="relative">
         <h3 className="mb-3 text-[15px] font-medium" style={display}>
-          Omzet 7 hari terakhir
+          Omzet 7 hari terakhir (pesanan selesai)
         </h3>
         <p className="text-4xl font-medium leading-none tracking-[-0.035em] sm:text-[44px]" style={display}>
           {formatRupiah(comparison.current_revenue)}
         </p>
         <p className="mt-2 text-[13px] opacity-75">
-          {comparison.current_valid_orders} pesanan valid. Minggu sebelumnya (
-          {formatShortDate(comparison.previous_start)} sampai {formatShortDate(comparison.previous_end, -1)}):{' '}
-          {formatRupiah(comparison.previous_revenue)}, {comparison.previous_valid_orders} pesanan.
+          Dari {comparison.current_completed_orders} pesanan selesai, dari {comparison.current_valid_orders} pesanan masuk.
+          Minggu sebelumnya ({formatShortDate(comparison.previous_start)} sampai{' '}
+          {formatShortDate(comparison.previous_end, -1)}): {formatRupiah(comparison.previous_revenue)} dari{' '}
+          {comparison.previous_completed_orders} pesanan selesai. Pesanan yang belum ditandai selesai belum dihitung.
         </p>
         {!hasRevenue ? (
           <p className="mt-3 text-sm font-medium opacity-75">Belum ada pembanding. Selisih muncul setelah ada penjualan.</p>
@@ -328,13 +329,26 @@ export default function DashboardPage() {
           <Band id="pita-ringkasan" title="Ringkasan" caption={`Mengikuti filter: ${periodLabel}, ${category || 'semua kategori'}`}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="v7-utama sm:col-span-2">
-                <CardTitle>Omzet</CardTitle>
-                <p className="text-4xl font-medium leading-none tracking-[-0.035em] sm:text-[44px]" style={display}>
-                  {formatRupiah(summary.total_revenue)}
-                </p>
+                <CardTitle>Omzet (pesanan selesai)</CardTitle>
+                {/* flex-wrap: di ponsel tombol turun ke baris berikutnya, angka tetap satu baris */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <p className="whitespace-nowrap text-4xl font-medium leading-none tracking-[-0.035em] sm:text-[44px]" style={display}>
+                    {formatRupiah(summary.total_revenue)}
+                  </p>
+                  {/* Ke Riwayat Penjualan dengan periode yang sama, supaya angka omzetnya bisa dicocokkan.
+                      Disembunyikan saat filter kategori aktif, karena Riwayat tidak punya filter kategori. */}
+                  {!category && (
+                    <Link
+                      to={`/seller/orders?tab=riwayat&days=${days || 'all'}`}
+                      className={`${smallPill} border border-line bg-page text-ink hover:bg-line`}
+                    >
+                      Lihat riwayat
+                    </Link>
+                  )}
+                </div>
                 <p className="mt-2 text-[13px] text-muted">
                   {summary.total_orders
-                    ? `${category ? `Item kategori ${category}. ` : ''}Dari ${validOrders} pesanan yang tidak ditolak, dari total ${summary.total_orders} pesanan.`
+                    ? `${category ? `Item kategori ${category}. ` : ''}Dari ${summary.completed_orders} pesanan selesai, dari ${validOrders} pesanan yang tidak ditolak. Pesanan yang belum ditandai selesai belum dihitung.`
                     : filterActive
                       ? 'Belum ada pesanan pada filter ini.'
                       : 'Belum ada pesanan. Angka muncul otomatis setelah pesanan pertama masuk.'}

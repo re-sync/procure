@@ -198,8 +198,11 @@ function HistoryRow({ order, itemsSummary }) {
   );
 }
 
-function SalesHistory({ orders, storeSlug }) {
-  const h = useSalesHistory(orders);
+// ?days=7|30|90|all dari tombol "Lihat riwayat" di Ringkasan; tanpa ?days tetap 30 hari seperti sebelumnya
+const HISTORY_DAYS = { 7: '7', 30: '30', 90: '90', all: '' };
+
+function SalesHistory({ orders, storeSlug, initialDays }) {
+  const h = useSalesHistory(orders, { initialDays });
   const periodHint = h.days ? `${h.days} hari terakhir` : 'Semua waktu';
 
   if (h.historyCount === 0) {
@@ -373,7 +376,13 @@ export default function OrdersPage() {
       {loading && orders.length === 0 ? (
         <LoadingBlock text="Memuat pesanan..." />
       ) : view === 'riwayat' ? (
-        <SalesHistory orders={orders} storeSlug={storeSlug} />
+        // key: ?days yang berubah (mis. tombol Lihat riwayat lagi) memulai ulang filter dengan periode itu
+        <SalesHistory
+          key={searchParams.get('days') || ''}
+          orders={orders}
+          storeSlug={storeSlug}
+          initialDays={HISTORY_DAYS[searchParams.get('days')] ?? '30'}
+        />
       ) : (
         <div className="space-y-5">
           <PillTabs tabs={INBOX_TABS} activeTab={inboxTab} onChange={setInboxTab} getCount={inboxCount} ariaLabel="Filter status pesanan" />

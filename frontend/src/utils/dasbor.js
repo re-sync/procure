@@ -11,8 +11,9 @@ import { formatRupiah } from './format.js';
 export const MIN_PESANAN_SARAN = 20;
 
 /** Kalimat angka hari ini; hari yang belum ada pesanan tidak ditulis sebagai dua angka nol */
-export function formatTodayLine({ sales, orders_count }) {
-  return orders_count ? `Hari ini: ${formatRupiah(sales)} dari ${orders_count} pesanan` : 'Hari ini belum ada pesanan';
+// Hanya jumlah pesanan: pesanan hari ini biasanya belum ditandai selesai, jadi omzetnya hampir selalu Rp 0
+export function formatTodayLine({ orders_count }) {
+  return orders_count ? `Hari ini: ${orders_count} pesanan masuk` : 'Hari ini belum ada pesanan';
 }
 
 /** Tanggal singkat WIB, contoh "7 Des". offsetDays = -1 untuk batas akhir eksklusif. */

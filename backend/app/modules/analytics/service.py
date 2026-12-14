@@ -158,10 +158,11 @@ def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> Peri
     current_start = current_end - timedelta(days=7)
     previous_start = current_start - timedelta(days=7)
 
-    def _totals(start: datetime, end: datetime) -> Tuple[int, int]:
+    def _totals(start: datetime, end: datetime) -> Tuple[int, int, int]:
         row = session.exec(
             select(
                 func.count(Order.id),
+                func.coalesce(func.sum(case((Order.status == OrderStatus.SELESAI, 1), else_=0)), 0),
                 func.coalesce(func.sum(case((Order.status == OrderStatus.SELESAI, Order.total_amount), else_=0)), 0),
             )
             .where(Order.store_id == store_id)
@@ -169,10 +170,10 @@ def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> Peri
             .where(Order.created_at >= start)
             .where(Order.created_at < end)
         ).one()
-        return int(row[0]), int(row[1])
+        return int(row[0]), int(row[1]), int(row[2])
 
-    cur_orders, cur_revenue = _totals(current_start, current_end)
-    prev_orders, prev_revenue = _totals(previous_start, current_start)
+    cur_orders, cur_completed, cur_revenue = _totals(current_start, current_end)
+    prev_orders, prev_completed, prev_revenue = _totals(previous_start, current_start)
 
     return PeriodComparison(
         current_start=current_start.isoformat(),
@@ -185,6 +186,8 @@ def _compare_last_7_days(session: Session, store_id: str, now: datetime) -> Peri
         current_valid_orders=cur_orders,
         previous_valid_orders=prev_orders,
         valid_orders_change=cur_orders - prev_orders,
+        current_completed_orders=cur_completed,
+        previous_completed_orders=prev_completed,
     )
 
 

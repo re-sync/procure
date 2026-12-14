@@ -55,6 +55,8 @@ class PeriodComparison(BaseModel):
     current_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari penuh terakhir (tanpa hari ini)")
     previous_valid_orders: int = Field(description="Jumlah pesanan valid 7 hari sebelumnya")
     valid_orders_change: int = Field(description="Selisih pesanan valid: current - previous")
+    current_completed_orders: int = Field(description="Jumlah pesanan SELESAI 7 hari penuh terakhir (sumber current_revenue)")
+    previous_completed_orders: int = Field(description="Jumlah pesanan SELESAI 7 hari sebelumnya (sumber previous_revenue)")
 
 
 class LowPerformerItem(BaseModel):

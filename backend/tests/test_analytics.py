@@ -989,6 +989,8 @@ def test_revenue_counts_completed_orders_only(client: TestClient, session: Sessi
         cmp = data["period_comparison"]
         assert cmp["current_revenue"] == 45000
         assert cmp["current_valid_orders"] == 3
+        assert cmp["current_completed_orders"] == 1
+        assert cmp["previous_completed_orders"] == 0
 
         kemarin_trend = data["week_trend"][6]
         assert (kemarin_trend["sales"], kemarin_trend["orders_count"]) == (45000, 3)
