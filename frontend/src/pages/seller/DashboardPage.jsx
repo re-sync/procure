@@ -179,7 +179,9 @@ function DashboardContent({ store }) {
     error,
     fetchDashboardData,
   } = useSellerDashboard();
-  const insights = useStoreInsights({ withDeepDive: true });
+  const filterActive = Boolean(days || category);
+  // Tanpa filter, ringkasan utama sudah sama dengan ringkasan seluruh toko, jadi tidak diambil dua kali.
+  const insights = useStoreInsights({ withDeepDive: true, withSummary: filterActive });
   const [promoModalOpen, setPromoModalOpen] = useState(false);
   const [copied, setCopied] = useState(null);
 
@@ -198,11 +200,10 @@ function DashboardContent({ store }) {
   const rejected = counts.find((c) => c.status === 'DITOLAK')?.count || 0;
   const validOrders = (summary?.total_orders || 0) - rejected;
   const topProduct = summary?.top_products?.[0];
-  const filterActive = Boolean(days || category);
   const comparison = summary?.period_comparison;
 
   // Saran selalu dari data seluruh toko, tidak ikut filter di atas
-  const storeWide = insights.summary;
+  const storeWide = filterActive ? insights.summary : summary;
   // Pesanan menunggu adalah pekerjaan yang belum selesai, jadi dihitung dari seluruh toko tanpa filter.
   // Pesanan lama yang belum dijawab justru paling mudah tersembunyi oleh filter periode.
   const pending = storeWide ? storeWide.pending_orders || 0 : null;
@@ -260,6 +261,12 @@ function DashboardContent({ store }) {
     },
   ];
   const todoList = todos && (todos.length ? todos : firstSteps);
+
+  // Pengaturan tampilan baru ditampilkan setelah angka di atasnya selesai dimuat (atau gagal).
+  // Kalau tampil lebih dulu, bagian ini terdorong jauh ke bawah saat ringkasan dan saran muncul
+  // (layout shift, mengganggu dan bikin salah klik).
+  const insightsSettled = Boolean(insights.summary || insights.deepDive || insights.error);
+  const contentSettled = Boolean(summary || error) && insightsSettled;
 
   return (
     <SellerPage
@@ -435,7 +442,7 @@ function DashboardContent({ store }) {
       )}
 
       {/* Pengaturan tampilan toko, dipisah paling bawah */}
-      {store && (
+      {store && contentSettled && (
         <div id="tampilan-toko">
           <Band id="pita-tampilan" title="Tampilan toko" caption="Pengaturan, bukan angka penjualan">
             <StoreAppearanceSettings store={store} onSave={({ tagline }) => apiClient.patch('/stores/me', { tagline })} />
