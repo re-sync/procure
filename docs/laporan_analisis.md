@@ -1,6 +1,6 @@
 # Laporan Analisis Pola Pesanan: Procura (Tim A26-CS051)
 
-Versi 1.1 (draf), Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.1, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Laporan ini menjawab enam pertanyaan bisnis di `docs/pertanyaan_bisnis.md` memakai data dummy tim. Semua angka dihitung di notebook `analytics/notebooks/laporan_analisis.ipynb`; bila laporan ini berbeda dengan notebook, notebook yang berlaku.
 
