@@ -22,7 +22,7 @@ import {
 // Hero background video: put your file at frontend/public/hero.webm (or change the path here).
 // If the file is missing or fails to load, the hero falls back to the cream gradient automatically.
 const HERO_VIDEO = "/hero.webm";
-const HERO_POSTER = ""; // optional, e.g. "/hero-poster.jpg"
+const HERO_POSTER = "/hero-poster.webp";
 const VIDEO_IS_DARK = true; // true = cream text over dark footage, false = dark text over light footage
 
 // Logo file lives at frontend/public/shoplogo.png (served from the site root, no import needed).
