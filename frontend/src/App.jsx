@@ -7,7 +7,7 @@ import ErrorBoundary from './components/atoms/ErrorBoundary.js';
 // (no extra round trip before the hero can render). Every other page still loads on demand.
 import LandingPage from './pages/LandingPage.jsx';
 
-const StoreCatalog = lazy(() => import('./pages/StoreCatalog.jsx'));
+import StoreCatalog from './pages/StoreCatalog.jsx';
 const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage.jsx'));
 const LoginPage = lazy(() => import('./pages/seller/LoginPage.jsx'));
 const RegisterPage = lazy(() => import('./pages/seller/RegisterPage.jsx'));

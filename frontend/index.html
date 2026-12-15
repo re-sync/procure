@@ -14,8 +14,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Hero poster: found by the browser immediately, shown before the video loads -->
-    <link rel="preload" as="image" href="/hero-poster.webp" fetchpriority="high" />
+    <!-- Hero poster: preload only on the landing page (other pages never show it) -->
+    <script>
+      if (location.pathname === '/') {
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'image'; l.href = '/hero-poster.webp'; l.fetchPriority = 'high';
+        document.head.appendChild(l);
+      }
+    </script>
 
     <title>By, your B2B2C digital solution!</title>
     <meta name="description" content="Buka toko online dalam hitungan menit. Satu tautan untuk etalase, pesanan, dan WhatsApp." />
