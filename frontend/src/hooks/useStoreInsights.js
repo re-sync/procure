@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import apiClient from '../api/client.js';
+import { mergeInsights } from '../utils/dasbor.js';
 
 /**
  * Data pendukung dasbor yang tidak disediakan hook utama:
@@ -7,7 +8,7 @@ import apiClient from '../api/client.js';
  * days = '' berarti semua waktu.
  */
 export function useStoreInsights({ days = '', withDeepDive = false } = {}) {
-  const [data, setData] = useState({ summary: null, deepDive: null });
+  const [data, setData] = useState({ days, summary: null, deepDive: null });
   const [error, setError] = useState(null);
   const activeRequest = useRef(null);
 
@@ -23,10 +24,9 @@ export function useStoreInsights({ days = '', withDeepDive = false } = {}) {
       withDeepDive ? apiClient.get('/analytics/seller/deep-dive', { params, signal }) : Promise.resolve(null),
     ]);
     if (signal.aborted) return;
-    setData({
-      summary: summary.value?.data ?? null,
-      deepDive: deepDive.value?.data ?? null,
-    });
+    setData((previous) =>
+      mergeInsights(previous, { days, summary: summary.value?.data, deepDive: deepDive.value?.data })
+    );
     if (summary.status === 'rejected' || deepDive.status === 'rejected') {
       setError('Gagal memuat saran dan pola pesanan. Silakan coba lagi.');
     }
@@ -37,5 +37,5 @@ export function useStoreInsights({ days = '', withDeepDive = false } = {}) {
     return () => activeRequest.current?.abort();
   }, [days, withDeepDive]);
 
-  return { ...data, error, reload };
+  return { summary: data.summary, deepDive: data.deepDive, error, reload };
 }

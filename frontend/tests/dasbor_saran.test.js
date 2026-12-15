@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_PESANAN_SARAN, buildWeeklyTodos, formatTodayLine } from '../src/utils/dasbor.js';
+import { MIN_PESANAN_SARAN, buildWeeklyTodos, formatTodayLine, mergeInsights } from '../src/utils/dasbor.js';
 
 const data = (validOrders, baskets = []) => ({
   heatmap: [{ day_of_week: 'Jumat', time_slot: 'Malam', order_count: validOrders }],
@@ -32,4 +32,14 @@ test('Saran: paket combo memakai ambangnya sendiri, walau pesanan masih sedikit'
 test('Baris hari ini: menyebut uang dan jumlah pesanan, atau bilang belum ada', () => {
   assert.equal(formatTodayLine({ sales: 0, orders_count: 0 }), 'Hari ini belum ada pesanan');
   assert.equal(formatTodayLine({ sales: 0, orders_count: 3 }), 'Hari ini: 3 pesanan masuk');
+});
+
+test('Muat ulang gagal: data terakhir dipertahankan hanya bila periodenya sama', () => {
+  const lama = { days: '30', summary: { total_orders: 5 }, deepDive: { heatmap: [] } };
+  assert.deepEqual(mergeInsights(lama, { days: '30' }), lama);
+  assert.deepEqual(mergeInsights(lama, { days: '7' }), { days: '7', summary: null, deepDive: null });
+
+  const baru = mergeInsights(lama, { days: '30', summary: { total_orders: 6 } });
+  assert.equal(baru.summary.total_orders, 6);
+  assert.equal(baru.deepDive, lama.deepDive);
 });

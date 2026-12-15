@@ -382,7 +382,9 @@ function DashboardContent({ store }) {
                 </div>
                 <p className="mt-2 text-[13px] text-muted">
                   {pending === null
-                    ? 'Memuat pesanan yang menunggu...'
+                    ? insights.error
+                      ? 'Belum bisa dimuat. Tekan tombol segarkan untuk mencoba lagi.'
+                      : 'Memuat pesanan yang menunggu...'
                     : pending
                       ? `Pesanan menunggu jawabanmu${filterActive ? ', dari seluruh toko (tidak ikut filter)' : ''}.`
                       : `Semua pesanan sudah dijawab${filterActive ? ', di seluruh toko' : ''}.`}
