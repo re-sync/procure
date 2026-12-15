@@ -66,3 +66,8 @@ class TokenVerifyResponse(BaseModel):
 class AuthSellerOut(BaseModel):
     user: UserOut
     store: StoreOut
+
+
+class SessionResponse(AuthSellerOut):
+    access_token: str
+    token_type: str = "bearer"

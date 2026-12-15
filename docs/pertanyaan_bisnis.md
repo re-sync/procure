@@ -1,6 +1,6 @@
 # Pertanyaan Bisnis dan Peran Data: Procura (Tim A26-CS051)
 
-Versi 1.4, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.5, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Acuan data: `analytics/data/synthetic_dataset.json` sebagai data resmi, dan `analytics/README.md` untuk kamus data dan zona waktu. Data demo dasbor diisi dengan seeder 3 bulan (`backend/scripts/seed_realistic_3months.py`), yang membuat tanggal pesanan mundur dari hari seeder dijalankan. Karena itu angka di dasbor demo berbeda dengan angka di dokumen ini. Semua angka di dokumen ini dihitung dari JSON agar dapat diulang.
 
@@ -12,7 +12,7 @@ Masalah (dari Use Case): seller kecil seperti Pizza Gaza belum punya alat yang m
 
 Peran data dalam solusi:
 1. Mengubah pencatatan manual menjadi riwayat pesanan terstruktur per toko.
-2. Meringkas pola pesanan untuk seller (kartu insight dan dasbor) dengan satu saran tindak lanjut.
+2. Meringkas pola pesanan untuk seller (kartu insight dan dasbor) dengan saran tindak lanjut.
 3. Menjadi bahan fitur AI lain: data interaksi untuk rekomendasi, atribut produk untuk teks promosi.
 4. Menyediakan dataset dummy berlabel, karena data asli belum tersedia.
 
@@ -44,7 +44,8 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 ## 4. Definisi indikator (mengikuti kode dan `analytics/README.md`)
 | Indikator | Definisi | Sumber |
 |---|---|---|
-| Periode "N hari terakhir" | Hari ini dan N-1 tanggal sebelumnya, dimulai pukul 00.00 WIB (hari kalender WIB). Dipakai filter periode, grafik tren, dan pembanding 7 hari, sehingga omzet sama dengan jumlah grafik tren | `orders.created_at` |
+| Periode "N hari terakhir" | Hari ini dan N-1 tanggal sebelumnya, dimulai pukul 00.00 WIB (hari kalender WIB). Dipakai filter periode dan grafik tren, sehingga omzet sama dengan jumlah grafik tren | `orders.created_at` |
+| Pembanding 7 hari dan kartu "Minggu ini" | 7 hari penuh sampai kemarin dibanding 7 hari penuh sebelumnya. Hari ini tidak masuk pembanding karena belum selesai; kartu "Minggu ini" menampilkannya terpisah | `orders.created_at` |
 | Jumlah pesanan | Semua pesanan toko pada periode | `orders.created_at` |
 | Pesanan valid | Pesanan yang statusnya bukan DITOLAK | `orders.status` |
 | Pesanan selesai | Pesanan yang statusnya SELESAI | `orders.status` |
@@ -54,7 +55,7 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Omzet kategori | Jumlah `subtotal` item pesanan selesai per `products.category` | `order_items`, `products` |
 | Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` setelah dikonversi ke WIB (database menyimpan UTC, lihat kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
 | Pasangan menu | Jumlah pesanan valid yang memuat kedua menu (support, confidence, dan lift belum dihitung) | `order_items` per `order_id` |
-| Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli | `order_items`, `event_interaksi`, `products.is_active` |
+| Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli (pada JSON hanya untuk 225 dari 300 pesanan; 75 pesanan sengaja dibuat tanpa event, lihat `docs/laporan_analisis.md` bagian 4.2) | `order_items`, `event_interaksi`, `products.is_active` |
 
 Angka uang (omzet, omzet kategori, omzet harian, dan omzet pembanding 7 hari) memakai pesanan selesai. Pola permintaan (jumlah pesanan, menu terlaris, blok waktu, pasangan menu, produk berkinerja rendah) tetap memakai pesanan valid, karena pesanan yang masih berjalan tetap menunjukkan apa yang dicari pembeli. Akibatnya omzet hari-hari terakhir biasanya lebih kecil, karena pesanan baru belum ditandai Selesai oleh seller.
 
@@ -64,7 +65,10 @@ Nama kategori mengikuti data di database, sehingga daftar kategori dibaca dari d
 
 Filter kategori di dasbor dihitung per item: pesanan yang dihitung adalah pesanan yang memuat minimal satu item kategori tersebut, dan omzetnya hanya subtotal item kategori tersebut (bukan nilai pesanan utuh). Menu terlaris dan produk berkinerja rendah dibatasi pada kategori tersebut. Saran tindak lanjut (bagian 5) dan pembanding 7 hari (Q1) tetap dihitung untuk seluruh toko.
 
-## 5. Satu saran tindak lanjut per toko
+## 5. Saran tindak lanjut
+Ada dua keluaran saran: satu saran per toko yang dihitung backend (`actionable_insight`), dan sampai tiga saran yang tampil di halaman Ringkasan (subbagian terakhir).
+
+### Satu saran dari backend (`actionable_insight`)
 Aturan ini menjadi spesifikasi modul ringkasan pola pesanan. Aturan dicek berurutan dan yang pertama terpenuhi dipakai. Semua hitungan memakai pesanan pada periode yang dipilih.
 1. Belum ada pesanan pada periode: tampilkan *"Data belum tersedia"* tanpa saran.
 2. Tingkat penolakan lebih dari 20% (Q4): *"Periksa ketersediaan stok atau kapasitas operasional."* Aturan ini didahulukan karena paling mendesak bagi seller.
@@ -84,10 +88,10 @@ Aturan di atas tetap dihitung backend dan tersedia di field `actionable_insight`
 Saran jam ramai dan menu ditahan sampai toko punya 20 pesanan valid (`MIN_PESANAN_SARAN`, angka usulan yang belum diuji ke penjual); di bawah itu tampil keterangan bahwa datanya masih sedikit. Toko tanpa pesanan mendapat tiga langkah awal (bagikan tautan toko, lengkapi menu, tulis tagline). Aturan penolakan lebih dari 20% (aturan 2) tidak punya saran sendiri; tingkat penolakan terlihat di batang Status pesanan.
 
 ## 6. Validasi dan keterbatasan
-- Validasi: angka dasbor harus sama dengan hasil query langsung ke database (Uji #10 Project Plan). Pengujian dilakukan pada Pizza Gaza, toko tanpa riwayat, dan dua toko berbeda (isolasi data).
+- Validasi: angka dasbor harus sama dengan hasil query langsung ke database (Uji #10 Project Plan). Hasilnya ada di `docs/test_reports/uji_dasbor_seller.md` (angka dasbor, filter, toko tanpa riwayat, dan toko dengan data sedikit) dan `docs/test_reports/uji_isolasi_dua_toko.md` (isolasi data). Hitungan laporan analisis dicocokkan dengan fungsi dasbor di `docs/laporan_analisis.md` bagian 8.
 - Data dummy: pola jam ramai dan ko-okurensi dibentuk generator, sehingga mencerminkan aturan generator dan bukan perilaku pelanggan nyata. Hal ini ditulis di laporan dan dokumen data; halaman web tidak menampilkan keterangan data simulasi (dinyatakan saat demo).
 - Data demo (seeder): pasangan menu yang sering dibeli bersama berasal dari tiga pasangan tetap yang disisipkan generator, dan sebaran jam diatur bobot generator. Saran combo dan blok ramai pada demo mencerminkan aturan seeder. Nama dan alamat pelanggan di seeder fiktif.
-- Filter 7 hari memuat sedikit pesanan, sehingga satu-dua pesanan ditolak dapat mengubah saran (misalnya memicu aturan penolakan > 20%). Ini efek sampel kecil, bukan tanda masalah operasional.
+- Filter 7 hari memuat sedikit pesanan, sehingga satu-dua pesanan ditolak dapat mengubah `actionable_insight` (misalnya memicu aturan penolakan > 20%). Ini efek sampel kecil, bukan tanda masalah operasional. Saran di halaman Ringkasan tidak terpengaruh karena selalu memakai seluruh riwayat.
 - Zona waktu: database menyimpan `created_at` dalam UTC; analitik (jam ramai, blok waktu, heatmap, tanggal tren, dan batas periode) menghitung dalam WIB (UTC+7). Generator JSON dan seeder menentukan jam makan (sekitar 12-14 dan 19-21) dalam WIB lalu menyimpannya sebagai UTC, sama seperti pesanan dari aplikasi (19.00 WIB = 12.00 UTC). Data dummy dan data asli memakai aturan yang sama.
 - Alasan penolakan, data biaya atau laba, dan pelanggan berulang tidak tersedia (tiap pesanan punya `sesi_id` unik). Penyebab penolakan, profit, dan loyalitas pelanggan berada di luar cakupan.
 - Penjualan antar-produk nyaris merata, sehingga insight yang muncul cenderung datar. Ini keterbatasan data dummy, bukan temuan bisnis.

@@ -1,6 +1,6 @@
 # Panduan Serah-Terima Data dan Analitik: Procura (Tim A26-CS051)
 
-Versi 1.2, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.3, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Panduan ini untuk anggota tim yang memakai hasil analitik: Full Stack (tampilan dasbor, deploy), AI Engineer (data interaksi), dan Data Science (validasi). Isinya cara menyiapkan data demo, cara memanggil endpoint analitik, dan arti setiap field. Bila panduan ini berbeda dengan kode, kode yang berlaku.
 
@@ -9,7 +9,8 @@ Seluruh data demo adalah data simulasi, bukan data operasional nyata Pizza Gaza.
 Dokumen terkait:
 - `docs/pertanyaan_bisnis.md`: pertanyaan bisnis, definisi indikator (bagian 4), dan aturan saran tindak lanjut (bagian 5).
 - `docs/format_data.md`: format tabel dan kolom.
-- `analytics/README.md`: kamus data, label data dummy, dan evaluasi model rekomendasi.
+- `analytics/README.md`: kamus data dan label data dummy.
+- `ai-service/README.md`: model dan evaluasi rekomendasi (tim AI).
 
 ## 1. Menyiapkan data demo
 Data demo dibuat dengan seeder 3 bulan. Jalankan dari folder `backend` pada database kosong:
@@ -64,7 +65,7 @@ Parameter (keduanya opsional):
 | `status_counts` | Jumlah pesanan per status (`status`, `count`); keempat status selalu ada dengan urutan `MENUNGGU_KONFIRMASI`, `DIKONFIRMASI`, `SELESAI`, `DITOLAK` | Ya | Ya |
 | `top_products` | Maksimal 3 produk terlaris (`product_id`, `product_name`, `quantity`, `view_count`), terurut porsi turun lalu nama; kosong bila belum ada pesanan | Ya | Ya |
 | `first_order_date`, `last_order_date` | Tanggal WIB pesanan valid paling awal dan paling akhir pada periode terpilih; kosong bila tidak ada | Ya | Ya |
-| `week_trend` | 8 tanggal WIB (`date`, `sales`, `orders_count`, `is_today`): 7 hari penuh sampai kemarin, lalu hari ini yang masih berjalan; pesanan valid | **Tidak**, selalu dari tanggal hari ini | **Tidak**, selalu seluruh toko |
+| `week_trend` | 8 tanggal WIB (`date`, `sales`, `orders_count`, `is_today`): 7 hari penuh sampai kemarin, lalu hari ini yang masih berjalan. `sales` = omzet pesanan selesai, `orders_count` = jumlah pesanan valid | **Tidak**, selalu dari tanggal hari ini | **Tidak**, selalu seluruh toko |
 
 Isi `period_comparison`:
 
@@ -85,7 +86,7 @@ Parameter `days` sama dengan ringkasan.
 |---|---|
 | `heatmap` | Jumlah pesanan valid per hari (`Senin`..`Minggu`) dan blok waktu (`Pagi` 06-11, `Siang` 11-15, `Sore` 15-18, `Malam` 18-23, `Dini Hari`), hari dan jam dalam WIB |
 | `basket_cooccurrence` | Pasangan menu yang dibeli dalam satu pesanan valid (`pair_count`), dengan `meets_combo_threshold` dan `bundle_suggestion` |
-| `recommendation_metrics` | Metrik model rekomendasi milik tim AI, dibaca dari `analytics/data/evaluation_temporal.json` (hasil `evaluate_temporal.py`). Daftar kosong bila file belum ada; `evaluation_metrics.json` lama tidak dibaca karena skornya tidak valid. Status dan keabsahan angka lihat `analytics/README.md` Field ini tetap ada di API, tetapi tidak ditampilkan di halaman seller; hasil evaluasi model dijelaskan di `analytics/README.md`. |
+| `recommendation_metrics` | Metrik model rekomendasi milik tim AI, dibaca dari `analytics/data/evaluation_temporal.json`. File itu tidak ada di repo, jadi field ini selalu berisi daftar kosong dan tidak ditampilkan di halaman seller. `evaluation_metrics.json` lama sengaja tidak dibaca karena skornya tidak valid. Hasil evaluasi model ada di `ai-service/README.md` |
 
 `meets_combo_threshold` bernilai `true` bila pasangan muncul ≥ 3 kali. Di bawah itu, `bundle_suggestion` berisi keterangan "bukti lemah" dan pasangan tersebut tidak disarankan sebagai paket combo.
 

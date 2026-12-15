@@ -77,7 +77,19 @@ Dijalankan ulang pada tanggal yang sama: **12 dari 12 lulus**.
 
 - **Halaman status pesanan bersifat publik.** `GET /api/v1/orders/{id}` dapat dibuka tanpa login dan memuat nama, nomor HP, dan alamat pembeli. Ini disengaja agar pembeli bisa memantau pesanannya. ID pesanan berupa UUID acak sehingga sulit ditebak, tetapi siapa pun yang memegang tautannya (misalnya dari pesan WhatsApp yang diteruskan) dapat melihat data pembeli. Bila perlu, data yang ditampilkan di halaman publik bisa dibatasi (misalnya nama disingkat dan nomor HP disamarkan). Ini bukan kebocoran antartoko, tetapi relevan untuk privasi pembeli.
 
-## 6. Batasan
+## 6. Uji tambahan 15 Desember 2026
+
+Dua endpoint pertama di bawah belum tercakup pada uji 2 Desember, jadi diuji terpisah pada kode `main` `385959e`. Uji memakai `TestClient` FastAPI pada salinan database demo: toko A = toko demo (8 produk), toko B = toko baru dengan 1 produk dan 1 pesanan.
+
+| Endpoint | Uji | Hasil | Lulus |
+|---|---|---|---|
+| `PATCH /stores/me` (pengaturan toko) | B mengubah tagline sambil mengirim `id`, `store_id`, dan `slug` milik toko A | 200; hanya tagline B yang berubah, slug B tetap, dan seluruh baris toko A tidak berubah | Ya |
+| `GET /recommendations/{store_id}/popular` (produk populer di etalase) | Membandingkan daftar toko A dan toko B | A 8 produk, B 1 produk; tidak ada produk yang tercampur di kedua arah | Ya |
+| `GET /recommendations/{store_id}` | Sama, diulang untuk kedua toko | A 8 produk, B 1 produk; tidak ada produk yang tercampur di kedua arah | Ya |
+
+Uji isolasi lain juga diulang di `main` yang sama: lewat skrip `analytics/scripts/uji_akses_dan_waktu.py` dan lewat pergantian akun di browser. Hasilnya ada di `uji_dasbor_seller.md` bagian 3 dan 10.
+
+## 7. Batasan
 
 - Diuji di lingkungan lokal dengan SQLite, bukan di server deploy dengan PostgreSQL/Supabase.
 - Unggah gambar produk (`POST /products/upload-image`) dan masa berlaku token tidak termasuk uji ini.
