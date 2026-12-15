@@ -66,7 +66,6 @@ def register(
     _set_refresh_cookie(response, request, refresh_token)
     return TokenResponse(
         access_token=access_token,
-        refresh_token=refresh_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),
@@ -90,7 +89,6 @@ def login(
     _set_refresh_cookie(response, request, refresh_token)
     return TokenResponse(
         access_token=access_token,
-        refresh_token=refresh_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),
@@ -223,7 +221,6 @@ def _rotate_session(
 
     return TokenResponse(
         access_token=new_access_token,
-        refresh_token=new_refresh_token,
         token_type="bearer",
         user=UserOut.model_validate(user),
         store=StoreOut.model_validate(store),

@@ -42,8 +42,9 @@ class LoginRequest(BaseModel):
 
 
 class TokenResponse(BaseModel):
+    # The refresh token is deliberately NOT part of any response body. It only travels in the
+    # HttpOnly cookie (procura_refresh_token), so page scripts, including injected ones, cannot read it.
     access_token: str
-    refresh_token: str
     token_type: str = "bearer"
     user: UserOut
     store: StoreOut

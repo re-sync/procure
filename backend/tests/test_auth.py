@@ -18,7 +18,9 @@ def test_seller_register_and_login_flow(client: TestClient):
     assert res_reg.status_code == 201
     reg_data = res_reg.json()
     assert "access_token" in reg_data
-    assert "refresh_token" in reg_data
+    # Refresh token only in the HttpOnly cookie, never in the body (scripts must not be able to read it)
+    assert "refresh_token" not in reg_data
+    assert "HttpOnly" in res_reg.headers["Set-Cookie"]
     assert "token" not in reg_data
     assert reg_data["store"]["slug"] == "pizza-gaza-jogja"
     assert reg_data["store"]["name"] == "Pizza Gaza Yogyakarta"
@@ -31,7 +33,8 @@ def test_seller_register_and_login_flow(client: TestClient):
     assert res_login.status_code == 200
     login_data = res_login.json()
     assert "access_token" in login_data
-    assert "refresh_token" in login_data
+    assert "refresh_token" not in login_data
+    assert "HttpOnly" in res_login.headers["Set-Cookie"]
     assert "token" not in login_data
     assert login_data["store"]["slug"] == "pizza-gaza-jogja"
     assert login_data["user"]["email"] == "kiki@pizzagaza.com"
@@ -238,15 +241,17 @@ def test_refresh_token_flow(client: TestClient):
     res_reg = client.post("/api/v1/auth/register", json=reg_payload)
     assert res_reg.status_code == 201
     reg_data = res_reg.json()
-    assert "refresh_token" in reg_data
-    refresh_token = reg_data["refresh_token"]
+    assert "refresh_token" not in reg_data
+    # The refresh token arrives only as the HttpOnly cookie; the test client keeps it, like a browser
+    assert client.cookies.get("procura_refresh_token")
 
-    # Use refresh token to get new access token
-    res_refresh = client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
+    # Refresh with the cookie alone (no body), the way the browser does it
+    res_refresh = client.post("/api/v1/auth/refresh")
     assert res_refresh.status_code == 200
     refresh_data = res_refresh.json()
     assert "access_token" in refresh_data
-    assert "refresh_token" in refresh_data
+    assert "refresh_token" not in refresh_data
+    assert "HttpOnly" in res_refresh.headers["Set-Cookie"]
     assert "token" not in refresh_data
     assert refresh_data["token_type"] == "bearer"
 
