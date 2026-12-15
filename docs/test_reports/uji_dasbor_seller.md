@@ -6,6 +6,7 @@ Issue #13: menguji data dan dasbor pada seluruh skenario, termasuk toko tanpa ri
 |---|---|
 | Tanggal | 14 Desember 2026, 21.05–21.45 WIB |
 | Kode yang diuji | `main` terbaru (`b653391`, sesudah PR #38, #39, #41, #43, #44) digabung dengan dua skrip uji di branch `ds/uji-dasbor` (commit gabungan `01e88e8`) |
+| Cek ulang | 15 Desember 2026, sesudah PR #46 dan #47 (`main` `385959e`, commit gabungan `31b93aa`): bagian 10 |
 | Lingkungan | Lokal, Python 3.12. Uji skrip memanggil API lewat `TestClient` FastAPI (tanpa server dan tanpa jaringan). Uji browser memakai server lokal (`127.0.0.1`) dan browser bawaan aplikasi desktop, lebar 1280 px dan 375 px |
 | Data | Data simulasi, bukan data penjualan asli. Database demo yang diisi `backend/scripts/seed_realistic_3months.py` pada 14 Des 2026 (toko `reseller-contoh`: 180 pesanan, 8 produk, 4 kategori). Uji skrip memakai salinan database; uji browser kelompok C memakai satu toko uji sementara yang dihapus lagi setelah uji |
 
@@ -169,3 +170,20 @@ Temuan pemeriksaan dasbor 12 Desember 2026, dicek ulang pada `main` `b653391`.
 - Seeder membuat pesanan relatif terhadap tanggal saat dijalankan, sehingga angka (misalnya omzet Rp 10.104.000) berbeda bila database diisi ulang di hari lain. Hasil cocok atau tidaknya tidak bergantung pada tanggal.
 - Uji kelompok A memakai satu toko (`reseller-contoh`). Isolasi antartoko diuji terpisah di kelompok D dan di `uji_isolasi_dua_toko.md`.
 - Uji browser dilakukan pada satu browser (Chromium, browser bawaan aplikasi desktop), belum di perangkat ponsel sungguhan.
+
+## 10. Cek ulang 15 Desember 2026 (sesudah PR #46 dan #47)
+
+PR #47 mengubah cara halaman Ringkasan dan Analisis Penjualan mengambil data: permintaan lama dibatalkan saat filter berganti, dan isi halaman dipisah per toko. Backend analitik tidak berubah. Bagian yang terdampak diuji ulang pada `main` `385959e` (commit gabungan `31b93aa`), di browser dengan lebar sekitar 800 px, mode gelap.
+
+| Yang dicek ulang | Hasil | Lulus |
+|---|---|---|
+| Skrip kelompok A (salinan database) | 264 dari 264 cek cocok | Ya |
+| Skrip kelompok C-01, D, E (salinan database) | 37 dari 37 uji lulus | Ya |
+| Ringkasan, 20 kombinasi periode x kategori | Omzet, menu terlaris, dan omzet 7 hari di layar sama dengan API; "Lihat riwayat" hilang saat kategori dipilih | Ya |
+| Ringkasan, filter diganti cepat (5 putaran, 6 pergantian) | Angka akhir selalu milik filter terakhir | Ya |
+| Analisis, 4 periode dan pergantian cepat | Total pesanan, pasangan menu teratas, menu terlaris, dan menu perlu dicek sama dengan API | Ya |
+| Pindah Ringkasan dan Analisis bolak-balik dengan cepat | Data lengkap, tanpa pesan galat | Ya |
+| Backend dimatikan saat Ringkasan terbuka, lalu "Segarkan data" | Pesan galat tampil dan omzet terakhir tetap terlihat. **Temuan baru:** saran hilang ("Saran belum bisa dimuat.") dan kartu "Perlu dikonfirmasi" menjadi "–" dengan tulisan "Memuat pesanan yang menunggu..." yang tidak pernah selesai, padahal pemuatannya gagal | Sebagian |
+| Backend dinyalakan lagi, lalu "Segarkan data" | Semua data kembali tanpa login ulang | Ya |
+
+Tidak diuji ulang: lebar 375 px, mode terang, dan toko dengan data sedikit (C-02 s.d. C-05), karena tampilannya tidak diubah oleh PR #46 dan #47. Pergantian akun tanpa muat ulang halaman juga belum diuji.
