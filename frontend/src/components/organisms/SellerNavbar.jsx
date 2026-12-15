@@ -146,8 +146,11 @@ export default function SellerNavbar() {
   useLayoutEffect(() => {
     const main = document.querySelector('main');
     if (!main) return;
+    // Restarting an animation on the same <main> needs a forced reflow (offsetWidth). A freshly loaded
+    // page has nothing to restart, and forcing a reflow there makes the browser lay out the whole page mid-load.
+    const reused = main.classList.contains('seller-page-exit') || main.classList.contains('seller-page-enter');
     main.classList.remove('seller-page-exit', 'seller-page-enter');
-    void main.offsetWidth; // restart the animation if the same <main> is reused
+    if (reused) void main.offsetWidth;
     main.classList.add('seller-page-enter');
     const done = () => main.classList.remove('seller-page-enter');
     main.addEventListener('animationend', done, { once: true });

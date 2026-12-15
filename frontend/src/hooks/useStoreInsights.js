@@ -5,8 +5,10 @@ import apiClient from '../api/client.js';
  * Data pendukung dasbor yang tidak disediakan hook utama:
  * ringkasan tanpa filter kategori, dan (opsional) pola pesanan dari deep-dive.
  * days = '' berarti semua waktu.
+ * withSummary = false: ringkasan tidak diambil (pemanggil sudah punya data yang sama), jadi
+ * tidak ada permintaan /analytics/seller/summary ganda.
  */
-export function useStoreInsights({ days = '', withDeepDive = false } = {}) {
+export function useStoreInsights({ days = '', withDeepDive = false, withSummary = true } = {}) {
   const [data, setData] = useState({ summary: null, deepDive: null });
   const [error, setError] = useState(null);
   const activeRequest = useRef(null);
@@ -19,7 +21,7 @@ export function useStoreInsights({ days = '', withDeepDive = false } = {}) {
     setError(null);
     const params = days ? { days: Number(days) } : {};
     const [summary, deepDive] = await Promise.allSettled([
-      apiClient.get('/analytics/seller/summary', { params, signal }),
+      withSummary ? apiClient.get('/analytics/seller/summary', { params, signal }) : Promise.resolve(null),
       withDeepDive ? apiClient.get('/analytics/seller/deep-dive', { params, signal }) : Promise.resolve(null),
     ]);
     if (signal.aborted) return;
@@ -35,7 +37,7 @@ export function useStoreInsights({ days = '', withDeepDive = false } = {}) {
   useEffect(() => {
     reload();
     return () => activeRequest.current?.abort();
-  }, [days, withDeepDive]);
+  }, [days, withDeepDive, withSummary]);
 
   return { ...data, error, reload };
 }
