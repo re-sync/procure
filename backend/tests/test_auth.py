@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
@@ -262,6 +264,44 @@ def test_refresh_token_flow(client: TestClient):
 def test_refresh_token_invalid(client: TestClient):
     res = client.post("/api/v1/auth/refresh", json={"refresh_token": "invalid.token"})
     assert res.status_code == 401
+
+
+def test_browser_session_without_cookie_is_anonymous(client: TestClient):
+    session_response = client.post("/api/v1/auth/session")
+    assert session_response.status_code == 204
+    assert session_response.content == b""
+    assert session_response.headers["Cache-Control"] == "no-store"
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_browser_session_with_expired_cookie_clears_cookie(client: TestClient, sample_seller, sample_store):
+    from app.common.security import create_refresh_token
+
+    expired = create_refresh_token(
+        {"sub": sample_seller.id, "store_id": sample_store.id},
+        expires_delta=timedelta(seconds=-10),
+    )
+    client.cookies.set("procura_refresh_token", expired, path="/api/v1/auth")
+    res = client.post("/api/v1/auth/session")
+    assert res.status_code == 204
+    assert "procura_refresh_token=" in res.headers["Set-Cookie"]
+    assert "Max-Age=0" in res.headers["Set-Cookie"]
+
+
+def test_browser_session_with_valid_cookie_restores_seller(client: TestClient, sample_seller, sample_store):
+    from app.common.security import create_refresh_token
+
+    refresh = create_refresh_token({"sub": sample_seller.id, "store_id": sample_store.id})
+    client.cookies.set("procura_refresh_token", refresh, path="/api/v1/auth")
+    res = client.post("/api/v1/auth/session")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["user"]["id"] == sample_seller.id
+    assert data["store"]["id"] == sample_store.id
+    assert "refresh_token" not in data
+    assert "HttpOnly" in res.headers["Set-Cookie"]
+    assert res.headers["Cache-Control"] == "no-store"
+    assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {data['access_token']}"}).status_code == 200
 
 
 def test_refresh_with_access_token_rejected(client: TestClient):
