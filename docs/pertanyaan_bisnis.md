@@ -12,7 +12,7 @@ Masalah (dari Use Case): seller kecil seperti Pizza Gaza belum punya alat yang m
 
 Peran data dalam solusi:
 1. Mengubah pencatatan manual menjadi riwayat pesanan terstruktur per toko.
-2. Meringkas pola pesanan untuk seller (kartu insight dan dasbor) dengan satu saran tindak lanjut.
+2. Meringkas pola pesanan untuk seller (kartu insight dan dasbor) dengan saran tindak lanjut.
 3. Menjadi bahan fitur AI lain: data interaksi untuk rekomendasi, atribut produk untuk teks promosi.
 4. Menyediakan dataset dummy berlabel, karena data asli belum tersedia.
 
@@ -54,7 +54,7 @@ Di luar cakupan DS: kualitas model rekomendasi (Precision@k) dan teks promosi, y
 | Omzet kategori | Jumlah `subtotal` item pesanan selesai per `products.category` | `order_items`, `products` |
 | Blok waktu | Pesanan valid per blok, memakai jam dari `created_at` setelah dikonversi ke WIB (database menyimpan UTC, lihat kamus data di `analytics/README.md`) | `orders.created_at`, `orders.status` |
 | Pasangan menu | Jumlah pesanan valid yang memuat kedua menu (support, confidence, dan lift belum dihitung) | `order_items` per `order_id` |
-| Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli | `order_items`, `event_interaksi`, `products.is_active` |
+| Produk berkinerja rendah | Produk aktif dengan total `quantity` di 20% terbawah toko, ditampilkan bersama jumlah `VIEW`. Rasio pembelian/`VIEW` tidak dipakai karena kedua generator data membuat `VIEW` untuk setiap produk yang dibeli (pada JSON hanya untuk 225 dari 300 pesanan; 75 pesanan sengaja dibuat tanpa event, lihat `docs/laporan_analisis.md` bagian 4.2) | `order_items`, `event_interaksi`, `products.is_active` |
 
 Angka uang (omzet, omzet kategori, omzet harian, dan omzet pembanding 7 hari) memakai pesanan selesai. Pola permintaan (jumlah pesanan, menu terlaris, blok waktu, pasangan menu, produk berkinerja rendah) tetap memakai pesanan valid, karena pesanan yang masih berjalan tetap menunjukkan apa yang dicari pembeli. Akibatnya omzet hari-hari terakhir biasanya lebih kecil, karena pesanan baru belum ditandai Selesai oleh seller.
 
