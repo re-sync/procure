@@ -26,20 +26,18 @@ export const setAccessToken = (token) => {
 
 export const getAccessToken = () => inMemoryAccessToken;
 
-// Flag to prevent multiple refresh calls at the same time
-let isRefreshing = false;
-let failedQueue = [];
+let pendingSession = null;
 
-const processQueue = (error, token = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
+export function restoreSession() {
+  if (!pendingSession) {
+    pendingSession = axios.post(`${baseURL}/auth/session`, {}, { withCredentials: true })
+      .then(({ status, data }) => (status === 204 ? null : data))
+      .finally(() => {
+        pendingSession = null;
+      });
+  }
+  return pendingSession;
+}
 
 apiClient.interceptors.request.use(
   (config) => {
@@ -72,47 +70,27 @@ apiClient.interceptors.response.use(
     const isAuthAttempt =
       reqUrl.includes('/auth/login') ||
       reqUrl.includes('/auth/register') ||
-      reqUrl.includes('/auth/refresh');
+      reqUrl.includes('/auth/refresh') ||
+      reqUrl.includes('/auth/session');
 
     // If 401, try to refresh using the HttpOnly refresh cookie
-    if (status === 401 && !isAuthAttempt && !originalRequest._retry && typeof window !== 'undefined') {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers['Authorization'] = `Bearer ${token}`;
-            return apiClient(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
+    if (status === 401 && !isAuthAttempt && originalRequest && !originalRequest._retry && typeof window !== 'undefined') {
       originalRequest._retry = true;
-      isRefreshing = true;
 
       try {
-        const response = await axios.post(
-          `${baseURL}/auth/refresh`,
-          {},
-          { withCredentials: true, headers: { 'Content-Type': 'application/json' } }
-        );
-        const { access_token, token } = response.data;
-        const newAccessToken = access_token || token;
+        const session = await restoreSession();
+        const newAccessToken = session?.access_token;
+        if (!newAccessToken) throw error;
 
         setAccessToken(newAccessToken);
-        processQueue(null, newAccessToken);
-
         originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
         setAccessToken(null);
         if (window.location && window.location.pathname !== '/seller/login') {
           window.location.href = '/seller/login';
         }
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 

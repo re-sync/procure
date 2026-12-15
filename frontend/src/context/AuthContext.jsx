@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import apiClient, { setAccessToken } from '../api/client.js';
+import apiClient, { restoreSession, setAccessToken } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
@@ -15,22 +15,25 @@ export function AuthProvider({ children }) {
 
   // Restore session in memory on page reload using HttpOnly refresh cookie
   useEffect(() => {
-    apiClient
-      .post('/auth/refresh', {})
-      .then((res) => {
-        const newToken = res.data?.access_token || res.data?.token;
-        if (newToken) {
-          setToken(newToken);
-          setSeller({ user: res.data.user, store: res.data.store });
+    let active = true;
+    restoreSession()
+      .then((session) => {
+        if (active && session?.access_token) {
+          setToken(session.access_token);
+          setSeller({ user: session.user, store: session.store });
         }
       })
       .catch(() => {
+        if (!active) return;
         setToken(null);
         setSeller(null);
       })
       .finally(() => {
-        setLoading(false);
+        if (active) setLoading(false);
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, password) => {

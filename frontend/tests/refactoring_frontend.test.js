@@ -17,9 +17,9 @@ globalThis.window = {
   location: { pathname: '/seller/dashboard', href: 'http://localhost:5173/seller/dashboard' },
 };
 
-const { apiClient, getAccessToken, setAccessToken } = await import('../src/api/client.js');
+const { apiClient, getAccessToken, restoreSession, setAccessToken } = await import('../src/api/client.js');
 
-test('API Client Response Interceptor: failed cookie refresh clears the in-memory token and redirects', async () => {
+test('API Client Response Interceptor: expired session clears the token and redirects to login', async () => {
   setAccessToken('expired_token_123');
   globalThis.window.location = {
     pathname: '/seller/dashboard',
@@ -31,7 +31,10 @@ test('API Client Response Interceptor: failed cookie refresh clears the in-memor
 
   const rejected = responseHandlers[0].rejected;
   const originalAxiosPost = axios.post;
-  axios.post = async () => Promise.reject({ response: { status: 401 } });
+  axios.post = async (url) => {
+    assert.match(url, /\/auth\/session$/);
+    return { status: 204, data: '' };
+  };
 
   try {
     await assert.rejects(
@@ -44,6 +47,46 @@ test('API Client Response Interceptor: failed cookie refresh clears the in-memor
 
   assert.equal(getAccessToken(), null);
   assert.equal(globalThis.window.location.href, '/seller/login');
+});
+
+test('Browser session restoration shares a single request for simultaneous checks', async () => {
+  const originalAxiosPost = axios.post;
+  let calls = 0;
+  axios.post = async (url, body, config) => {
+    calls += 1;
+    assert.match(url, /\/auth\/session$/);
+    assert.equal(config.withCredentials, true);
+    return { status: 204, data: '' };
+  };
+  try {
+    assert.deepEqual(await Promise.all([restoreSession(), restoreSession()]), [null, null]);
+    assert.equal(calls, 1);
+  } finally {
+    axios.post = originalAxiosPost;
+  }
+});
+
+test('API Client Response Interceptor retries a protected request with a restored access token', async () => {
+  const originalAxiosPost = axios.post;
+  axios.post = async () => ({ status: 200, data: { access_token: 'restored-token' } });
+  try {
+    const rejected = apiClient.interceptors.response.handlers[0].rejected;
+    const res = await rejected({
+      response: { status: 401 },
+      config: {
+        url: '/products',
+        headers: {},
+        adapter: async (config) => {
+          assert.equal(config.headers.get('Authorization'), 'Bearer restored-token');
+          return { status: 200, data: [] };
+        },
+      },
+    });
+    assert.equal(res.status, 200);
+  } finally {
+    axios.post = originalAxiosPost;
+    setAccessToken(null);
+  }
 });
 
 test('API Client Response Interceptor: 401 on /auth/login does not redirect', async () => {

@@ -19,6 +19,7 @@ from app.modules.auth.schemas import (
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
+    SessionResponse,
     StoreOut,
     TokenResponse,
     TokenVerifyResponse,
@@ -135,6 +136,40 @@ def refresh_token(
     session: Session = Depends(get_db),
 ) -> TokenResponse:
     raw_refresh_token = (req.refresh_token if req else None) or request.cookies.get(REFRESH_COOKIE_NAME)
+    return _rotate_session(request, response, session, raw_refresh_token)
+
+
+@router.post(
+    "/session",
+    response_model=SessionResponse,
+    summary="Restore a browser session if a valid refresh cookie is present",
+    responses={204: {"description": "No active browser session"}},
+    dependencies=[Depends(rate_limit("auth_refresh", max_requests=30, window_seconds=60))],
+)
+def restore_session(request: Request, response: Response, session: Session = Depends(get_db)):
+    raw_refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)
+    if raw_refresh_token:
+        try:
+            tokens = _rotate_session(request, response, session, raw_refresh_token)
+        except HTTPException as exc:
+            if exc.status_code not in (status.HTTP_401_UNAUTHORIZED, status.HTTP_404_NOT_FOUND):
+                raise
+        else:
+            response.headers["Cache-Control"] = "no-store"
+            return SessionResponse(access_token=tokens.access_token, user=tokens.user, store=tokens.store)
+
+    anonymous = Response(status_code=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
+    if raw_refresh_token is not None:
+        _clear_refresh_cookie(anonymous)
+    return anonymous
+
+
+def _rotate_session(
+    request: Request,
+    response: Response,
+    session: Session,
+    raw_refresh_token: Optional[str],
+) -> TokenResponse:
     payload = decode_refresh_token(raw_refresh_token) if raw_refresh_token else None
     if not payload:
         raise HTTPException(
