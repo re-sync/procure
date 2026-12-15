@@ -3,7 +3,10 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 import ErrorBoundary from './components/atoms/ErrorBoundary.js';
 
-const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
+// The landing page is the first page most visitors see, so it ships in the main bundle
+// (no extra round trip before the hero can render). Every other page still loads on demand.
+import LandingPage from './pages/LandingPage.jsx';
+
 const StoreCatalog = lazy(() => import('./pages/StoreCatalog.jsx'));
 const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage.jsx'));
 const LoginPage = lazy(() => import('./pages/seller/LoginPage.jsx'));
