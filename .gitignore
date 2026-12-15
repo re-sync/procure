@@ -58,3 +58,9 @@ dist-ssr/
 # Local uploaded images
 backend/uploads/
 
+
+lighthouse-*.html
+
+lh-*.html
+
+lh-headers.json

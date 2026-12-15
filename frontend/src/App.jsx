@@ -3,18 +3,51 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 import ErrorBoundary from './components/atoms/ErrorBoundary.js';
 
-const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
-const StoreCatalog = lazy(() => import('./pages/StoreCatalog.jsx'));
-const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage.jsx'));
-const LoginPage = lazy(() => import('./pages/seller/LoginPage.jsx'));
-const RegisterPage = lazy(() => import('./pages/seller/RegisterPage.jsx'));
+// Buyer-facing entry pages ship in the main bundle (no extra round trip before they can render):
+// the landing page is what most visitors see first, the storefront is where buyers land from shared links.
+import LandingPage from './pages/LandingPage.jsx';
+import StoreCatalog from './pages/StoreCatalog.jsx';
 
-const OnboardingPage = lazy(() => import('./pages/seller/OnboardingPage.jsx'));
-const ShopSetupPage = lazy(() => import('./pages/seller/ShopSetupPage.jsx'));
-const DashboardPage = lazy(() => import('./pages/seller/DashboardPage.jsx'));
-const ProductsPage = lazy(() => import('./pages/seller/ProductsPage.jsx'));
-const OrdersPage = lazy(() => import('./pages/seller/OrdersPage.jsx'));
-const AnalyticsDeepDivePage = lazy(() => import('./pages/seller/AnalyticsDeepDivePage.jsx'));
+// Every other page loads on demand. Each has its own loader so the page matching the current URL
+// can start downloading right away (see PRELOAD below), in parallel with the login check.
+const loadOrderStatus = () => import('./pages/OrderStatusPage.jsx');
+const loadLogin = () => import('./pages/seller/LoginPage.jsx');
+const loadRegister = () => import('./pages/seller/RegisterPage.jsx');
+const loadOnboarding = () => import('./pages/seller/OnboardingPage.jsx');
+const loadShopSetup = () => import('./pages/seller/ShopSetupPage.jsx');
+const loadDashboard = () => import('./pages/seller/DashboardPage.jsx');
+const loadProducts = () => import('./pages/seller/ProductsPage.jsx');
+const loadOrders = () => import('./pages/seller/OrdersPage.jsx');
+const loadAnalytics = () => import('./pages/seller/AnalyticsDeepDivePage.jsx');
+
+const OrderStatusPage = lazy(loadOrderStatus);
+const LoginPage = lazy(loadLogin);
+const RegisterPage = lazy(loadRegister);
+const OnboardingPage = lazy(loadOnboarding);
+const ShopSetupPage = lazy(loadShopSetup);
+const DashboardPage = lazy(loadDashboard);
+const ProductsPage = lazy(loadProducts);
+const OrdersPage = lazy(loadOrders);
+const AnalyticsDeepDivePage = lazy(loadAnalytics);
+
+// Start downloading the code for the page in the address bar immediately. Without this, protected pages
+// only begin downloading after the login check finishes (ProtectedRoute renders nothing until then).
+// Calling the same import() again later reuses this download, so nothing is fetched twice.
+const PRELOAD = {
+  '/seller/login': loadLogin,
+  '/seller/register': loadRegister,
+  '/seller/onboarding': loadOnboarding,
+  '/seller/setup': loadShopSetup,
+  '/seller/dashboard': loadDashboard,
+  '/seller/products': loadProducts,
+  '/seller/orders': loadOrders,
+  '/seller/analytics': loadAnalytics,
+};
+if (typeof window !== 'undefined') {
+  const path = window.location.pathname;
+  if (path.startsWith('/order/')) loadOrderStatus();
+  else PRELOAD[path]?.();
+}
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();

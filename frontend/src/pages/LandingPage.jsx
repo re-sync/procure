@@ -2,8 +2,8 @@
 //   bg-page, text-ink, text-muted, bg-card, border-line, bg-brand, text-brand-ink. Palette below is the light scheme:
 //   White #FAF7F0 (page)     Grey 5 #EBE2CC (cards)    Grey 4 #DED6C1 (borders)
 //   Black 1 #1C1A17 (text)   Grey 1 #6E685F (muted)    Primary #4A443B (buttons)   Black 3 #33302B (hover)   Info #4A7C9B (focus)
-// Fonts: Inter Tight (headings, weight 500, tight tracking) and Inter (body). Add once to index.html <head>:
-//   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Inter+Tight:wght@500&display=swap" rel="stylesheet">
+// Fonts: Inter Tight (headings, weight 500, tight tracking) and Inter (body). Self-hosted via @fontsource,
+//   imported once at the top of src/main.jsx (no Google Fonts request).
 // Buttons use your real routes: /pizza-gaza, /seller/login, /seller/register, /seller/dashboard (switches on isAuthenticated).
 // Section copy below is placeholder text. Replace it with your own.
 
@@ -19,10 +19,10 @@ import {
 } from 'lucide-react';
 
 
-// Hero background video: put your file at frontend/public/hero.mp4 (or change the path here).
+// Hero background video: put your file at frontend/public/hero.webm (or change the path here).
 // If the file is missing or fails to load, the hero falls back to the cream gradient automatically.
-const HERO_VIDEO = "/hero.mp4";
-const HERO_POSTER = ""; // optional, e.g. "/hero-poster.jpg"
+const HERO_VIDEO = "/hero.webm";
+const HERO_POSTER = "/hero-poster.webp";
 const VIDEO_IS_DARK = true; // true = cream text over dark footage, false = dark text over light footage
 
 // Logo file lives at frontend/public/shoplogo.png (served from the site root, no import needed).
@@ -110,6 +110,55 @@ const FOOTER_COLS = [
     ],
   },
 ];
+
+// True while the element is on (or near) the screen. Used to pause animations and videos that
+// nobody can see, so they cost nothing until scrolled to. Falls back to "always on" in old browsers.
+function useOnScreen(rootMargin = "150px 0px") {
+  const ref = useRef(null);
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setOnScreen(true);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { rootMargin });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [rootMargin]);
+  return [ref, onScreen];
+}
+
+// Story video that downloads nothing until it is first scrolled near, then plays only while visible.
+function LazyStoryVideo({ src, fallback, className }) {
+  const [ref, onScreen] = useOnScreen("300px 0px");
+  const [load, setLoad] = useState(false);
+
+  useEffect(() => {
+    if (onScreen) setLoad(true);
+  }, [onScreen]);
+
+  // <source> tags added after mount are not picked up on their own, so load them once explicitly.
+  // (This must run before the play/pause effect below: calling load() cancels a pending play().)
+  useEffect(() => {
+    if (load && ref.current) ref.current.load();
+  }, [load, ref]);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !load) return;
+    if (onScreen) v.play().catch(() => {});
+    else v.pause();
+  }, [load, onScreen, ref]);
+
+  return (
+    <video ref={ref} className={className} muted loop playsInline preload="none" aria-hidden="true">
+      {load && <source src={src} type="video/webm" />}
+      {load && fallback && <source src={fallback} type="video/mp4" />}
+    </video>
+  );
+}
 
 // Smooth-scrolls to an on-page section (href like "#features"). Other links behave normally.
 function scrollToSection(e, href) {
@@ -200,21 +249,9 @@ function StoryRow() {
                 "group-hover:brightness-105 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100";
               // Each story can have a `video` or an `img` (files in frontend/public/); otherwise the placeholder shows.
               if (s.video)
-                return (
-                  <video
-                    className={`${fx} object-cover`}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    aria-hidden="true"
-                  >
-                    {/* WebM first (smaller); the browser falls back to MP4 if it can't play WebM */}
-                    <source src={s.video} type="video/webm" />
-                    {s.videoFallback && <source src={s.videoFallback} type="video/mp4" />}
-                  </video>
-                );
+                // WebM first (smaller); the browser falls back to MP4 if it can't play WebM.
+                // Downloads only when scrolled near, and pauses when off-screen.
+                return <LazyStoryVideo src={s.video} fallback={s.videoFallback} className={`${fx} object-cover`} />;
               if (s.img) return <img src={s.img} alt="" loading="lazy" className={`${fx} object-cover`} />;
               return <Media className={`${fx} !rounded-none`} />;
             })()}
@@ -287,7 +324,7 @@ function StoreTile({ t }) {
       <div className={`${tile} space-y-2`}>
         {[
           { n: "Pizza Pepperoni", img: "/stock/pepperoni.webp" },
-          { n: "Es Teh Manis", img: "/stock/estehmanis.png" },
+          { n: "Es Teh Manis", img: "/stock/estehmanis.webp" },
         ].map(({ n, img }, i) => (
           <div key={n} className="flex gap-2">
             <img src={img} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded bg-[#DED6C1] object-cover" />
@@ -554,6 +591,48 @@ const SHINE_BAND =
   "linear-gradient(110deg, transparent 0%, transparent 36%, rgba(250,247,240,0.6) 44%, #FAF7F0 50%, rgba(250,247,240,0.6) 56%, transparent 64%, transparent 100%)";
 const SHINE_BASE = "linear-gradient(90deg, #D4A338 0%, #C98F3A 50%, #D4A338 100%)";
 
+// One word of a HoverWords heading. Accent and shine words animate their gradient (background-position),
+// which the browser has to repaint every frame, so the animation is paused while the word is off-screen.
+function HoverWord({ word, isAccent, isShine, shineDelay, replayAccent, accentGradient }) {
+  const animated = isAccent || isShine;
+  const [ref, onScreen] = useOnScreen();
+  const playState = onScreen ? "running" : "paused";
+  return (
+    <span
+      ref={animated ? ref : undefined}
+      className={
+        "inline-block origin-bottom cursor-default transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] " +
+        "hover:-translate-y-0.5 hover:scale-[1.1] " +
+        "motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0 " +
+        (animated ? "bg-clip-text text-transparent pb-[0.14em] -mb-[0.14em] motion-reduce:![animation:none] " : "") +
+        // Shine words: hovering fires one quick glint right away; leaving restarts the regular loop
+        (isShine ? "hover:![animation:shine-hover_0.7s_ease-out_both]" : "") +
+        (isAccent && replayAccent ? "hover:![animation:accent-hover_0.9s_ease-out_both]" : "")
+      }
+      style={
+        isAccent
+          ? {
+              backgroundImage: accentGradient,
+              backgroundSize: "300% 100%",
+              animation: "accent-flow 6s ease-in-out infinite alternate",
+              animationPlayState: playState,
+            }
+          : isShine
+            ? {
+                backgroundImage: `${SHINE_BAND}, ${SHINE_BASE}`,
+                backgroundSize: "250% 100%, 100% 100%",
+                backgroundRepeat: "no-repeat",
+                animation: `shine-sweep 4s ease-in-out ${shineDelay}s infinite`,
+                animationPlayState: playState,
+              }
+            : undefined
+      }
+    >
+      {word}
+    </span>
+  );
+}
+
 // replayAccent: hovering an accent word plays one quick full sweep of its gradient.
 function HoverWords({ text, accent = [], shine = [], replayAccent = false, accentGradient = ACCENT_GRADIENT }) {
   let shineIndex = 0;
@@ -584,35 +663,14 @@ function HoverWords({ text, accent = [], shine = [], replayAccent = false, accen
         const shineDelay = isShine ? shineIndex++ * 0.35 : 0;
         return (
           <React.Fragment key={i}>
-            <span
-              className={
-                "inline-block origin-bottom cursor-default transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] " +
-                "hover:-translate-y-0.5 hover:scale-[1.1] " +
-                "motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0 " +
-                (isAccent || isShine ? "bg-clip-text text-transparent pb-[0.14em] -mb-[0.14em] motion-reduce:![animation:none] " : "") +
-                // Shine words: hovering fires one quick glint right away; leaving restarts the regular loop
-                (isShine ? "hover:![animation:shine-hover_0.7s_ease-out_both]" : "") +
-                (isAccent && replayAccent ? "hover:![animation:accent-hover_0.9s_ease-out_both]" : "")
-              }
-              style={
-                isAccent
-                  ? {
-                      backgroundImage: accentGradient,
-                      backgroundSize: "300% 100%",
-                      animation: "accent-flow 6s ease-in-out infinite alternate",
-                    }
-                  : isShine
-                    ? {
-                        backgroundImage: `${SHINE_BAND}, ${SHINE_BASE}`,
-                        backgroundSize: "250% 100%, 100% 100%",
-                        backgroundRepeat: "no-repeat",
-                        animation: `shine-sweep 4s ease-in-out ${shineDelay}s infinite`,
-                      }
-                    : undefined
-              }
-            >
-              {word}
-            </span>
+            <HoverWord
+              word={word}
+              isAccent={isAccent}
+              isShine={isShine}
+              shineDelay={shineDelay}
+              replayAccent={replayAccent}
+              accentGradient={accentGradient}
+            />
             {i < arr.length - 1 && " "}
           </React.Fragment>
         );
@@ -635,7 +693,7 @@ const CHAT_STEPS = [
 ];
 const CHAT_ORDER = [
   { qty: 1, name: "Pizza Pepperoni", price: "Rp95.000", img: "/stock/pepperoni.webp" },
-  { qty: 2, name: "Es Teh Manis", price: "Rp16.000", img: "/stock/estehmanis.png", ai: true },
+  { qty: 2, name: "Es Teh Manis", price: "Rp16.000", img: "/stock/estehmanis.webp", ai: true },
 ];
 
 function ChatBubble({ show, out = false, className = "", children }) {
@@ -990,7 +1048,7 @@ const DEMO_STORES = [
     items: [
       { n: "Pizza Margherita", p: "Rp85.000", img: "/stock/pizza.jpg" },
       { n: "Pizza Pepperoni", p: "Rp95.000", img: "/stock/pepperoni.webp" },
-      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.png" },
+      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.webp" },
     ],
   },
   {
@@ -998,7 +1056,7 @@ const DEMO_STORES = [
     name: "Warung Bu Sri",
     items: [
       { n: "Nasi Goreng Kampung", p: "Rp25.000", img: "/stock/nasgorkampung.jpeg" },
-      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.png" },
+      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.webp" },
       { n: "Kopi Susu", p: "Rp18.000", img: "/stock/kopisusu.jpg" },
     ],
   },
@@ -1008,7 +1066,7 @@ const DEMO_STORES = [
     items: [
       { n: "Kopi Susu Gula Aren", p: "Rp28.000", img: "/stock/kopisusu.jpg" },
       { n: "Croissant Mentega", p: "Rp32.000", img: "/stock/croissant.jpg" },
-      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.png" },
+      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.webp" },
     ],
   },
 ];
