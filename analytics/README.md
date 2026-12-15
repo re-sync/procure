@@ -63,9 +63,11 @@ Skor lama dan skor baru tidak dapat dibandingkan secara langsung, karena jumlah 
 
 ## Fitur Analitik Lanjutan (Deep-Dive)
 
-1. **Market Basket Co-occurrence**: Menemukan pasangan item menu yang paling sering dibeli bersamaan untuk rekomendasi paket *bundling* / combo hemat UMKM.
-2. **Heatmap Aktivitas Transaksi**: Visualisasi pola waktu pesanan (Hari x Jam) untuk optimalisasi persiapan stok dan jam operasional seller.
-3. **Model Benchmark Dashboard**: Visualisasi langsung perbandingan metrik AI di Portal Seller React.
+1. **Market Basket Co-occurrence**: Menemukan pasangan item menu yang paling sering dibeli bersamaan sebagai ide paket combo. Pasangan baru disarankan bila muncul minimal 3 kali; teks promonya tidak menjanjikan diskon.
+2. **Heatmap Aktivitas Transaksi**: Visualisasi pola waktu pesanan (hari x blok waktu, dalam WIB) untuk optimalisasi persiapan stok dan jam operasional seller.
+3. **Performa Menu**: 3 menu terlaris dan menu dengan penjualan 20% terbawah, beserta jumlah dilihat.
+
+Perbandingan metrik model tidak ditampilkan di halaman seller; hasil evaluasi terbaru ada di `ai-service/README.md`. Definisi tiap indikator ada di `docs/pertanyaan_bisnis.md` bagian 4.
 
 ---
 
@@ -77,7 +79,7 @@ Seluruh data pada tahap ini adalah **data sintetis (dummy)**. Belum ada data tra
 | :--- | :--- | :--- | :--- |
 | `analytics/data/menu_pizza_gaza.json` | **Data Primer (Katalog UMKM)** | Katalog menu UMKM Pizza Gaza (nama, kategori, harga, profil rasa, bahan utama), 106 produk. | Hanya mencakup metadata katalog; belum berisi riwayat transaksi riil. |
 | `analytics/data/synthetic_dataset.json` (`generate_synthetic_data.py`) | **Data Dummy / Sintetis** | Dihasilkan secara terprogram dengan distribusi bobot jam makan siang (12–14) & malam (18–21) sebanyak 300 pesanan. | Produk dalam pesanan dipilih acak seragam; tidak ada pola preferensi atau ko-okurensi yang sengaja dibuat. Tidak merepresentasikan faktor musiman jangka panjang atau promo eksternal. |
-| `backend/scripts/seed_realistic_3months.py` | **Data Dummy Simulasi (3 Bulan)** | Mengisi data transaksi 90 hari, log event (`VIEW`, `ADD_TO_CART`), dan variasi jam ramai ke database lokal untuk demo dasbor. | Ditujukan untuk simulasi UI & pengujian analitik; bukan catatan penjualan historis asli UMKM. |
+| `backend/scripts/seed_realistic_3months.py` | **Data Dummy Simulasi (3 Bulan)** | Mengisi data transaksi 90 hari, log event (`VIEW`, `ADD_TO_CART`), dan variasi jam ramai ke database lokal untuk demo dasbor. Sekitar 45% pesanan sengaja diisi salah satu dari 3 pasangan menu tetap (misalnya Tahu Walik Crispy + Kentang Goreng Keju). | Pasangan menu dan jam ramai yang tampil di demo adalah pola buatan seeder. Ditujukan untuk simulasi UI & pengujian analitik; bukan catatan penjualan historis asli UMKM. |
 
 **Pembuat data.** `analytics/scripts/generate_synthetic_data.py` (fungsi `generate_dataset()`). Skrip ini dan `analytics/scripts/seed_database.py` memakai `seed=42`, 300 pesanan, dan 1.500 event secara default. Seed hanya mengunci pilihan acak (produk, waktu, jumlah). ID pesanan, item, dan sesi memakai `uuid4()` tanpa seed, sehingga ID berbeda di setiap pembuatan data. Tanggal acuan data adalah 18 November 2026, dengan pesanan tersebar acak dalam 30 hari sebelumnya.
 
@@ -172,5 +174,5 @@ Skrip: `analytics/scripts/train_models.py`.
 | `event_interaksi` | `sesi_id` | `string (max 128)` | UUID sesi pengunjung anonim | `"sess-123"` |
 | `event_interaksi` | `jenis` | `EventType` | Jenis interaksi (`VIEW` atau `ADD_TO_CART`) | `"ADD_TO_CART"` |
 | `event_interaksi` | `created_at` | `datetime (UTC)` | Timestamp kejadian interaksi, disimpan UTC | `"2026-11-20T12:25:00Z"` (= 19.25 WIB) |
-| `promotions` | `channel` | `PromoChannel` | Kanal target (`WHATSAPP` atau `INSTAGRAM`) | `"WHATSAPP"` |
+| `promotions` | `channel` | `PromoChannel` | Kanal target (`WHATSAPP_STATUS` atau `INSTAGRAM_CAPTION`) | `"WHATSAPP_STATUS"` |
 | `promotions` | `generated_text` | `string` | Teks materi promosi hasil Gemini / rule-based fallback | `"Promo spesial..."` |

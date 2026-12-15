@@ -1,6 +1,6 @@
 # Format Data Pesanan dan Interaksi: Procura (Tim A26-CS051)
 
-Versi 1.1, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
+Versi 1.2, Desember 2026. Penyusun: Arthur Pendragon (Data Science).
 
 Dokumen ini mencatat format data yang dipakai di kode. Sumber acuannya `backend/app/models/entities.py`, `backend/app/models/enums.py`, dan `analytics/data/synthetic_dataset.json`. Bila kode dan dokumen ini berbeda, kode yang berlaku.
 
@@ -65,7 +65,7 @@ Pembelian tidak dicatat sebagai event. Sinyal beli diambil dari `orders` dan `or
 
 ## 3. Aturan integritas yang diperiksa pada dataset
 Dihitung dari `synthetic_dataset.json` pada 24 Nov 2026:
-- Nama kolom di JSON sama dengan kolom tabel untuk enam tabel di atas (tidak ada yang kurang atau lebih).
+- Nama kolom di JSON sama dengan kolom tabel di database untuk keempat tabel di atas. Pengecualian ada di tabel `stores`: enam kolom opsional pengaturan toko (`tagline`, `description`, `theme`, `promo`, `instagram`, `categories`) ditambahkan ke database setelah dataset dibuat, jadi tidak ada di JSON. Kolom itu tidak dipakai di analisis (lihat `docs/laporan_analisis.md` bagian 4.2).
 - Setiap pesanan punya minimal satu item (0 pesanan tanpa item).
 - `total_amount` sama dengan jumlah `subtotal` item (0 selisih dari 300 pesanan).
 - Nilai `status`, `jenis`, dan `category` hanya yang tercantum di atas.
@@ -84,7 +84,7 @@ Endpoint analitik memerlukan login seller dan hanya mengembalikan data toko sell
 | Endpoint | Isi respons |
 |---|---|
 | `GET /api/v1/analytics/seller/summary` | `total_revenue`, `total_orders`, `pending_orders`, `completed_orders`, `rejection_rate`, `top_selling_product`, `sales_trend_7d`, `busy_hours_distribution`, `actionable_insight`, `period_comparison`, `low_performing_products`, `available_categories`, `status_counts`, `top_products`, `week_trend`, `first_order_date`, `last_order_date` |
-| `GET /api/v1/analytics/seller/deep-dive` | `heatmap` (hari x blok waktu), `basket_cooccurrence` (pasangan produk beserta `pair_count` dan `meets_combo_threshold`), `recommendation_metrics` (`model_name`, `precision_at_2`, `precision_at_4`, `hit_rate`, `n_sesi_uji` opsional; dibaca dari `analytics/data/evaluation_temporal.json`, daftar kosong bila file belum ada) |
+| `GET /api/v1/analytics/seller/deep-dive` | `heatmap` (hari x blok waktu), `basket_cooccurrence` (pasangan produk beserta `pair_count` dan `meets_combo_threshold`), `recommendation_metrics` (`model_name`, `precision_at_2`, `precision_at_4`, `hit_rate`, `n_sesi_uji` opsional; dibaca dari `analytics/data/evaluation_temporal.json`; file itu tidak ada di repo, jadi daftarnya selalu kosong) |
 
 Arti setiap field, parameter, dan cara pakainya ada di `docs/serah_terima_analitik.md`.
 
@@ -92,7 +92,7 @@ Arti setiap field, parameter, dan cara pakainya ada di `docs/serah_terima_analit
 1. Dataset ada di `analytics/data/synthetic_dataset.json` (kunci: `users`, `stores`, `products`, `orders`, `order_items`, `events`).
 2. Memuat ke database: `python analytics/scripts/seed_database.py --file analytics/data/synthetic_dataset.json`. Tanpa `--file`, skrip membangkitkan dataset baru dengan seed 42 (300 pesanan, 1.500 event) dan tidak membaca file JSON.
 3. Melatih model: `python analytics/scripts/train_models.py`.
-4. Mengevaluasi model: `python analytics/scripts/evaluate_precision.py`.
+4. Mengevaluasi model: pakai skrip tim AI di folder `ai-service` (`run_eval.py` untuk dataset ini, `run_eval_db.py` untuk toko demo); cara menjalankan dan hasilnya ada di `ai-service/README.md`. Jangan memakai `analytics/scripts/evaluate_precision.py`: skornya tidak valid karena data uji ikut dipakai melatih (penjelasan di `analytics/README.md`).
 
 ## 6. Catatan penggunaan
 - Nilai enum kanal promosi mengikuti `enums.py`: `WHATSAPP_STATUS` dan `INSTAGRAM_CAPTION`.
