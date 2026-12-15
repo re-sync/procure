@@ -32,6 +32,7 @@ sebagai pembanding.
 | Seeder `backend/scripts/seed_realistic_3months.py` | Menambah simulasi 3 bulan dengan pola kombo menu untuk satu toko berisi 8 menu (180 pesanan, 884 event). Seed 42, tetapi tanggal dihitung dari waktu seeder dijalankan |
 | Katalog publik pizzagaza.com | Referensi nama dan jenis produk, bukan data latih |
 | Gemini API | Fitur generator teks promosi (modul terpisah, bukan bagian model rekomendasi) |
+| Database demo tim Full Stack (`pizza-gaza-recsys-demo.sqlite`) | Hanya untuk melatih artefak layanan, bukan untuk evaluasi. Satu toko Pizza Gaza (`4e2d5c76-...`), 8 produk, 180 pesanan (19 DITOLAK), 900 event (540 VIEW, 360 ADD_TO_CART), 1 Sep sampai 29 Nov 2026. Data pribadi dikeluarkan dan ID sesi disamarkan. Tidak di-commit |
 
 **Dua dataset dalam evaluasi:**
 
@@ -42,6 +43,9 @@ sebagai pembanding.
   pesanan, ±1.500 event, rentang 19 Okt sampai 18 Nov 2026. Hasil v1 dihitung dari
   file JSON DS (isinya hampir identik dengan isi `procura.db` hasil `seed_database.py`).
   Pembelian di data ini acak seragam.
+
+Artefak layanan dilatih dari `procura.db` dan database demo di atas, sedangkan angka evaluasi
+hanya berasal dari toko seeder dan data v1.
 
 **Cara mengulang pengisian data (dari folder `backend`, dengan venv aktif):**
 
@@ -153,6 +157,25 @@ Pengaruh hyperparameter:
 Di data v1 tidak ada model yang melampaui peluang acak. Satu-satunya tren yang
 terlihat: SVD menurun saat n_components dinaikkan (9, 7, 4 di hit@4). Co-occurrence
 tidak dievaluasi di data v1.
+
+### Hasil dataset ketiga: toko demo (Pizza Gaza, 8 menu, 67 soal)
+
+Database demo tim Full Stack (satu toko, 8 produk), dievaluasi dengan skema yang sama.
+Konfigurasi **tidak disetel ulang**: hanya Item-Based Cosine (tetangga=4), yang terpilih di toko
+seeder, dibandingkan dengan popularitas dan peluang acak. Kriteria dikunci sebelum melihat
+hasil: hit@4 harus di atas popularitas dan di atas acak. Cutoff 12 Nov 2026 21:21, matriks
+latih 141 x 8.
+
+| Model | Hit@2 | Precision@2 | Hit@4 | Precision@4 |
+|---|---|---|---|---|
+| Popularitas | 23 (34,3%) | 17,16% | 49 (73,1%) | 18,28% |
+| Cosine (tetangga=4) | 44 (65,7%) | 32,84% | 59 (88,1%) | 22,01% |
+| acak (referensi) | 20,2 (30,2%) | 15,09% | 40,4 (60,3%) | 15,09% |
+
+Cosine memenuhi kriteria di toko ini. Batasannya sama dengan dataset utama: satu pesanan
+menghasilkan beberapa soal sehingga soal tidak independen, dan skor tinggi menunjukkan
+pipeline menemukan pola yang dibuat generator data dummy, bukan performa di Pizza Gaza
+nyata. Skrip: `run_eval_demo.py`.
 
 ### Alasan pemilihan model terbaik
 
