@@ -19,9 +19,9 @@ import {
 } from 'lucide-react';
 
 
-// Hero background video: put your file at frontend/public/hero.mp4 (or change the path here).
+// Hero background video: put your file at frontend/public/hero.webm (or change the path here).
 // If the file is missing or fails to load, the hero falls back to the cream gradient automatically.
-const HERO_VIDEO = "/hero.mp4";
+const HERO_VIDEO = "/hero.webm";
 const HERO_POSTER = ""; // optional, e.g. "/hero-poster.jpg"
 const VIDEO_IS_DARK = true; // true = cream text over dark footage, false = dark text over light footage
 

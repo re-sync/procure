@@ -58,3 +58,5 @@ dist-ssr/
 # Local uploaded images
 backend/uploads/
 
+
+lighthouse-*.html
