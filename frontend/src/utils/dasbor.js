@@ -95,3 +95,16 @@ export function buildWeeklyTodos({ heatmap = [], baskets = [], lowProducts = [],
 
   return todos;
 }
+
+/**
+ * Data baru menggantikan data lama. Bagian yang gagal dimuat memakai data terakhir,
+ * tetapi hanya bila periodenya sama, supaya angka periode lain tidak tertukar.
+ */
+export function mergeInsights(previous, { days, summary, deepDive }) {
+  const last = previous.days === days ? previous : {};
+  return {
+    days,
+    summary: summary ?? last.summary ?? null,
+    deepDive: deepDive ?? last.deepDive ?? null,
+  };
+}

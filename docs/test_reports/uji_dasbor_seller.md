@@ -200,3 +200,16 @@ Uji isolasi lewat API tidak membuktikan bahwa layar bersih setelah seller bergan
 Toko uji dihapus setelah selesai, dan isi semua tabel basis data demo sama dengan cadangan sebelum uji.
 
 Tidak diuji ulang: toko tanpa pesanan sama sekali (C-02) di browser; API untuk toko baru sudah lulus lagi lewat skrip (C-01). Ganti akun hanya diuji ke satu arah, dari toko demo ke toko uji.
+
+## 11. Perbaikan temuan bagian 10 (15 Desember 2026)
+
+Temuan "saran hilang dan kartu Perlu dikonfirmasi terus memuat" diperbaiki di commit `9fac513`, di atas `main` `c7ef35f` (sesudah PR #50). Data terakhir dipertahankan bila pemuatan ulang gagal dan periodenya sama; bila periode sudah diganti, data lama dikosongkan. Diuji ulang di browser:
+
+| Yang diuji | Hasil | Lulus |
+|---|---|---|
+| Ringkasan terbuka, backend dimatikan, lalu "Segarkan data" | Pesan galat tampil; omzet, jumlah pesanan menunggu, dan saran terakhir tetap terlihat | Ya |
+| Backend dinyalakan lagi, lalu "Segarkan data" | Pesan galat hilang dan semua data termuat | Ya |
+| Hanya permintaan saran yang gagal sejak halaman dibuka (disimulasikan) | Kartu "Perlu dikonfirmasi" menulis "Belum bisa dimuat. Tekan tombol segarkan untuk mencoba lagi." dan pulih setelah disegarkan | Ya |
+| Analisis, pemuatan ulang gagal pada periode yang sama (disimulasikan) | Tabel Performa menu tetap menampilkan data periode itu | Ya |
+| Analisis, periode diganti saat pemuatan gagal (disimulasikan) | Performa menu menulis "Data menu belum bisa dimuat.", jadi angka periode lama tidak tertukar. **Temuan:** kartu pola dan heatmap masih menampilkan angka periode sebelumnya, bersama pesan galat | Sebagian |
+| Halaman dimuat ulang saat backend mati (temuan F-03) | Masih berpindah ke halaman login tanpa penjelasan, sama seperti sebelum PR #50 | Temuan lama, dibiarkan |
