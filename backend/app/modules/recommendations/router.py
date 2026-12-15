@@ -4,9 +4,22 @@ from sqlmodel import Session
 
 from app.database import get_db
 from app.modules.recommendations.schemas import RecommendationResponse
-from app.modules.recommendations.service import get_recommendations
+from app.modules.recommendations.service import get_popular_products, get_recommendations
 
 router = APIRouter()
+
+
+@router.get(
+    "/{store_id}/popular",
+    response_model=RecommendationResponse,
+    summary="Get popular in-stock products for a store",
+)
+def get_store_popular_products(
+    store_id: str,
+    k: int = Query(default=4, ge=1, le=50),
+    session: Session = Depends(get_db),
+) -> RecommendationResponse:
+    return get_popular_products(session, store_id, k, sold_in_stock_only=True)
 
 
 @router.get(

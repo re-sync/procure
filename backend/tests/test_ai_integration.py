@@ -69,7 +69,11 @@ def test_recommend_uses_ai_service_and_fills_product_data(client, session, sampl
         monkeypatch,
         lambda url, body: httpx.Response(200, json={
             "strategy_used": "ITEM_BASED_COSINE",
-            "recommendations": [{"product_id": teh.id, "score": 0.9}, {"product_id": kopi.id, "score": 0.5}],
+            "recommendations": [
+                {"product_id": sample_product.id, "score": 1},
+                {"product_id": teh.id, "score": 0.9},
+                {"product_id": kopi.id, "score": 0.5},
+            ],
         }),
     )
     data = get_recs(client, sample_store.id)
@@ -86,6 +90,7 @@ def test_recommend_uses_ai_service_and_fills_product_data(client, session, sampl
     assert sent["json"]["store_id"] == sample_store.id
     assert sent["json"]["k"] == 4
     assert sent["json"]["session_events"] == [{"product_id": sample_product.id, "jenis": "ADD_TO_CART"}]
+    assert sent["json"]["exclude_product_ids"] == [sample_product.id]
 
 
 def test_recommend_drops_untrusted_ids_from_ai(client, session, sample_store, sample_product, monkeypatch):
@@ -205,3 +210,11 @@ def test_production_accepts_safe_settings():
 
 def test_development_allows_defaults():
     assert Settings(_env_file=None, ENVIRONMENT="development").JWT_SECRET == DEV_JWT_SECRET
+
+
+def test_ai_endpoint_timeout_defaults(monkeypatch):
+    monkeypatch.delenv("AI_RECOMMEND_TIMEOUT_S", raising=False)
+    monkeypatch.delenv("AI_PROMO_TIMEOUT_S", raising=False)
+    settings = Settings(_env_file=None, ENVIRONMENT="development")
+    assert settings.AI_RECOMMEND_TIMEOUT_S == 2.0
+    assert settings.AI_PROMO_TIMEOUT_S == 20.0

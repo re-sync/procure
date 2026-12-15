@@ -65,7 +65,7 @@ export function AddToCartButton({ onAdd, disabled = false, disabledLabel = 'Habi
   );
 }
 
-export default function ProductCard({ product, storeId, onProductClick }) {
+export default function ProductCard({ product, storeId, onProductClick, trackImpression = true }) {
   const { items, addToCart } = useCart();
   const [imageError, setImageError] = useState(false);
   const cardRef = useRef(null);
@@ -84,7 +84,7 @@ export default function ProductCard({ product, storeId, onProductClick }) {
   }, [product?.id, effectiveStoreId]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+    if (!trackImpression || typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -98,7 +98,7 @@ export default function ProductCard({ product, storeId, onProductClick }) {
 
     if (cardRef.current) observer.observe(cardRef.current);
     return () => observer.disconnect();
-  }, [logView]);
+  }, [logView, trackImpression]);
 
   const handleCardClick = () => {
     logView();

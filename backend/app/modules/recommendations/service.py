@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 from app.common.ai_client import AIServiceError, ai_service_enabled, call_ai_service
 from app.config import get_settings
 from app.models.entities import EventInteraksi, Order, OrderItem, Product
-from app.models.enums import EventType
+from app.models.enums import EventType, OrderStatus
 from app.modules.recommendations.schemas import (
     ProductRecommendationItem,
     RecommendationResponse,
@@ -31,12 +31,48 @@ def _to_item(prod: Product, score: float) -> ProductRecommendationItem:
     )
 
 
+def get_popular_products(
+    session: Session,
+    store_id: str,
+    k: int,
+    excluded_product_ids: Optional[set[str]] = None,
+    *,
+    sold_in_stock_only: bool = False,
+) -> RecommendationResponse:
+    sales = (
+        select(OrderItem.product_id, func.sum(OrderItem.quantity).label("quantity"))
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(Order.store_id == store_id, Order.status != OrderStatus.DITOLAK)
+        .group_by(OrderItem.product_id)
+        .subquery()
+    )
+    score = func.coalesce(sales.c.quantity, 0)
+    stmt = (
+        select(Product, score)
+        .outerjoin(sales, Product.id == sales.c.product_id)
+        .where(Product.store_id == store_id, Product.is_active == True)
+        .order_by(score.desc(), Product.created_at.desc(), Product.id)
+        .limit(k)
+    )
+    if excluded_product_ids:
+        stmt = stmt.where(Product.id.not_in(excluded_product_ids))
+    if sold_in_stock_only:
+        stmt = stmt.where(Product.stock > 0, score > 0)
+
+    return RecommendationResponse(
+        store_id=store_id,
+        strategy_used="POPULARITY_FALLBACK",
+        recommendations=[_to_item(product, quantity) for product, quantity in session.exec(stmt).all()],
+    )
+
+
 def _recommend_via_ai_service(
     session: Session,
     store_id: str,
     sesi_id: str,
     k: int,
     purchased_product_ids: set,
+    excluded_product_ids: set,
 ) -> Optional[RecommendationResponse]:
     """Minta rekomendasi ke layanan AI (POST /v1/recommend), lalu lengkapi data produk dari database.
 
@@ -59,12 +95,16 @@ def _recommend_via_ai_service(
         "k": k,
         "session_events": [{"product_id": ev.product_id, "jenis": ev.jenis.value} for ev in events],
         "purchased_product_ids": sorted(purchased_product_ids),
-        "exclude_product_ids": sorted(purchased_product_ids),
+        "exclude_product_ids": sorted(excluded_product_ids),
     }
     try:
         data = call_ai_service("/v1/recommend", payload, get_settings().AI_RECOMMEND_TIMEOUT_S)
     except AIServiceError as exc:
-        logger.warning("Layanan AI rekomendasi tidak tersedia (%s), memakai popularity fallback", exc)
+        logger.warning(
+            "Layanan AI rekomendasi tidak tersedia untuk store_id=%r (%s), memakai popularity fallback",
+            store_id,
+            exc,
+        )
         return None
 
     strategy_used = data.get("strategy_used")
@@ -81,7 +121,7 @@ def _recommend_via_ai_service(
         if not isinstance(it, dict):
             continue
         pid, score = it.get("product_id"), it.get("score", 0.0)
-        if not isinstance(pid, str) or pid in seen or pid in purchased_product_ids:
+        if not isinstance(pid, str) or pid in seen or pid in excluded_product_ids:
             continue
         if not isinstance(score, (int, float)):
             score = 0.0
@@ -124,53 +164,28 @@ def get_recommendations(
 
     # 1. Kumpulkan daftar produk yang sudah dibeli oleh sesi ini agar tidak direkomendasikan lagi
     purchased_product_ids = set()
+    cart_product_ids = set()
     if clean_sesi_id:
         purchased_subquery = (
             select(OrderItem.product_id)
             .join(Order, OrderItem.order_id == Order.id)
             .where(Order.sesi_id == clean_sesi_id)
+            .where(Order.store_id == store_id)
         )
         purchased_product_ids = set(session.exec(purchased_subquery).all())
+        cart_product_ids = set(session.exec(
+            select(EventInteraksi.product_id)
+            .where(EventInteraksi.store_id == store_id)
+            .where(EventInteraksi.sesi_id == clean_sesi_id)
+            .where(EventInteraksi.jenis == EventType.ADD_TO_CART)
+            .distinct()
+        ).all())
+
+    excluded_product_ids = purchased_product_ids | cart_product_ids
 
     # Fallback function: Mengambil produk terpopuler berdasarkan total kuantitas order di toko ini
     def _popularity_fallback() -> RecommendationResponse:
-        pop_sub = (
-            select(
-                OrderItem.product_id,
-                func.coalesce(func.sum(OrderItem.quantity), 0).label("total_sold"),
-            )
-            .group_by(OrderItem.product_id)
-            .subquery()
-        )
-        stmt = (
-            select(Product, func.coalesce(pop_sub.c.total_sold, 0).label("score"))
-            .outerjoin(pop_sub, Product.id == pop_sub.c.product_id)
-            .where(Product.store_id == store_id)
-            .where(Product.is_active == True)
-        )
-        if purchased_product_ids:
-            stmt = stmt.where(Product.id.not_in(purchased_product_ids))
-
-        stmt = stmt.order_by(desc("score"), desc(Product.created_at)).limit(k)
-        rows = session.exec(stmt).all()
-
-        items = [
-            ProductRecommendationItem(
-                id=prod.id,
-                name=prod.name,
-                price=prod.price,
-                category=prod.category,
-                taste_profile=prod.taste_profile,
-                image_url=prod.image_url,
-                score=float(score),
-            )
-            for prod, score in rows
-        ]
-        return RecommendationResponse(
-            store_id=store_id,
-            strategy_used="POPULARITY_FALLBACK",
-            recommendations=items,
-        )
+        return get_popular_products(session, store_id, k, excluded_product_ids)
 
     # 2. Cek apakah personalisasi diminta dan dapat dilakukan
     if strategy == "POPULARITY_FALLBACK" or not clean_sesi_id:
@@ -179,7 +194,9 @@ def get_recommendations(
     # 2a. Layanan AI (deployment): model ada di ai-service, backend hanya memanggil lewat HTTP.
     if ai_service_enabled():
         return (
-            _recommend_via_ai_service(session, store_id, clean_sesi_id, k, purchased_product_ids)
+            _recommend_via_ai_service(
+                session, store_id, clean_sesi_id, k, purchased_product_ids, excluded_product_ids,
+            )
             or _popularity_fallback()
         )
 
@@ -203,7 +220,7 @@ def get_recommendations(
         if not events:
             return _popularity_fallback()
 
-        # Ambil semua produk aktif di toko ini yang belum dibeli
+        # Ambil produk aktif yang belum dibeli atau ditambahkan ke keranjang
         active_products = session.exec(
             select(Product)
             .where(Product.store_id == store_id)
@@ -211,7 +228,7 @@ def get_recommendations(
         ).all()
 
         candidate_products = [
-            p for p in active_products if p.id not in purchased_product_ids
+            p for p in active_products if p.id not in excluded_product_ids
         ]
         if not candidate_products:
             return _popularity_fallback()

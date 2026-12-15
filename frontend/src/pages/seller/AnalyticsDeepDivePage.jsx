@@ -259,18 +259,16 @@ function MenuTable({ title, caption, icon: Icon, rows }) {
 }
 
 // Analisis terakhir disimpan per toko, supaya kembali ke halaman ini langsung tampil
-const analyticsCache = {};
-
 export default function AnalyticsDeepDivePage() {
   const { seller } = useAuth();
-  const storeName = seller?.store?.name || 'Toko Anda';
-  const storeKey = seller?.store?.slug || '';
+  return <AnalyticsContent key={seller?.store?.id || 'no-store'} storeName={seller?.store?.name || 'Toko Anda'} />;
+}
 
-  const live = useAnalyticsDeepDive(storeName);
-  if (live.deepDiveData) analyticsCache[storeKey] = live;
-  const view = live.deepDiveData ? live : analyticsCache[storeKey] ?? live;
-  const { days, setDays, loading, error, copiedKey, setBasketPage, fetchDeepDiveData, handleCopyBundle } = live;
-  const { deepDiveData, basketPage, totalBasketPages, paginatedBaskets, heatmapMatrix, maxOrderCount, busyTime } = view;
+function AnalyticsContent({ storeName }) {
+  const {
+    days, setDays, loading, error, copiedKey, setBasketPage, fetchDeepDiveData, handleCopyBundle,
+    deepDiveData, basketPage, totalBasketPages, paginatedBaskets, heatmapMatrix, maxOrderCount, busyTime,
+  } = useAnalyticsDeepDive(storeName);
   // Jam per jam dan performa menu berasal dari ringkasan, dengan periode yang sama
   const insights = useStoreInsights({ days });
   const summary = insights.summary;
