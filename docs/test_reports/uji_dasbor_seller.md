@@ -186,4 +186,17 @@ PR #47 mengubah cara halaman Ringkasan dan Analisis Penjualan mengambil data: pe
 | Backend dimatikan saat Ringkasan terbuka, lalu "Segarkan data" | Pesan galat tampil dan omzet terakhir tetap terlihat. **Temuan baru:** saran hilang ("Saran belum bisa dimuat.") dan kartu "Perlu dikonfirmasi" menjadi "–" dengan tulisan "Memuat pesanan yang menunggu..." yang tidak pernah selesai, padahal pemuatannya gagal | Sebagian |
 | Backend dinyalakan lagi, lalu "Segarkan data" | Semua data kembali tanpa login ulang | Ya |
 
-Tidak diuji ulang: lebar 375 px, mode terang, dan toko dengan data sedikit (C-02 s.d. C-05), karena tampilannya tidak diubah oleh PR #46 dan #47. Pergantian akun tanpa muat ulang halaman juga belum diuji.
+### Ganti akun tanpa memuat ulang halaman
+
+Uji isolasi lewat API tidak membuktikan bahwa layar bersih setelah seller berganti akun di browser yang sama, jadi bagian ini diuji terpisah. Toko demo dibuka di Ringkasan dan Analisis, lalu keluar tepat saat datanya masih dimuat, kemudian login sebagai toko uji sementara tanpa memuat ulang halaman. Teks halaman direkam setiap 50 milidetik dan setiap kali isinya berubah, dan jawaban analitik diperlambat 1,5 detik supaya data lama yang tampil sesaat ikut terekam.
+
+| Yang dicek | Hasil | Lulus |
+|---|---|---|
+| Sesudah keluar, di halaman depan dan halaman login | Tidak ada nama toko, omzet, atau menu toko demo | Ya |
+| Sesudah login sebagai toko uji: Ringkasan, Pesanan, Analisis | Hanya data toko uji; data toko demo tidak pernah muncul | Ya |
+| Toko uji dengan 1 pesanan valid (C-04) dan 1 pesanan ditolak (C-03) | Angka benar dan keterangan data sedikit tampil. Dua catatan kata-kata di bagian 5 masih sama | Ya |
+| Lebar 375 px, mode gelap dan terang, kedua halaman (toko uji) | Tidak ada isi yang melebar keluar layar | Ya |
+
+Toko uji dihapus setelah selesai, dan isi semua tabel basis data demo sama dengan cadangan sebelum uji.
+
+Tidak diuji ulang: toko tanpa pesanan sama sekali (C-02) di browser; API untuk toko baru sudah lulus lagi lewat skrip (C-01). Ganti akun hanya diuji ke satu arah, dari toko demo ke toko uji.
