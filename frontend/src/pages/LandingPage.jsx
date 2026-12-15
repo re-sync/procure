@@ -324,7 +324,7 @@ function StoreTile({ t }) {
       <div className={`${tile} space-y-2`}>
         {[
           { n: "Pizza Pepperoni", img: "/stock/pepperoni.webp" },
-          { n: "Es Teh Manis", img: "/stock/estehmanis.png" },
+          { n: "Es Teh Manis", img: "/stock/estehmanis.webp" },
         ].map(({ n, img }, i) => (
           <div key={n} className="flex gap-2">
             <img src={img} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded bg-[#DED6C1] object-cover" />
@@ -370,6 +370,7 @@ function StoreTile({ t }) {
 }
 
 function StorePreview({ className = "" }) {
+  const [ref, onScreen] = useOnScreen();
   const columns = [
     { tiles: [0, 1, 2], dur: "34s" },
     { tiles: [3, 4, 5, 6], dur: "44s" },
@@ -377,6 +378,7 @@ function StorePreview({ className = "" }) {
   ];
   return (
     <div
+      ref={ref}
       aria-hidden="true"
       className={`group relative overflow-hidden ${className}`}
     >
@@ -386,8 +388,8 @@ function StorePreview({ className = "" }) {
           <div key={ci} className={`flex-1 ${ci === 1 ? "-mt-24" : ""}`}>
             {/* Tiles are listed twice so moving up by half loops seamlessly */}
             <div
-              className="flex flex-col gap-3 pt-3 group-hover:[animation-play-state:paused] motion-reduce:![animation:none]"
-              style={{ animation: `store-drift ${col.dur} linear infinite` }}
+              className="flex flex-col gap-3 pt-3 group-hover:![animation-play-state:paused] motion-reduce:![animation:none]"
+              style={{ animation: `store-drift ${col.dur} linear infinite`, animationPlayState: onScreen ? "running" : "paused" }}
             >
               {[...col.tiles, ...col.tiles].map((ti, k) => (
                 <div
@@ -414,6 +416,7 @@ function StorePreview({ className = "" }) {
 // Soft warm light behind the store tiles, as if the shop were lit from inside. Slowly "breathes".
 function WarmGlow() {
   const dark = useTheme().theme === 'dark'; // brighter light on the darker dark-mode panel
+  const [ref, onScreen] = useOnScreen();
   return (
     <>
       <style>{`
@@ -423,6 +426,7 @@ function WarmGlow() {
         }
       `}</style>
       <div
+        ref={ref}
         aria-hidden="true"
         className="pointer-events-none absolute -inset-x-16 -inset-y-10 rounded-full blur-2xl motion-reduce:![animation:none]"
         style={{
@@ -431,6 +435,7 @@ function WarmGlow() {
               ? "radial-gradient(closest-side, rgba(250,247,240,0.68) 0%, rgba(235,226,204,0.42) 35%, rgba(212,163,56,0.24) 60%, transparent 100%)"
               : "radial-gradient(closest-side, rgba(250,247,240,0.5) 0%, rgba(235,226,204,0.3) 35%, rgba(212,163,56,0.16) 60%, transparent 100%)",
           animation: "warm-breathe 5s ease-in-out infinite alternate",
+          animationPlayState: onScreen ? "running" : "paused",
         }}
       />
     </>
@@ -447,27 +452,36 @@ const PANEL_GLOWS = [
   { top: "88%", left: "65%", size: 900, delay: "-3s" },
 ];
 
+// One breathing light of the dark panel; its animation pauses while it is off-screen.
+function PanelGlow({ g, dark }) {
+  const [ref, onScreen] = useOnScreen();
+  return (
+    <div
+      ref={ref}
+      className="absolute -translate-x-1/2 -translate-y-1/2 motion-reduce:![animation:none]"
+      style={{ top: g.top, left: g.left, width: g.size, height: g.size }}
+    >
+      <div
+        className="h-full w-full rounded-full blur-3xl motion-reduce:![animation:none]"
+        style={{
+          background:
+            dark
+              ? "radial-gradient(closest-side, rgba(250,247,240,0.48) 0%, rgba(235,226,204,0.3) 30%, rgba(212,163,56,0.2) 55%, transparent 100%)"
+              : "radial-gradient(closest-side, rgba(250,247,240,0.34) 0%, rgba(235,226,204,0.2) 30%, rgba(212,163,56,0.14) 55%, transparent 100%)",
+          animation: `warm-breathe 6s ease-in-out ${g.delay} infinite alternate`,
+          animationPlayState: onScreen ? "running" : "paused",
+        }}
+      />
+    </div>
+  );
+}
+
 function PanelGlows() {
   const dark = useTheme().theme === 'dark'; // brighter lights on the darker dark-mode panel
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[48px]">
       {PANEL_GLOWS.map((g, i) => (
-        <div
-          key={i}
-          className="absolute -translate-x-1/2 -translate-y-1/2 motion-reduce:![animation:none]"
-          style={{ top: g.top, left: g.left, width: g.size, height: g.size }}
-        >
-          <div
-            className="h-full w-full rounded-full blur-3xl motion-reduce:![animation:none]"
-            style={{
-              background:
-                dark
-                  ? "radial-gradient(closest-side, rgba(250,247,240,0.48) 0%, rgba(235,226,204,0.3) 30%, rgba(212,163,56,0.2) 55%, transparent 100%)"
-                  : "radial-gradient(closest-side, rgba(250,247,240,0.34) 0%, rgba(235,226,204,0.2) 30%, rgba(212,163,56,0.14) 55%, transparent 100%)",
-              animation: `warm-breathe 6s ease-in-out ${g.delay} infinite alternate`,
-            }}
-          />
-        </div>
+        <PanelGlow key={i} g={g} dark={dark} />
       ))}
     </div>
   );
@@ -693,7 +707,7 @@ const CHAT_STEPS = [
 ];
 const CHAT_ORDER = [
   { qty: 1, name: "Pizza Pepperoni", price: "Rp95.000", img: "/stock/pepperoni.webp" },
-  { qty: 2, name: "Es Teh Manis", price: "Rp16.000", img: "/stock/estehmanis.png", ai: true },
+  { qty: 2, name: "Es Teh Manis", price: "Rp16.000", img: "/stock/estehmanis.webp", ai: true },
 ];
 
 function ChatBubble({ show, out = false, className = "", children }) {
@@ -878,6 +892,7 @@ function AssistantCard() {
                 background:
                   "radial-gradient(closest-side, rgba(212,163,56,0.45) 0%, rgba(200,90,75,0.2) 45%, transparent 100%)",
                 animation: "warm-breathe 5s ease-in-out infinite alternate",
+                animationPlayState: shown ? "running" : "paused",
               }}
             />
           </div>
@@ -954,12 +969,16 @@ const INTEGRATIONS_BOTTOM = [
 ];
 
 function MarqueeRow({ items, reverse = false, duration = 40 }) {
+  const [ref, onScreen] = useOnScreen();
   return (
-    <div className="flex overflow-hidden">
+    <div ref={ref} className="flex overflow-hidden">
       {/* Items are listed twice so sliding by half loops seamlessly */}
       <div
-        className="flex shrink-0 gap-3 pr-3 group-hover:[animation-play-state:paused] motion-reduce:![animation:none]"
-        style={{ animation: `marquee-slide ${duration}s linear infinite ${reverse ? "reverse" : ""}` }}
+        className="flex shrink-0 gap-3 pr-3 group-hover:![animation-play-state:paused] motion-reduce:![animation:none]"
+        style={{
+          animation: `marquee-slide ${duration}s linear infinite ${reverse ? "reverse" : ""}`,
+          animationPlayState: onScreen ? "running" : "paused",
+        }}
       >
         {[...items, ...items, ...items, ...items].map(({ label, icon: Icon }, i) => (
           <span
@@ -1048,7 +1067,7 @@ const DEMO_STORES = [
     items: [
       { n: "Pizza Margherita", p: "Rp85.000", img: "/stock/pizza.jpg" },
       { n: "Pizza Pepperoni", p: "Rp95.000", img: "/stock/pepperoni.webp" },
-      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.png" },
+      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.webp" },
     ],
   },
   {
@@ -1056,7 +1075,7 @@ const DEMO_STORES = [
     name: "Warung Bu Sri",
     items: [
       { n: "Nasi Goreng Kampung", p: "Rp25.000", img: "/stock/nasgorkampung.jpeg" },
-      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.png" },
+      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.webp" },
       { n: "Kopi Susu", p: "Rp18.000", img: "/stock/kopisusu.jpg" },
     ],
   },
@@ -1066,7 +1085,7 @@ const DEMO_STORES = [
     items: [
       { n: "Kopi Susu Gula Aren", p: "Rp28.000", img: "/stock/kopisusu.jpg" },
       { n: "Croissant Mentega", p: "Rp32.000", img: "/stock/croissant.jpg" },
-      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.png" },
+      { n: "Es Teh Manis", p: "Rp8.000", img: "/stock/estehmanis.webp" },
     ],
   },
 ];
