@@ -110,16 +110,11 @@ function WeekHero({ comparison, trend }) {
         <p className="text-4xl font-medium leading-none tracking-[-0.035em] sm:text-[44px]" style={display}>
           {formatRupiah(comparison.current_revenue)}
         </p>
-        <p className="mt-2 text-[13px] opacity-75">
-          Dari {comparison.current_completed_orders} pesanan selesai, dari {comparison.current_valid_orders} pesanan masuk.
-          Minggu sebelumnya ({formatShortDate(comparison.previous_start)} sampai{' '}
-          {formatShortDate(comparison.previous_end, -1)}): {formatRupiah(comparison.previous_revenue)} dari{' '}
-          {comparison.previous_completed_orders} pesanan selesai. Pesanan yang belum ditandai selesai belum dihitung.
-        </p>
+        <p className="mt-2 text-[13px] opacity-75">{comparison.current_completed_orders} pesanan selesai</p>
         {!hasRevenue ? (
           <p className="mt-3 text-sm font-medium opacity-75">Belum ada pembanding. Selisih muncul setelah ada penjualan.</p>
         ) : diff === 0 ? (
-          <p className="mt-3 text-sm font-medium opacity-75">Sama dengan minggu sebelumnya</p>
+          <p className="mt-3 text-sm font-medium opacity-75">Sama dengan minggu lalu</p>
         ) : (
           <p
             className={`mt-3 text-sm font-semibold ${
@@ -127,8 +122,8 @@ function WeekHero({ comparison, trend }) {
             }`}
           >
             {diff < 0 ? '▼ Turun ' : '▲ Naik '}
-            {formatRupiah(Math.abs(diff))}
-            {percent !== null ? ` (${percent}%)` : ''} dari minggu sebelumnya
+            {percent !== null ? `${percent}%` : formatRupiah(Math.abs(diff))} dari minggu lalu (
+            {formatRupiah(comparison.previous_revenue)})
           </p>
         )}
 
@@ -199,8 +194,6 @@ function DashboardContent({ store }) {
 
   const periodLabel = days ? `${days} hari terakhir` : 'semua waktu';
   const counts = summary?.status_counts || [];
-  const rejected = counts.find((c) => c.status === 'DITOLAK')?.count || 0;
-  const validOrders = (summary?.total_orders || 0) - rejected;
   const topProduct = summary?.top_products?.[0];
   const comparison = summary?.period_comparison;
 
@@ -355,7 +348,7 @@ function DashboardContent({ store }) {
                 </div>
                 <p className="mt-2 text-[13px] text-muted">
                   {summary.total_orders
-                    ? `${category ? `Item kategori ${category}. ` : ''}Dari ${summary.completed_orders} pesanan selesai, dari ${validOrders} pesanan yang tidak ditolak. Pesanan yang belum ditandai selesai belum dihitung.`
+                    ? `${summary.completed_orders} pesanan selesai${category ? `, hanya item ${category}` : ''}`
                     : filterActive
                       ? 'Belum ada pesanan pada filter ini.'
                       : 'Belum ada pesanan. Angka muncul otomatis setelah pesanan pertama masuk.'}
