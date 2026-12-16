@@ -97,6 +97,15 @@ export function buildWeeklyTodos({ heatmap = [], baskets = [], lowProducts = [],
 }
 
 /**
+ * Ringkasan seluruh toko untuk kartu pesanan menunggu dan saran.
+ * Ringkasan utama dipakai hanya kalau data yang sedang dipegang tanpa filter: sesudah filter
+ * dilepas, data itu masih hasil filter sampai pemuatan baru berhasil (bisa juga gagal).
+ */
+export function pickStoreWide({ summary, summaryIsStoreWide, insightsSummary }) {
+  return summaryIsStoreWide ? summary : insightsSummary;
+}
+
+/**
  * Data baru menggantikan data lama. Bagian yang gagal dimuat memakai data terakhir,
  * tetapi hanya bila periodenya sama, supaya angka periode lain tidak tertukar.
  */
