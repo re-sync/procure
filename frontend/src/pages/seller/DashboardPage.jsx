@@ -18,6 +18,7 @@ import {
   formatShortDate,
   formatShortNumber,
   formatTodayLine,
+  pickStoreWide,
 } from '../../utils/dasbor.js';
 import apiClient from '../../api/client.js';
 import './dasbor.css';
@@ -170,6 +171,7 @@ function DashboardContent({ store }) {
 
   const {
     summary,
+    summaryIsStoreWide,
     products,
     days,
     setDays,
@@ -203,7 +205,7 @@ function DashboardContent({ store }) {
   const comparison = summary?.period_comparison;
 
   // Saran selalu dari data seluruh toko, tidak ikut filter di atas
-  const storeWide = filterActive ? insights.summary : summary;
+  const storeWide = pickStoreWide({ summary, summaryIsStoreWide, insightsSummary: insights.summary });
   // Pesanan menunggu adalah pekerjaan yang belum selesai, jadi dihitung dari seluruh toko tanpa filter.
   // Pesanan lama yang belum dijawab justru paling mudah tersembunyi oleh filter periode.
   const pending = storeWide ? storeWide.pending_orders || 0 : null;

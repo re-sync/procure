@@ -7,6 +7,9 @@ export function useSellerDashboard() {
   const [days, setDays] = useState('');
   // Filter kategori; '' = semua kategori. Pilihan diambil dari summary.available_categories
   const [category, setCategory] = useState('');
+  // Apakah summary yang sedang dipegang diambil tanpa filter. Bisa beda dari filter yang dipilih
+  // selama pemuatan baru belum selesai atau gagal.
+  const [summaryIsStoreWide, setSummaryIsStoreWide] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const activeRequest = useRef(null);
@@ -28,6 +31,7 @@ export function useSellerDashboard() {
       ]);
       if (signal.aborted) return;
       setSummary(summaryRes.data);
+      setSummaryIsStoreWide(!selectedDays && !selectedCategory);
       setProducts(productsRes.data?.items || []);
     } catch (err) {
       if (signal.aborted) return;
@@ -66,6 +70,7 @@ export function useSellerDashboard() {
 
   return {
     summary,
+    summaryIsStoreWide,
     products,
     days,
     setDays,
