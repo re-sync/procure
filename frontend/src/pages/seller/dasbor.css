@@ -96,6 +96,15 @@ html:not(.dark) .dasbor-v7 textarea { background: rgb(var(--card)); }
 .dasbor-v7 .v7-heat-ponsel td { height: 42px; border-radius: 9px; font-size: 13px; }
 .dasbor-v7 .v7-heat-ponsel tfoot th { font-size: 13px; font-weight: 500; color: rgb(var(--muted)); }
 
+/* Ponsel: semua tombol, tautan, dan pilihan di dua halaman dasbor minimal 44 px (target sentuh).
+   Hanya berlaku di sini; tombol di halaman seller lain tidak diubah. */
+@media (max-width: 639px) {
+  .dasbor-v7 :is(button, a[href], select) { min-height: 44px; }
+  .dasbor-v7 button[aria-label="Segarkan data"] { min-width: 44px; }
+  /* Tombol segarkan jadi 44 px; padding samping filter dikurangi supaya tetap sebaris di 375 px */
+  .dasbor-v7 > div:first-child select { padding-left: 13px; }
+}
+
 @media (max-width: 359px) {
   .dasbor-v7 .v7-heat-ponsel thead td:first-child { width: 64px; }
   .dasbor-v7 .v7-heat-ponsel thead th { font-size: 11.5px; letter-spacing: -0.02em; }
