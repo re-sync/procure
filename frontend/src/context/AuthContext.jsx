@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import apiClient, { restoreSession, setAccessToken } from '../api/client.js';
 
 const AuthContext = createContext(null);
@@ -80,6 +80,13 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Dipanggil halaman /verify-email setelah verifikasi berhasil, supaya banner di dasbor langsung hilang
+  const markEmailVerified = useCallback(() => {
+    setSeller((prev) =>
+      prev?.user ? { ...prev, user: { ...prev.user, email_verified: true } } : prev
+    );
+  }, []);
+
   const logout = () => {
     apiClient.post('/auth/logout').catch(() => {});
     setToken(null);
@@ -94,6 +101,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    markEmailVerified,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

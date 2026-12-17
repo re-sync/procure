@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 from sqlmodel import Session, delete, or_, select, update
 
 from app.models.entities import EventInteraksi, OrderItem, Product, Promotion, Store
+from app.modules.auth.verification import store_is_public
 from app.modules.products.schemas import ProductCreate, ProductUpdate
 
 
@@ -18,7 +19,7 @@ def get_public_products(
             or_(Store.slug == store_id_or_slug, Store.id == store_id_or_slug)
         )
     ).first()
-    if not store:
+    if not store or not store_is_public(session, store):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Store '{store_id_or_slug}' not found",

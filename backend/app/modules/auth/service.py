@@ -7,10 +7,18 @@ from app.models.entities import Store, User
 from app.models.enums import UserRole
 from app.modules.auth.schemas import RegisterRequest
 
+# Alamat yang dipakai halaman By sendiri. Toko dengan slug ini tidak akan pernah bisa dibuka pembeli.
+RESERVED_SLUGS = {"seller", "order", "verify-email", "api", "ai", "uploads", "assets", "stock", "admin"}
+
 
 def register_seller(session: Session, req: RegisterRequest) -> Tuple[User, Store, str, str]:
     normalized_email = req.email.lower().strip()
     normalized_slug = req.store_slug.lower().strip()
+    if normalized_slug in RESERVED_SLUGS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Alamat toko ini tidak bisa dipakai. Pilih alamat lain.",
+        )
 
     # Check email uniqueness
     existing_user = session.exec(

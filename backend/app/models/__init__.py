@@ -1,5 +1,6 @@
 from app.models.enums import EventType, OrderStatus, PromoChannel, UserRole
 from app.models.entities import (
+    EmailVerificationToken,
     EventInteraksi,
     Order,
     OrderItem,
@@ -15,6 +16,7 @@ __all__ = [
     "EventType",
     "PromoChannel",
     "User",
+    "EmailVerificationToken",
     "Store",
     "Product",
     "Order",

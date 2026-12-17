@@ -6,6 +6,7 @@ import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import PromotionGeneratorModal from '../../components/organisms/PromotionGeneratorModal.jsx';
 import StoreAppearanceSettings from '../../components/organisms/StoreAppearanceSettings.jsx';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
+import EmailVerificationBanner from '../../components/organisms/EmailVerificationBanner.jsx';
 import { SellerPage, PillButton, PeriodSelect, LoadingBlock, display, focusRing } from '../../components/molecules/SellerUI.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSellerDashboard } from '../../hooks/useSellerDashboard.js';
@@ -288,6 +289,8 @@ function DashboardContent({ store }) {
       // Jendela promosi di luar <main>, supaya memakai warna FS seperti semula
       after={<PromotionGeneratorModal isOpen={promoModalOpen} onClose={() => setPromoModalOpen(false)} products={products} />}
     >
+      <EmailVerificationBanner />
+
       {/* Judul toko, filter di kiri dan aksi di kanan */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
