@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_PESANAN_SARAN, buildWeeklyTodos, formatTodayLine, mergeInsights, pickStoreWide } from '../src/utils/dasbor.js';
+import {
+  MIN_PESANAN_SARAN,
+  buildWeeklyTodos,
+  formatTodayLine,
+  mergeInsights,
+  pickStoreWide,
+  slotHoursShort,
+} from '../src/utils/dasbor.js';
 
 const data = (validOrders, baskets = []) => ({
   heatmap: [{ day_of_week: 'Jumat', time_slot: 'Malam', order_count: validOrders }],
@@ -50,4 +57,10 @@ test('Ringkasan seluruh toko tidak diambil dari data yang masih terfilter', () =
   assert.equal(pickStoreWide({ summary: utuh, summaryIsStoreWide: true, insightsSummary: null }), utuh);
   assert.equal(pickStoreWide({ summary: terfilter, summaryIsStoreWide: false, insightsSummary: utuh }), utuh);
   assert.equal(pickStoreWide({ summary: terfilter, summaryIsStoreWide: false, insightsSummary: null }), null);
+});
+
+test('Label jam sempit untuk heatmap ponsel memakai jam tanpa menit', () => {
+  assert.equal(slotHoursShort('Pagi'), '06–11');
+  assert.equal(slotHoursShort('Malam'), '18–23');
+  assert.equal(slotHoursShort('Dini Hari'), '23–06');
 });

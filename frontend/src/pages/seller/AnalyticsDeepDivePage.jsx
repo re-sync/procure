@@ -19,7 +19,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useAnalyticsDeepDive } from '../../hooks/useAnalyticsDeepDive.js';
 import { useStoreInsights } from '../../hooks/useStoreInsights.js';
 import { DAYS_OF_WEEK, TIME_SLOTS, findPeakSlot } from '../../utils/analyticsDeepDive.js';
-import { MIN_PESANAN_SARAN, formatShortDate, slotHours } from '../../utils/dasbor.js';
+import { MIN_PESANAN_SARAN, formatShortDate, slotHours, slotHoursShort } from '../../utils/dasbor.js';
 import './dasbor.css';
 
 const HEAT_LABELS = ['Kosong', 'Sepi', 'Sedang', 'Ramai', 'Puncak'];
@@ -100,7 +100,7 @@ function Heatmap({ matrix, maxCount, topSlot, total }) {
       tabIndex={0}
       role="region"
       aria-label="Heatmap jadwal ramai pesanan"
-      className={`mt-4 overflow-x-auto ${focusRing}`}
+      className={`mt-4 hidden overflow-x-auto sm:block ${focusRing}`}
     >
       <table className="v7-heat">
         <caption className="sr-only">Jumlah pesanan valid per hari dan blok waktu (WIB)</caption>
@@ -142,6 +142,60 @@ function Heatmap({ matrix, maxCount, topSlot, total }) {
               </td>
             ))}
             <td className="sum">{total}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
+// Heatmap di ponsel: sumbunya dibalik (blok waktu jadi baris, hari jadi kolom), supaya lima blok
+// dan tujuh hari muat tanpa digeser. Tabel lebar (di atas) hanya dipakai mulai 640 px.
+function HeatmapPonsel({ matrix, maxCount, total }) {
+  const jumlah = (day, slot) => matrix[day]?.[slot] || 0;
+  const slotTotals = TIME_SLOTS.map((slot) => DAYS_OF_WEEK.reduce((sum, day) => sum + jumlah(day, slot), 0));
+  const dayTotals = DAYS_OF_WEEK.map((day) => TIME_SLOTS.reduce((sum, slot) => sum + jumlah(day, slot), 0));
+
+  return (
+    <div className="mt-4 sm:hidden">
+      <table className="v7-heat v7-heat-ponsel">
+        <caption className="sr-only">Jumlah pesanan valid per blok waktu dan hari (WIB), total {total}</caption>
+        <thead>
+          <tr>
+            <td />
+            {DAYS_OF_WEEK.map((day) => (
+              <th key={day} scope="col" aria-label={day}>
+                {day.slice(0, 3)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {TIME_SLOTS.map((slot, i) => (
+            <tr key={slot}>
+              <th scope="row">
+                {slot}
+                <small className="block text-[11.5px] font-normal text-muted">{slotHoursShort(slot)}</small>
+                <small className="block text-[11.5px] font-normal text-ink">{slotTotals[i]} pesanan</small>
+              </th>
+              {DAYS_OF_WEEK.map((day) => {
+                const count = jumlah(day, slot);
+                const label = `${day} ${slot.toLowerCase()}: ${count} pesanan`;
+                return (
+                  <td key={day} className={`l${heatLevel(count, maxCount)}`} title={label} aria-label={label}>
+                    {count}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            {dayTotals.map((value, i) => (
+              <td key={DAYS_OF_WEEK[i]}>{value}</td>
+            ))}
           </tr>
         </tfoot>
       </table>
@@ -514,6 +568,7 @@ function AnalyticsContent({ storeName }) {
                   topSlot={busyTime.topSlots.length === 1 ? busyTime.topSlots[0] : null}
                   total={total}
                 />
+                <HeatmapPonsel matrix={heatmapMatrix} maxCount={maxOrderCount} total={total} />
                 <DetailJam
                   hours={summary?.busy_hours_distribution || []}
                   dari={summary?.first_order_date}

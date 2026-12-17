@@ -135,16 +135,22 @@ function WeekHero({ comparison, trend }) {
             .join(', ')}`}
           className="mt-5 grid h-[130px] grid-cols-8 items-end gap-1 sm:gap-2"
         >
-          {trend.map((d) => (
-            <div key={d.date} className="flex h-full min-w-0 flex-col items-center justify-end gap-1.5 text-[10.5px] sm:text-[11.5px]">
-              <b className="whitespace-nowrap font-semibold">{d.is_today ? 'berjalan' : formatShortNumber(d.sales)}</b>
-              <span
-                className={`block min-h-[3px] w-full max-w-[34px] rounded-t-lg ${d.is_today ? 'v7-bar-berjalan' : 'bg-page/80'}`}
-                style={{ height: d.is_today ? 0 : `${(d.sales / maxSales) * 100}%` }}
-              />
-              <small className="whitespace-nowrap text-[1em] opacity-75">{d.is_today ? 'Hari ini' : formatDayLabel(d.date)}</small>
-            </div>
-          ))}
+          {trend.map((d) => {
+            // "Kam 10" jadi dua baris (hari, tanggal) di layar sempit, lihat .v7-hari di dasbor.css
+            const [hari, tanggal] = d.is_today ? ['Hari', 'ini'] : formatDayLabel(d.date).split(' ');
+            return (
+              <div key={d.date} className="flex h-full min-w-0 flex-col items-center justify-end gap-1.5 text-[10.5px] sm:text-[11.5px]">
+                <b className="whitespace-nowrap font-semibold">{d.is_today ? 'berjalan' : formatShortNumber(d.sales)}</b>
+                <span
+                  className={`block min-h-[3px] w-full max-w-[34px] rounded-t-lg ${d.is_today ? 'v7-bar-berjalan' : 'bg-page/80'}`}
+                  style={{ height: d.is_today ? 0 : `${(d.sales / maxSales) * 100}%` }}
+                />
+                <small className="v7-hari whitespace-nowrap text-center text-[1em] opacity-75">
+                  <span>{hari}</span> <span>{tanggal}</span>
+                </small>
+              </div>
+            );
+          })}
         </div>
         {/* Hari ini belum selesai, jadi tidak digambar sebagai batang; angkanya ditulis di sini */}
         {today && (
