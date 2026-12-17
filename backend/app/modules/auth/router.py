@@ -24,8 +24,17 @@ from app.modules.auth.schemas import (
     TokenResponse,
     TokenVerifyResponse,
     UserOut,
+    MessageResponse,
+    VerifyEmailRequest,
+    VerifyEmailResponse,
 )
 from app.modules.auth.service import authenticate_seller, register_seller
+from app.modules.auth.verification import (
+    is_verification_enabled,
+    issue_and_send,
+    resend_for_user,
+    verify_email_token,
+)
 
 router = APIRouter()
 
@@ -63,6 +72,9 @@ def register(
     session: Session = Depends(get_db),
 ) -> TokenResponse:
     user, store, access_token, refresh_token = register_seller(session, req)
+    if is_verification_enabled():
+        # Gagal kirim email tidak menggagalkan pendaftaran; seller bisa kirim ulang dari dasbor.
+        issue_and_send(session, user)
     _set_refresh_cookie(response, request, refresh_token)
     return TokenResponse(
         access_token=access_token,
@@ -108,6 +120,40 @@ def get_me(
         user=UserOut.model_validate(current_seller.user),
         store=StoreOut.model_validate(current_seller.store),
     )
+
+
+@router.post(
+    "/verify-email",
+    response_model=VerifyEmailResponse,
+    summary="Verify a seller's email using the token from the emailed link",
+    dependencies=[Depends(rate_limit("auth_verify_email", max_requests=20, window_seconds=60))],
+)
+def verify_email(req: VerifyEmailRequest, session: Session = Depends(get_db)) -> VerifyEmailResponse:
+    user = verify_email_token(session, req.token)
+    return VerifyEmailResponse(verified=True, email=user.email)
+
+
+@router.post(
+    "/resend-verification",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a new verification link to the signed-in seller",
+    dependencies=[Depends(rate_limit("auth_resend_verification", max_requests=5, window_seconds=600))],
+)
+def resend_verification(
+    current_seller: CurrentSeller = Depends(get_current_seller),
+    session: Session = Depends(get_db),
+) -> MessageResponse:
+    if not is_verification_enabled():
+        return MessageResponse(message="Verifikasi email tidak aktif.")
+    if current_seller.user.email_verified_at:
+        return MessageResponse(message="Email sudah terverifikasi.")
+    if not resend_for_user(session, current_seller.user):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Email verifikasi gagal dikirim. Coba lagi beberapa saat lagi.",
+        )
+    return MessageResponse(message="Tautan verifikasi baru sudah dikirim ke emailmu.")
 
 
 @router.post(

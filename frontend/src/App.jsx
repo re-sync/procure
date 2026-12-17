@@ -19,6 +19,7 @@ const loadDashboard = () => import('./pages/seller/DashboardPage.jsx');
 const loadProducts = () => import('./pages/seller/ProductsPage.jsx');
 const loadOrders = () => import('./pages/seller/OrdersPage.jsx');
 const loadAnalytics = () => import('./pages/seller/AnalyticsDeepDivePage.jsx');
+const loadVerifyEmail = () => import('./pages/VerifyEmailPage.jsx');
 
 const OrderStatusPage = lazy(loadOrderStatus);
 const LoginPage = lazy(loadLogin);
@@ -29,6 +30,7 @@ const DashboardPage = lazy(loadDashboard);
 const ProductsPage = lazy(loadProducts);
 const OrdersPage = lazy(loadOrders);
 const AnalyticsDeepDivePage = lazy(loadAnalytics);
+const VerifyEmailPage = lazy(loadVerifyEmail);
 
 // Start downloading the code for the page in the address bar immediately. Without this, protected pages
 // only begin downloading after the login check finishes (ProtectedRoute renders nothing until then).
@@ -42,6 +44,7 @@ const PRELOAD = {
   '/seller/products': loadProducts,
   '/seller/orders': loadOrders,
   '/seller/analytics': loadAnalytics,
+  '/verify-email': loadVerifyEmail,
 };
 if (typeof window !== 'undefined') {
   const path = window.location.pathname;
@@ -120,6 +123,9 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* Tautan verifikasi email (dari email Brevo) */}
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
 
           {/* Order Status Tracking */}
           <Route path="/order/:orderId" element={<OrderStatusPage />} />

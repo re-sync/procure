@@ -4,6 +4,7 @@ from sqlmodel import Session
 from app.database import get_db
 from app.dependencies import CurrentSeller, get_current_seller
 from app.modules.stores.schemas import StorePublicOut, StoreUpdate
+from app.modules.auth.verification import store_is_public
 from app.modules.stores.service import get_store_by_slug, update_store
 
 router = APIRouter()
@@ -17,7 +18,8 @@ router = APIRouter()
 )
 def get_store(slug: str, session: Session = Depends(get_db)) -> StorePublicOut:
     store = get_store_by_slug(session, slug)
-    if not store:
+    # Toko dari akun yang emailnya belum diverifikasi diperlakukan seperti tidak ada (bila fitur aktif)
+    if not store or not store_is_public(session, store):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Store with slug '{slug}' not found",

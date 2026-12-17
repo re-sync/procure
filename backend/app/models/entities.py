@@ -21,8 +21,24 @@ class User(SQLModel, table=True):
     phone: str = Field(max_length=20)
     role: UserRole = Field(default=UserRole.SELLER, max_length=20)
     created_at: datetime = Field(default_factory=utc_now)
+    # Diisi saat seller mengklik tautan verifikasi email. None = belum diverifikasi.
+    email_verified_at: Optional[datetime] = Field(default=None)
 
     stores: List["Store"] = Relationship(back_populates="user")
+
+
+# 1b. Tabel email_verification_tokens
+class EmailVerificationToken(SQLModel, table=True):
+    __tablename__ = "email_verification_tokens"
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True, max_length=64)
+    user_id: str = Field(foreign_key="users.id", index=True, max_length=64)
+    # Hanya hash SHA-256 dari token yang disimpan. Token asli hanya ada di email, jadi bocornya
+    # database tidak memberi siapa pun tautan verifikasi yang masih bisa dipakai.
+    token_hash: str = Field(unique=True, index=True, max_length=64)
+    expires_at: datetime
+    used_at: Optional[datetime] = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 # 2. Tabel stores

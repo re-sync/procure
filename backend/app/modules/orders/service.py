@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from app.models.entities import Order, OrderItem, Product, Store
 from app.models.enums import OrderStatus
+from app.modules.auth.verification import store_is_public
 from app.modules.orders.schemas import OrderCreate
 
 
@@ -57,7 +58,8 @@ def checkout_order(session: Session, payload: OrderCreate, sesi_id: str) -> Orde
     5. Creates Order and OrderItem records in a single transaction.
     """
     store = session.get(Store, payload.store_id)
-    if not store:
+    # Toko yang pemiliknya belum verifikasi email tidak menerima pesanan (bila fitur aktif)
+    if not store or not store_is_public(session, store):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Store not found",

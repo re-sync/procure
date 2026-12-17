@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+from app.config import get_settings
 
 
 class UserOut(BaseModel):
@@ -12,6 +14,13 @@ class UserOut(BaseModel):
     phone: str
     role: str
     created_at: datetime
+    email_verified_at: Optional[datetime] = None
+
+    @computed_field
+    @property
+    def email_verified(self) -> bool:
+        # Bila fitur verifikasi dimatikan, semua akun dianggap terverifikasi (frontend tidak menampilkan banner).
+        return (not get_settings().EMAIL_VERIFICATION_ENABLED) or self.email_verified_at is not None
 
 
 class StoreOut(BaseModel):
@@ -67,6 +76,19 @@ class TokenVerifyResponse(BaseModel):
 class AuthSellerOut(BaseModel):
     user: UserOut
     store: StoreOut
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(..., min_length=10, max_length=128)
+
+
+class VerifyEmailResponse(BaseModel):
+    verified: bool = True
+    email: str
+
+
+class MessageResponse(BaseModel):
+    message: str
 
 
 class SessionResponse(AuthSellerOut):

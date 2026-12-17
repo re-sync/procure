@@ -22,6 +22,15 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_STORAGE_BUCKET: str = "products"
+    # Verifikasi email seller. Mati secara default, supaya pendaftaran tetap berjalan seperti biasa
+    # sampai pengiriman email (Brevo + DNS domain) sudah dites di server.
+    EMAIL_VERIFICATION_ENABLED: bool = False
+    EMAIL_VERIFY_TOKEN_TTL_HOURS: int = 24
+    BREVO_API_KEY: str = ""
+    EMAIL_FROM_ADDRESS: str = "no-reply@pakaiby.com"
+    EMAIL_FROM_NAME: str = "By"
+    # Alamat situs untuk tautan di email, tanpa garis miring di akhir
+    PUBLIC_APP_URL: str = "http://localhost:5173"
     CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:5173",
@@ -45,6 +54,11 @@ class Settings(BaseSettings):
                 problems.append("AI_SERVICE_URL harus memakai https://")
             if len(self.AI_SERVICE_KEY) < 32:
                 problems.append("AI_SERVICE_KEY wajib diisi (minimal 32 karakter) bila AI_SERVICE_URL diisi")
+        if self.EMAIL_VERIFICATION_ENABLED:
+            if not self.BREVO_API_KEY:
+                problems.append("BREVO_API_KEY wajib diisi bila EMAIL_VERIFICATION_ENABLED=true")
+            if not self.PUBLIC_APP_URL.startswith("https://"):
+                problems.append("PUBLIC_APP_URL harus memakai https:// bila verifikasi email aktif")
         if problems:
             raise ValueError("Konfigurasi production tidak aman: " + "; ".join(problems))
         return self
