@@ -46,7 +46,7 @@ def checkout(
     order = checkout_order(session=session, payload=payload, sesi_id=sesi_id)
     store = session.get(Store, order.store_id)
     wa_url = build_whatsapp_url(store, order) if store else None
-    return OrderOut.from_order(order, whatsapp_redirect_url=wa_url)
+    return OrderOut.from_order(order, whatsapp_redirect_url=wa_url, store=store)
 
 
 # --- Seller Endpoints ---
@@ -97,7 +97,7 @@ def update_status(
     )
     store = session.get(Store, order.store_id)
     wa_url = build_whatsapp_url(store, order) if store else None
-    return OrderOut.from_order(order, whatsapp_redirect_url=wa_url)
+    return OrderOut.from_order(order, whatsapp_redirect_url=wa_url, store=store)
 
 
 # --- Public Order Tracking / Invoice ---
@@ -116,4 +116,4 @@ def get_order(
     order = get_order_by_id(session=session, order_id=id)
     store = session.get(Store, order.store_id)
     wa_url = build_whatsapp_url(store, order) if store else None
-    return OrderOut.from_order(order, whatsapp_redirect_url=wa_url)
+    return OrderOut.from_order(order, whatsapp_redirect_url=wa_url, store=store)

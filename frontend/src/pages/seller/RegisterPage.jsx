@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Eye, EyeOff } from 'lucide-react';
 import AlertBanner from '../../components/atoms/AlertBanner.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import ThemeToggle from '../../components/atoms/ThemeToggle.jsx';
@@ -64,7 +64,7 @@ const inputCls =
   // Chrome autofill paints inputs light blue; this keeps them on the theme colours instead
   'autofill:shadow-[inset_0_0_0_1000px_rgb(var(--page))] autofill:[-webkit-text-fill-color:rgb(var(--ink))]';
 
-function FormField({ id, label, as = 'input', ...props }) {
+function FormField({ id, label, as = 'input', trailing = null, ...props }) {
   const Tag = as;
   return (
     <div>
@@ -72,11 +72,14 @@ function FormField({ id, label, as = 'input', ...props }) {
         {label}
         {props.required && <span className="text-[#C85A4B]"> *</span>}
       </label>
-      <Tag
-        id={id}
-        className={`${inputCls} ${as === 'textarea' ? 'py-2.5 resize-y' : 'min-h-[42px]'}`}
-        {...props}
-      />
+      <div className="relative">
+        <Tag
+          id={id}
+          className={`${inputCls} ${as === 'textarea' ? 'py-2.5 resize-y' : 'min-h-[42px]'} ${trailing ? 'pr-10' : ''}`}
+          {...props}
+        />
+        {trailing && <div className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</div>}
+      </div>
     </div>
   );
 }
@@ -95,6 +98,7 @@ export default function RegisterPage() {
   });
 
   const [error, setError] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const { register, loading, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -203,13 +207,24 @@ export default function RegisterPage() {
                   <FormField
                     id="reg_pass"
                     label="Kata Sandi"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     name="password"
+                    autoComplete="new-password"
                     required
                     minLength={6}
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="Minimal 6 karakter"
+                    trailing={
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                        className="p-1.5 rounded text-muted hover:text-ink cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    }
                   />
                 </div>
 
@@ -222,7 +237,7 @@ export default function RegisterPage() {
                     required
                     value={formData.store_name}
                     onChange={handleChange}
-                    placeholder="Contoh: Pizza Gaza"
+                    placeholder="Contoh: Dapur Bu Ani"
                   />
                   <FormField
                     id="reg_slug"
@@ -232,7 +247,7 @@ export default function RegisterPage() {
                     required
                     value={formData.store_slug}
                     onChange={handleChange}
-                    placeholder="pizza-gaza"
+                    placeholder="dapur-bu-ani"
                   />
                 </div>
 

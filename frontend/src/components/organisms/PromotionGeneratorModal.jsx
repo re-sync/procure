@@ -9,12 +9,21 @@ const CHANNELS = [
   { id: 'INSTAGRAM_CAPTION', label: 'Caption Instagram', icon: Camera, active: 'border-[#C85A4B] bg-[#C85A4B]/12 text-[#A94738] dark:text-[#E08A7D]' },
 ];
 
+// Nilai id harus sama dengan kunci STYLES di ai-service/app/promo.py
+const STYLES = [
+  { id: 'santai', label: 'Santai', hint: 'Akrab, seperti ngobrol' },
+  { id: 'formal', label: 'Formal', hint: 'Sopan dan profesional' },
+  { id: 'promo', label: 'Promo', hint: 'Semangat, ajak langsung beli' },
+];
+
 export default function PromotionGeneratorModal({ isOpen, onClose, initialProductId = '', products = [] }) {
   const {
     productId,
     setProductId,
     channel,
     setChannel,
+    style,
+    setStyle,
     customNote,
     setCustomNote,
     loading,
@@ -79,6 +88,30 @@ export default function PromotionGeneratorModal({ isOpen, onClose, initialProduc
                   >
                     <Icon className="h-4 w-4" />
                     {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-xs font-semibold">Gaya Bahasa</p>
+            <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Gaya bahasa">
+              {STYLES.map(({ id, label, hint }) => {
+                const on = style === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setStyle(id)}
+                    className={`flex min-h-[48px] flex-col items-center justify-center rounded-2xl border-2 px-2 py-1.5 text-center transition cursor-pointer ${focusRing} ${
+                      on ? 'border-[#D4A338] bg-[#D4A338]/12 text-ink' : 'border-line bg-card text-muted hover:text-ink'
+                    }`}
+                  >
+                    <span className="text-sm font-semibold">{label}</span>
+                    <span className="text-[11px] leading-tight opacity-80">{hint}</span>
                   </button>
                 );
               })}

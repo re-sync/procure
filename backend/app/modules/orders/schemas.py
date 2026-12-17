@@ -4,7 +4,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.entities import Order, OrderItem
+from app.models.entities import Order, OrderItem, Store
 from app.models.enums import OrderStatus
 
 
@@ -69,9 +69,18 @@ class OrderOut(BaseModel):
     created_at: datetime
     items: List[OrderItemOut]
     whatsapp_redirect_url: Optional[str] = None
+    # Dipakai halaman status pesanan untuk tombol "Kembali ke toko". Slug & nama toko sudah publik
+    # (ada di URL toko), jadi tidak membuka data baru.
+    store_slug: Optional[str] = None
+    store_name: Optional[str] = None
 
     @classmethod
-    def from_order(cls, order: Order, whatsapp_redirect_url: Optional[str] = None) -> "OrderOut":
+    def from_order(
+        cls,
+        order: Order,
+        whatsapp_redirect_url: Optional[str] = None,
+        store: Optional[Store] = None,
+    ) -> "OrderOut":
         return cls(
             id=order.id,
             store_id=order.store_id,
@@ -85,6 +94,8 @@ class OrderOut(BaseModel):
             created_at=order.created_at,
             items=[OrderItemOut.model_validate(item) for item in (order.items or [])],
             whatsapp_redirect_url=whatsapp_redirect_url,
+            store_slug=store.slug if store else None,
+            store_name=store.name if store else None,
         )
 
 
