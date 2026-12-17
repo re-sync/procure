@@ -52,7 +52,9 @@ def store_is_public(session: Session, store: Store) -> bool:
 def _build_email(user: User, link: str) -> tuple[str, str, str]:
     name = html.escape(user.full_name or "")
     safe_link = html.escape(link, quote=True)
-    ttl = get_settings().EMAIL_VERIFY_TOKEN_TTL_HOURS
+    settings = get_settings()
+    ttl = settings.EMAIL_VERIFY_TOKEN_TTL_HOURS
+    header_src = html.escape(f"{settings.PUBLIC_APP_URL.rstrip('/')}/email/verify-header.jpg", quote=True)
     subject = "Verifikasi email tokomu di By"
     text = (
         f"Halo {user.full_name},\n\n"
@@ -61,13 +63,16 @@ def _build_email(user: User, link: str) -> tuple[str, str, str]:
         "Kalau kamu tidak mendaftar di By, abaikan email ini.\n"
     )
     body = f"""<!doctype html>
-<html><body style="margin:0;padding:24px;background:#f5f1ea;font-family:Inter,Arial,sans-serif;color:#1d1b18">
-  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px">
+<html><body style="margin:0;padding:24px 12px;background:#FAF7F0;font-family:Inter,Arial,sans-serif;color:#1C1A17">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #DED6C1;border-radius:16px;overflow:hidden">
+    <img src="{header_src}" width="600" alt="Verifikasi email tokomu di By" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+    <div style="padding:28px">
     <p style="margin:0 0 16px;font-size:15px">Halo {name},</p>
     <p style="margin:0 0 20px;font-size:15px;line-height:1.5">Klik tombol di bawah untuk memverifikasi email dan mengaktifkan tokomu di By.</p>
-    <p style="margin:0 0 24px"><a href="{safe_link}" style="display:inline-block;background:#1d1b18;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600;font-size:14px">Verifikasi email</a></p>
-    <p style="margin:0 0 8px;font-size:12px;color:#6b665e">Tautan berlaku {ttl} jam dan hanya bisa dipakai sekali.</p>
-    <p style="margin:0;font-size:12px;color:#6b665e">Kalau kamu tidak mendaftar di By, abaikan email ini.</p>
+    <p style="margin:0 0 24px"><a href="{safe_link}" style="display:inline-block;background:#1C1A17;color:#FAF7F0;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600;font-size:14px">Verifikasi email</a></p>
+    <p style="margin:0 0 8px;font-size:12px;color:#6E685F">Tautan berlaku {ttl} jam dan hanya bisa dipakai sekali.</p>
+    <p style="margin:0;font-size:12px;color:#6E685F">Kalau kamu tidak mendaftar di By, abaikan email ini.</p>
+    </div>
   </div>
 </body></html>"""
     return subject, body, text
