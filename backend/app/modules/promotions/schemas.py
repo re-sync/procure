@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import PromoChannel
@@ -11,6 +11,9 @@ class PromoGenerateRequest(BaseModel):
     channel: PromoChannel = Field(..., description="Channel promosi: WHATSAPP_STATUS atau INSTAGRAM_CAPTION")
     # Batas sama dengan layanan AI (300), supaya catatan panjang tidak membuat panggilan AI ditolak
     custom_note: Optional[str] = Field(default=None, max_length=300, description="Catatan khusus/konteks promo tambahan")
+    # Harus sama dengan kunci STYLES di ai-service/app/promo.py. Literal = nilai lain ditolak 422,
+    # jadi field ini tidak bisa dipakai menyisipkan teks bebas ke prompt AI.
+    style: Literal["santai", "formal", "promo"] = Field(default="santai", description="Gaya bahasa: santai, formal, atau promo")
 
 
 class PromoGenerateResponse(BaseModel):

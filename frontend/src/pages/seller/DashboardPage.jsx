@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Sparkles, RefreshCw } from 'lucide-react';
+import { ShoppingBag, Sparkles, RefreshCw, Copy, Check, Share2, ExternalLink } from 'lucide-react';
 
 import SellerNavbar from '../../components/organisms/SellerNavbar.jsx';
 import PromotionGeneratorModal from '../../components/organisms/PromotionGeneratorModal.jsx';
@@ -163,6 +163,9 @@ function DashboardContent({ store }) {
   const navigate = useNavigate();
   const storeName = store?.name || 'Toko Anda';
   const storeSlug = store?.slug || '';
+  // Tautan publik toko, otomatis pakaiby.com/<slug> di produksi dan localhost di lokal
+  const storeUrl = storeSlug ? `${window.location.origin}/${encodeURIComponent(storeSlug)}` : '';
+  const storeUrlLabel = storeSlug ? `${window.location.host}/${storeSlug}` : '';
 
   const {
     summary,
@@ -190,6 +193,21 @@ function DashboardContent({ store }) {
     navigator.clipboard?.writeText(text);
     setCopied(key);
     setTimeout(() => setCopied(null), 2500);
+  };
+
+  // Bagikan tautan toko: menu bagikan bawaan ponsel, atau WhatsApp di desktop
+  const shareStoreLink = async () => {
+    if (!storeUrl) return;
+    const text = `Yuk pesan di ${storeName}!`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: storeName, text, url: storeUrl });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return; // pengguna menutup menu bagikan
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${storeUrl}`)}`, '_blank', 'noopener,noreferrer');
   };
 
   const periodLabel = days ? `${days} hari terakhir` : 'semua waktu';
@@ -277,9 +295,28 @@ function DashboardContent({ store }) {
             <h1 className="text-[28px] font-medium leading-tight tracking-[-0.03em] sm:text-[32px]" style={display}>
               {storeName}
             </h1>
-            {storeSlug && <span className="rounded-lg border border-line px-2 py-0.5 font-mono text-[11.5px] text-muted">/{storeSlug}</span>}
           </div>
           <p className="mt-1.5 text-sm text-muted">Ringkasan penjualan, pesanan masuk, dan saran untuk minggu ini.</p>
+          {/* Tautan toko selalu terlihat, supaya seller langsung tahu alamat tokonya dan bisa membagikannya */}
+          {storeSlug && (
+            <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Tautan tokomu">
+              <span className="inline-flex h-[34px] max-w-full items-center rounded-full border border-line bg-card px-3.5 font-mono text-[12px] text-ink">
+                <span className="truncate" title={storeUrl}>{storeUrlLabel}</span>
+              </span>
+              <button type="button" onClick={() => copyText('tautan-atas', storeUrl)} className={todoButton} aria-live="polite">
+                {copied === 'tautan-atas' ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+                {copied === 'tautan-atas' ? 'Tersalin!' : 'Salin tautan'}
+              </button>
+              <button type="button" onClick={shareStoreLink} className={todoButton}>
+                <Share2 className="mr-1.5 h-3.5 w-3.5" />
+                Bagikan
+              </button>
+              <a href={storeUrl} target="_blank" rel="noopener noreferrer" className={todoButton}>
+                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                Buka toko
+              </a>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

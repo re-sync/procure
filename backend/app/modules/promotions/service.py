@@ -98,6 +98,7 @@ def _call_ai_service(
     products: List[Product],
     channel: PromoChannel,
     custom_note: Optional[str],
+    style: str = "santai",
 ) -> Optional[Tuple[str, str, List[str]]]:
     """Minta teks promosi ke layanan AI (POST /v1/promo).
 
@@ -110,7 +111,7 @@ def _call_ai_service(
     payload = {
         "products": [_promo_product(p) for p in products],
         "channel": AI_CHANNEL[channel],
-        "style": "santai",
+        "style": style,
         "custom_note": custom_note or None,
         "store_name": store.name[:100],
     }
@@ -209,7 +210,7 @@ def generate_promotion_text(
 
     # 4. Layanan AI dulu; bila tidak tersedia, template backend (tanpa layanan eksternal)
     warnings: List[str] = []
-    ai_result = _call_ai_service(store, promo_products, req.channel, req.custom_note)
+    ai_result = _call_ai_service(store, promo_products, req.channel, req.custom_note, req.style)
     if ai_result:
         generated_text, source, warnings = ai_result
         # Pengaman: nama dan harga dari katalog wajib ada, apa pun yang ditulis model

@@ -110,6 +110,9 @@ export default function OrderStatus() {
   }
 
   const statusConfig = getStatusBadge(order.status);
+  // Pembeli kembali ke toko tempat mereka memesan, bukan ke halaman utama By
+  const storePath = order.store_slug ? `/${encodeURIComponent(order.store_slug)}` : '/';
+  const backLabel = order.store_name ? `Kembali ke ${order.store_name}` : 'Kembali ke Toko';
   const formattedDate = order.created_at
     ? new Date(order.created_at).toLocaleString('id-ID', {
         dateStyle: 'medium',
@@ -123,11 +126,11 @@ export default function OrderStatus() {
       <header className="bg-white border-b border-stone-200 px-4 sm:px-6 py-3.5 sticky top-0 z-30">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <Link
-            to="/"
+            to={storePath}
             className="text-stone-600 hover:text-stone-900 flex items-center space-x-1.5 text-xs sm:text-sm font-medium transition"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Kembali ke Beranda</span>
+            <span className="hidden sm:inline">{backLabel}</span>
             <span className="sm:hidden">Kembali</span>
           </Link>
           <div className="flex items-center space-x-2">
@@ -313,10 +316,10 @@ export default function OrderStatus() {
         {/* Footer Navigation */}
         <div className="flex justify-center pt-2">
           <Link
-            to="/"
+            to={storePath}
             className="inline-flex items-center space-x-1.5 text-xs font-semibold text-amber-800 hover:text-amber-950 hover:underline"
           >
-            <span>Kembali ke Beranda Toko</span>
+            <span>{backLabel}</span>
             <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
           </Link>
         </div>

@@ -8,6 +8,8 @@ export function usePromotionGenerator({ isOpen, initialProductId }) {
 
   const [productId, setProductId] = useState(initialProductId || '');
   const [channel, setChannel] = useState('WHATSAPP_STATUS');
+  // Gaya bahasa; nilainya harus sama dengan STYLES di ai-service/app/promo.py
+  const [style, setStyle] = useState('santai');
   const [customNote, setCustomNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [generatedText, setGeneratedText] = useState('');
@@ -56,6 +58,7 @@ export function usePromotionGenerator({ isOpen, initialProductId }) {
         store_id: storeId,
         product_id: productId || null,
         channel,
+        style,
         custom_note: customNote.trim() || null,
       };
       const res = await apiClient.post('/promotions/generate', payload);
@@ -94,10 +97,13 @@ export function usePromotionGenerator({ isOpen, initialProductId }) {
     setProductId,
     channel,
     setChannel,
+    style,
+    setStyle,
     customNote,
     setCustomNote,
     loading,
     generatedText,
+    setGeneratedText,
     source,
     copied,
     errorMessage,
