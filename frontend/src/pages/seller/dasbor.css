@@ -92,7 +92,7 @@ html:not(.dark) .dasbor-v7 textarea { background: rgb(var(--card)); }
 .dasbor-v7 .v7-heat-ponsel { table-layout: fixed; border-spacing: 3px; }
 .dasbor-v7 .v7-heat-ponsel thead td:first-child { width: 72px; }
 .dasbor-v7 .v7-heat-ponsel th { font-size: 12.5px; }
-.dasbor-v7 .v7-heat-ponsel tbody th { padding-right: 2px; font-size: 13px; line-height: 1.25; }
+.dasbor-v7 .v7-heat-ponsel tbody th { padding-right: 2px; font-size: 13px; line-height: 1.3; }
 .dasbor-v7 .v7-heat-ponsel td { height: 42px; border-radius: 9px; font-size: 13px; }
 .dasbor-v7 .v7-heat-ponsel tfoot th { font-size: 13px; font-weight: 500; color: rgb(var(--muted)); }
 

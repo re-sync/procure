@@ -151,7 +151,7 @@ function Heatmap({ matrix, maxCount, topSlot, total }) {
 
 // Heatmap di ponsel: sumbunya dibalik (blok waktu jadi baris, hari jadi kolom), supaya lima blok
 // dan tujuh hari muat tanpa digeser. Tabel lebar (di atas) hanya dipakai mulai 640 px.
-function HeatmapPonsel({ matrix, maxCount, topSlot, total }) {
+function HeatmapPonsel({ matrix, maxCount, total }) {
   const jumlah = (day, slot) => matrix[day]?.[slot] || 0;
   const slotTotals = TIME_SLOTS.map((slot) => DAYS_OF_WEEK.reduce((sum, day) => sum + jumlah(day, slot), 0));
   const dayTotals = DAYS_OF_WEEK.map((day) => TIME_SLOTS.reduce((sum, slot) => sum + jumlah(day, slot), 0));
@@ -175,9 +175,8 @@ function HeatmapPonsel({ matrix, maxCount, topSlot, total }) {
             <tr key={slot}>
               <th scope="row">
                 {slot}
-                <small className={`block text-[11.5px] ${slot === topSlot ? 'font-semibold text-ink' : 'font-normal text-muted'}`}>
-                  {slotHoursShort(slot)} · {slotTotals[i]}
-                </small>
+                <small className="block text-[11.5px] font-normal text-muted">{slotHoursShort(slot)}</small>
+                <small className="block text-[11.5px] font-normal text-ink">{slotTotals[i]} pesanan</small>
               </th>
               {DAYS_OF_WEEK.map((day) => {
                 const count = jumlah(day, slot);
@@ -200,7 +199,6 @@ function HeatmapPonsel({ matrix, maxCount, topSlot, total }) {
           </tr>
         </tfoot>
       </table>
-      <p className="mt-2 text-[12.5px] text-muted">Di bawah nama blok: jam (WIB) dan total pesanan blok itu.</p>
     </div>
   );
 }
@@ -570,12 +568,7 @@ function AnalyticsContent({ storeName }) {
                   topSlot={busyTime.topSlots.length === 1 ? busyTime.topSlots[0] : null}
                   total={total}
                 />
-                <HeatmapPonsel
-                  matrix={heatmapMatrix}
-                  maxCount={maxOrderCount}
-                  topSlot={busyTime.topSlots.length === 1 ? busyTime.topSlots[0] : null}
-                  total={total}
-                />
+                <HeatmapPonsel matrix={heatmapMatrix} maxCount={maxOrderCount} total={total} />
                 <DetailJam
                   hours={summary?.busy_hours_distribution || []}
                   dari={summary?.first_order_date}
