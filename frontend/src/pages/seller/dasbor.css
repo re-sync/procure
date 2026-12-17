@@ -105,6 +105,12 @@ html:not(.dark) .dasbor-v7 textarea { background: rgb(var(--card)); }
   .dasbor-v7 > div:first-child select { padding-left: 13px; }
 }
 
+/* Label batang 7 hari: hari dan tanggal ditumpuk, karena satu kolom hanya 27 sampai 33 px
+   (di 360 px jarak antar label tinggal 1 px, di 375 px 3 px) */
+@media (max-width: 379px) {
+  .dasbor-v7 .v7-hari span { display: block; line-height: 1.25; }
+}
+
 @media (max-width: 359px) {
   .dasbor-v7 .v7-heat-ponsel thead td:first-child { width: 64px; }
   .dasbor-v7 .v7-heat-ponsel thead th { font-size: 11.5px; letter-spacing: -0.02em; }
