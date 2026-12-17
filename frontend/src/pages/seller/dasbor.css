@@ -88,8 +88,21 @@ html:not(.dark) .dasbor-v7 textarea { background: rgb(var(--card)); }
   background: repeating-linear-gradient(135deg, rgb(var(--page) / 0.55) 0 4px, transparent 4px 8px);
 }
 
+/* Heatmap ponsel (sumbu dibalik): kolom label tetap, tujuh hari berbagi sisa lebar */
+.dasbor-v7 .v7-heat-ponsel { table-layout: fixed; border-spacing: 3px; }
+.dasbor-v7 .v7-heat-ponsel thead td:first-child { width: 72px; }
+.dasbor-v7 .v7-heat-ponsel th { font-size: 12.5px; }
+.dasbor-v7 .v7-heat-ponsel tbody th { padding-right: 2px; font-size: 13px; line-height: 1.25; }
+.dasbor-v7 .v7-heat-ponsel td { height: 42px; border-radius: 9px; font-size: 13px; }
+.dasbor-v7 .v7-heat-ponsel tfoot th { font-size: 13px; font-weight: 500; color: rgb(var(--muted)); }
+
+@media (max-width: 359px) {
+  .dasbor-v7 .v7-heat-ponsel thead td:first-child { width: 64px; }
+  .dasbor-v7 .v7-heat-ponsel thead th { font-size: 11.5px; letter-spacing: -0.02em; }
+  .dasbor-v7 .v7-heat-ponsel td { font-size: 12.5px; }
+}
+
 @media (max-width: 640px) {
   .dasbor-v7 .v7-utama,
   .dasbor-v7 .v7-rinci { padding: 16px; border-radius: 22px; }
-  .dasbor-v7 .v7-heat { min-width: 520px; }
 }

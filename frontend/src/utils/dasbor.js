@@ -40,6 +40,13 @@ export function slotHours(slot) {
   return TIME_SLOT_DESCRIPTIONS[slot].replaceAll(':', '.').split(' - ');
 }
 
+/** "Malam" menjadi "18–23", untuk label sempit di ponsel */
+export function slotHoursShort(slot) {
+  return slotHours(slot)
+    .map((jam) => jam.split('.')[0])
+    .join('–');
+}
+
 /**
  * Saran minggu ini dari data seluruh toko (tanpa filter). Maksimal tiga:
  * jam ramai, paket combo, dan menu yang perlu dicek.
