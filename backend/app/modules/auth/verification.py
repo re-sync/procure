@@ -49,8 +49,21 @@ def store_is_public(session: Session, store: Store) -> bool:
     return bool(owner and owner.email_verified_at)
 
 
+_BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+def _sent_at_wib() -> str:
+    t = datetime.now(timezone(timedelta(hours=7)))
+    return f"{t.day} {_BULAN[t.month - 1]} {t.year}, {t:%H.%M} WIB"
+
+
 def _build_email(user: User, link: str) -> tuple[str, str, str]:
     name = html.escape(user.full_name or "")
+    # Gmail menggabungkan email bersubjek sama jadi satu thread dan menyembunyikan bagian yang
+    # identik dengan email sebelumnya di balik tombol "...". Waktu kirim + penanda acak di akhir
+    # membuat tiap email unik, sehingga tombol verifikasi tidak ikut disembunyikan.
+    sent_at = _sent_at_wib()
+    unique = secrets.token_hex(6)
     safe_link = html.escape(link, quote=True)
     settings = get_settings()
     ttl = settings.EMAIL_VERIFY_TOKEN_TTL_HOURS
@@ -61,6 +74,7 @@ def _build_email(user: User, link: str) -> tuple[str, str, str]:
         f"Klik tautan ini untuk memverifikasi email dan mengaktifkan tokomu di By:\n{link}\n\n"
         f"Tautan berlaku {ttl} jam dan hanya bisa dipakai sekali.\n"
         "Kalau kamu tidak mendaftar di By, abaikan email ini.\n"
+        f"Dikirim {sent_at}.\n"
     )
     body = f"""<!doctype html>
 <html><body style="margin:0;padding:24px 12px;background:#FAF7F0;font-family:Inter,Arial,sans-serif;color:#1C1A17">
@@ -71,9 +85,11 @@ def _build_email(user: User, link: str) -> tuple[str, str, str]:
     <p style="margin:0 0 20px;font-size:15px;line-height:1.5">Klik tombol di bawah untuk memverifikasi email dan mengaktifkan tokomu di By.</p>
     <p style="margin:0 0 24px"><a href="{safe_link}" style="display:inline-block;background:#1C1A17;color:#FAF7F0;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600;font-size:14px">Verifikasi email</a></p>
     <p style="margin:0 0 8px;font-size:12px;color:#6E685F">Tautan berlaku {ttl} jam dan hanya bisa dipakai sekali.</p>
-    <p style="margin:0;font-size:12px;color:#6E685F">Kalau kamu tidak mendaftar di By, abaikan email ini.</p>
+    <p style="margin:0 0 8px;font-size:12px;color:#6E685F">Kalau kamu tidak mendaftar di By, abaikan email ini.</p>
+    <p style="margin:0;font-size:11px;color:#9C968B">Dikirim {sent_at}</p>
     </div>
   </div>
+  <div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:#FAF7F0">ref {unique}</div>
 </body></html>"""
     return subject, body, text
 
