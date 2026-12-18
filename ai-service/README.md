@@ -9,6 +9,7 @@ Layanan AI berbasis FastAPI untuk platform katalog dan pencatatan pesanan multi-
 | Pemeriksaan status layanan | `GET /health` | Endpoint health check |
 
 Dokumentasi API interaktif dapat diakses melalui `/docs` (Swagger UI). Spesifikasi API tersedia dalam `docs/openapi.json`, sedangkan dokumentasi tambahan terkait rekomendasi produk tersedia dalam `docs/api_contract_recom.md`.
+Dokumentasi API interaktif (Swagger UI) tersedia di `/docs` saat layanan dijalankan lokal. Di produksi `/docs` sengaja ditutup (lihat 9.6), sehingga spesifikasi API tersedia sebagai file `docs/openapi.json`, sedangkan dokumentasi tambahan rekomendasi produk ada di `docs/api_contract_recommendation.md`.
 
 ## Library dan Dependensi
 
@@ -95,9 +96,7 @@ hanya berasal dari toko seeder dan data v1.
 dihitung mundur dari waktu seeder dijalankan, dan status pesanan yang berumur
 satu hari atau kurang dipilih dengan bobot berbeda. Menjalankan ulang di hari lain
 menghasilkan susunan pesanan, cutoff, dan soal uji yang berbeda, sehingga angka bisa
-bergeser. Semua angka di README ini dihitung dari snapshot database per 5 Des 2026
-(`seed_work_5des.db`, salinan lokal dari `seed_work.db` hasil seeder backend;
-isinya sama, tidak di-commit).
+bergeser. Semua angka di README ini dihitung dari snapshot database per 5 Des 2026.
 
 Seluruh data bersifat dummy, bukan data operasional nyata.
 
@@ -332,8 +331,8 @@ Model terpilih adalah Item-Based Cosine (tetangga=4), lihat bagian 4.
 
 Alasan memilih JSON dan bukan joblib:
 
-- **Tidak bergantung versi.** Python lokal 3.12.10 dan Docker 3.11, sedangkan file
-  joblib terikat versi Python dan scikit-learn.
+- **Tidak bergantung versi.** Python lokal dan server produksi 3.12, sedangkan
+  `Dockerfile` memakai 3.11. File joblib terikat versi Python dan scikit-learn.
 - **Aman dimuat.** Memuat joblib bisa menjalankan kode; JSON hanya data.
 - **Layanan ringan.** Layanan hanya butuh numpy, tanpa pandas dan scikit-learn.
 
@@ -368,8 +367,9 @@ versi 0.2). Jika `AI_SERVICE_KEY` diisi, header `X-API-Key` wajib dikirim.
 | 503 | Artefak belum termuat |
 | 500 | Kesalahan server tak terduga |
 
-Endpoint lain: `GET /health` dan dokumentasi Swagger di `/docs`. Batas waktu
-panggilan rekomendasi 2 detik (promo 20 detik).
+Endpoint lain: `GET /health` (tanpa autentikasi) dan Swagger di `/docs`
+(hanya lokal; di produksi ditutup, lihat 9.6). Batas waktu panggilan rekomendasi
+2 detik (promo 20 detik).
 
 ### 9.5 Pelatihan artefak
 
@@ -380,20 +380,88 @@ otomatis, sengaja, karena data dummy bersifat statis.
 
 ### 9.6 Hosting
 
-[ISI: platform, URL layanan AI, URL aplikasi, tanggal deploy, env yang dipakai,
-cara cek, apakah /docs publik]
+| Item | Keterangan |
+|---|---|
+| Platform | VPS IDCloudHost (Jakarta), Ubuntu 26.04 LTS, 2 vCPU, RAM 2 GB |
+| URL aplikasi | https://pakaiby.com |
+| URL layanan AI | https://pakaiby.com/ai |
+| Tanggal deploy | [ISI: tanggal deploy] |
+| Runtime | Python 3.12 (virtualenv dibuat dengan `uv`), dijalankan sebagai service systemd `pakaiby-ai` |
+
+**Arsitektur singkat.** Layanan AI berjalan di `127.0.0.1:8001` dan tidak dibuka
+langsung ke internet. Caddy menjadi reverse proxy dengan HTTPS otomatis (Let's
+Encrypt) dan meneruskan `https://pakaiby.com/ai/*` ke layanan ini dengan awalan
+`/ai` dihapus. Firewall hanya membuka port 22, 80, dan 443.
+
+**Endpoint**
+
+| Method | Path publik | Fungsi | Autentikasi |
+|---|---|---|---|
+| GET | `/ai/health` | Cek status layanan | Tidak perlu |
+| POST | `/ai/v1/promo` | Generate teks promosi (Gemini, cadangan template) | Header `X-API-Key` |
+| POST | `/ai/v1/recommend` | Rekomendasi produk | Header `X-API-Key` |
+
+**Environment variable** (nilai hanya ada di file `.env` server dengan izin 600,
+tidak pernah di repositori)
+
+| Variabel | Keterangan |
+|---|---|
+| `AI_SERVICE_KEY` | Kunci antar-layanan; backend wajib mengirimnya di header `X-API-Key`. Nilainya sama dengan `AI_SERVICE_KEY` di backend |
+| `GEMINI_API_KEY` | API key Gemini untuk fitur promosi |
+| `GEMINI_MODEL` | Model Gemini (produksi: `gemini-3.8-flash`); boleh beberapa model dipisah koma sebagai cadangan |
+| `GEMINI_TIMEOUT_S` | Batas waktu per panggilan model (produksi: 15 detik) |
+
+Di sisi backend: `AI_SERVICE_URL=https://pakaiby.com/ai` dan `AI_SERVICE_KEY`
+(nilai sama). Timeout backend untuk promosi minimal 20 detik karena satu
+permintaan promosi dibatasi 18 detik di layanan AI.
+
+**Cara cek**
+
+```bash
+curl https://pakaiby.com/ai/health
+```
+
+Respons sehat berisi `"gemini_key_set": true` dan `"recommender_ready": true`.
+Perlu dicatat, `recommender_ready` hanya memeriksa bahwa modul rekomendasi ada,
+bukan bahwa artefak sudah termuat atau suatu toko dikenal. Permintaan ke
+`/ai/v1/promo` atau `/ai/v1/recommend` tanpa `X-API-Key` yang benar ditolak
+dengan `401`.
+
+**Apakah `/docs` publik?** Tidak. Di produksi, `/ai/docs`, `/ai/redoc`, dan
+`/ai/openapi.json` sengaja diblokir (404) agar struktur API tidak bisa dipetakan
+pihak luar. Swagger tersedia saat layanan dijalankan lokal.
 
 ### 9.7 Pengujian
 
-- Tes otomatis layanan AI: 62 lulus (`python -m pytest -q` dari folder `ai-service`),
-  termasuk 15 tes untuk rekomendasi. Tes backend: 51 lulus.
-- Dari sisi backend, Pizza Gaza demo tidak mengembalikan 404, serta fallback dan
-  cosine berfungsi.
-- Skenario end-to-end di layanan hidup: [ISI: menyusul].
+- Tes otomatis layanan AI: 62 lulus (`python -m pytest -q` dari folder
+  `ai-service`), termasuk 15 tes untuk rekomendasi. Tes backend: 51 lulus.
+- Uji lokal dari backend: Pizza Gaza demo tidak mengembalikan 404, serta fallback
+  dan cosine berfungsi.
+
+**Uji online (18 Des 2026, dilaporkan tim Full Stack):**
+
+| Skenario | Hasil |
+|---|---|
+| `GET /ai/health` | Mengembalikan JSON sehat |
+| Generate promosi dari dasbor toko demo | Lulus; teks berasal dari Gemini |
+| Event VIEW dari aplikasi | Tercatat, dan backend memanggil `/v1/recommend` (jalur layanan AI aktif, bukan joblib lama) |
+| `/v1/recommend` untuk toko yang dibuat di produksi | **Belum sesuai harapan:** layanan AI membalas `404 store_id tidak dikenal model`. Aplikasi tetap berjalan memakai `POPULARITY_FALLBACK` di backend, tanpa galat |
+
+Penyebab 404: artefak dilatih dengan ID toko dari data seeder dan database demo,
+sehingga toko yang dibuat belakangan tidak dikenal. Perilaku 404 untuk toko tak
+dikenal sesuai kontrak; yang kurang adalah artefak belum memuat toko produksi.
+Tindak lanjut: artefak dilatih ulang dengan toko produksi, lalu pengujian diulang.
+
+Belum diuji di layanan online: rekomendasi dengan riwayat sesi, pembuangan produk
+yang sudah dibeli atau ada di keranjang, input salah (`422`), dan layanan AI mati
+total. [ISI: hasil setelah artefak dilatih ulang]
 
 ### 9.8 Pengembangan lanjut
 
-Belum dikerjakan: pelatihan otomatis terjadwal, pelatihan langsung dari PostgreSQL, dan memuat ulang artefak tanpa restart layanan.
+- Melatih ulang artefak dengan toko produksi, dan menangani toko baru yang belum
+  ada di artefak (cold start). Belum dikerjakan.
+- Pelatihan otomatis terjadwal, pelatihan langsung dari PostgreSQL, dan memuat
+  ulang artefak tanpa restart layanan. Belum dikerjakan.
 
 # Bagian B. Generator Teks Promosi (Gemini)
 
