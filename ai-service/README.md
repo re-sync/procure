@@ -43,7 +43,7 @@ Dependensi layanan AI dikelola melalui `requirements.txt`. Library pengembangan 
 
 # Bagian A. Rekomendasi Produk
 
-## 1. Masalah yang Diselesaikan
+## A1. Masalah yang Diselesaikan
 
 Konsumen yang membuka halaman toko menghadapi 100+ produk, sehingga sulit
 menemukan menu yang cocok. Seller juga kehilangan peluang penjualan tambahan
@@ -62,7 +62,7 @@ Tiga pendekatan dibandingkan dengan metrik dan skema yang sama: popularitas
 Satu metode tambahan di luar rencana awal, co-occurrence P(B/A), ikut dibandingkan
 sebagai pembanding.
 
-## 2. Sumber Data
+## A2. Sumber Data
 
 | Sumber | Kegunaan |
 |---|---|
@@ -100,7 +100,7 @@ bergeser. Semua angka di README ini dihitung dari snapshot database per 5 Des 20
 
 Seluruh data bersifat dummy, bukan data operasional nyata.
 
-## 3. Tahap Preprocessing
+## A3. Tahap Preprocessing
 
 Dikerjakan di `db_loader.py` (data dari database), `recsys/data.py` (data v1 dari
 JSON), dan `recsys/features.py`, dengan urutan:
@@ -132,7 +132,7 @@ JSON), dan `recsys/features.py`, dengan urutan:
    di matriks (`reindex`), sehingga ukuran matriks tetap sama dan produk itu tetap
    menjadi kandidat di urutan bawah.
 
-## 4. Model dan Evaluasi
+## A4. Model dan Evaluasi
 
 | Model | Ringkasan |
 |---|---|
@@ -236,7 +236,7 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
 - Skor tinggi di dataset utama menunjukkan pipeline mampu menemukan pola kombo yang
   ditanam seeder. Itu bukan bukti performa pada data Pizza Gaza sungguhan.
 
-## 5. Keputusan
+## A5. Keputusan
 
 | Keputusan | Alasan |
 |---|---|
@@ -251,7 +251,7 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
 | Hasil dataset v1 dilaporkan gabungan dan per toko | Toko kecil (15 produk) membuat angka gabungan terlihat lebih tinggi |
 | Layanan hanya membuang `exclude_product_ids` kiriman backend | Kebijakan produk yang dibuang diatur backend; layanan tidak menyimpan status |
 
-## 6. Keterbatasan
+## A6. Keterbatasan
 
 - Data sintetis dan kecil. Pada data v1, produk di tiap pesanan dipilih acak
   seragam sehingga hampir tidak ada pola selera. Pada toko seeder, pola kombo
@@ -279,7 +279,7 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
   pesanan, sedangkan baseline yang dievaluasi di sini menghitung baris item dari
   data latih tanpa pesanan DITOLAK.
 
-## 7. Cara Menjalankan
+## A7. Cara Menjalankan
 
 Dari folder `ai-service` dengan virtual environment aktif:
 
@@ -293,9 +293,9 @@ Dari folder `ai-service` dengan virtual environment aktif:
 ID toko 8 menu dicari dengan:
 `select store_id, count(*) from products group by store_id having count(*)=8`.
 
-## 9. Layanan Inferensi Rekomendasi
+## A8. Layanan Inferensi Rekomendasi
 
-### 9.1 Alur
+### A8.1 Alur
 
 Model dilatih offline, disimpan sebagai satu file artefak, lalu dimuat layanan AI
 (FastAPI) saat start. Layanan AI terpisah dari backend, sesuai Project Plan.
@@ -315,7 +315,7 @@ Cara membedakannya adalah memeriksa log layanan AI: harus ada `POST /v1/recommen
 Di mode production backend, `AI_SERVICE_URL` wajib `https://` dan `AI_SERVICE_KEY`
 minimal 32 karakter.
 
-### 9.2 Artefak dan alasan memakai JSON
+### A8.2 Artefak dan alasan memakai JSON
 
 Artefak adalah satu file JSON berisi, per toko (`store_id`): daftar `product_ids`,
 matriks kemiripan (similarity), dan popularitas. Isinya mencakup 4 toko:
@@ -338,7 +338,7 @@ Alasan memilih JSON dan bukan joblib:
 
 Format artefak tidak disyaratkan oleh rubrik; ini keputusan teknis tim.
 
-### 9.3 Modul inferensi
+### A8.3 Modul inferensi
 
 `recsys/inference.py`:
 `recommend(store_id, k, session_events, purchased_product_ids, exclude_product_ids)`
@@ -354,7 +354,7 @@ mengembalikan `(strategy_used, [(product_id, score)])`.
 - Toko tidak dikenal memunculkan `KeyError`; artefak belum termuat memunculkan
   `RuntimeError`.
 
-### 9.4 Endpoint
+### A8.4 Endpoint
 
 `POST /v1/recommend` (rincian field ada di `docs/api_contract_recommendation.md`,
 versi 0.2). Jika `AI_SERVICE_KEY` diisi, header `X-API-Key` wajib dikirim.
@@ -371,14 +371,14 @@ Endpoint lain: `GET /health` (tanpa autentikasi) dan Swagger di `/docs`
 (hanya lokal; di produksi ditutup, lihat 9.6). Batas waktu panggilan rekomendasi
 2 detik (promo 20 detik).
 
-### 9.5 Pelatihan artefak
+### A8.5 Pelatihan artefak
 
 Artefak dilatih dengan `train_artifacts.py`, yang menerima satu atau beberapa database
 SQLite lewat argumen. Pelatihan memakai semua pesanan valid tanpa split uji,
 karena artefak ini untuk layanan, bukan evaluasi. Pelatihan dijalankan manual dan belum
 otomatis, sengaja, karena data dummy bersifat statis.
 
-### 9.6 Hosting
+### A8.6 Hosting
 
 | Item | Keterangan |
 |---|---|
@@ -431,7 +431,7 @@ dengan `401`.
 `/ai/openapi.json` sengaja diblokir (404) agar struktur API tidak bisa dipetakan
 pihak luar. Swagger tersedia saat layanan dijalankan lokal.
 
-### 9.7 Pengujian
+### A8.7 Pengujian
 
 - Tes otomatis layanan AI: 62 lulus (`python -m pytest -q` dari folder
   `ai-service`), termasuk 15 tes untuk rekomendasi. Tes backend: 51 lulus.
@@ -456,7 +456,7 @@ Belum diuji di layanan online: rekomendasi dengan riwayat sesi, pembuangan produ
 yang sudah dibeli atau ada di keranjang, input salah (`422`), dan layanan AI mati
 total. [ISI: hasil setelah artefak dilatih ulang]
 
-### 9.8 Pengembangan lanjut
+### A8.8 Pengembangan lanjut
 
 - Melatih ulang artefak dengan toko produksi, dan menangani toko baru yang belum
   ada di artefak (cold start). Belum dikerjakan.
