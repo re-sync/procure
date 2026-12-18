@@ -96,7 +96,8 @@ dihitung mundur dari waktu seeder dijalankan, dan status pesanan yang berumur
 satu hari atau kurang dipilih dengan bobot berbeda. Menjalankan ulang di hari lain
 menghasilkan susunan pesanan, cutoff, dan soal uji yang berbeda, sehingga angka bisa
 bergeser. Semua angka di README ini dihitung dari snapshot database per 5 Des 2026
-(`seed_work_5des.db`, tidak di-commit).
+(`seed_work_5des.db`, salinan lokal dari `seed_work.db` hasil seeder backend;
+isinya sama, tidak di-commit).
 
 Seluruh data bersifat dummy, bukan data operasional nyata.
 
@@ -236,11 +237,11 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
 - Skor tinggi di dataset utama menunjukkan pipeline mampu menemukan pola kombo yang
   ditanam seeder. Itu bukan bukti performa pada data Pizza Gaza sungguhan.
 
-## 5. Keputusan dan Asumsi
+## 5. Keputusan
 
 | Keputusan | Alasan |
 |---|---|
-| Data model dibaca dari `procura.db`, bukan JSON | Arahan tim Data Science; database adalah sumber yang sama dengan backend |
+| Data model dibaca dari `procura.db` | Arahan tim Data Science; database adalah sumber yang sama dengan backend |
 | Dataset utama = toko seeder 8 menu, data v1 sebagai pembanding | Hanya toko seeder yang memuat pola pembelian yang bisa dipelajari |
 | Satuan evaluasi = sesi (bukan konsumen), split waktu per pesanan | Aplikasi tidak punya akun konsumen, dan di dataset satu pesanan = satu `sesi_id` |
 | Pembelian DITOLAK dibuang, event-nya dipertahankan | Penolakan oleh seller bukan perubahan minat konsumen |
@@ -292,6 +293,107 @@ Dari folder `ai-service` dengan virtual environment aktif:
 
 ID toko 8 menu dicari dengan:
 `select store_id, count(*) from products group by store_id having count(*)=8`.
+
+## 9. Layanan Inferensi Rekomendasi
+
+### 9.1 Alur
+
+Model dilatih offline, disimpan sebagai satu file artefak, lalu dimuat layanan AI
+(FastAPI) saat start. Layanan AI terpisah dari backend, sesuai Project Plan.
+Frontend tidak memanggil layanan ini langsung.
+
+1. Konsumen membuka halaman toko, lalu frontend meminta rekomendasi ke backend.
+2. Backend memanggil `POST /v1/recommend` di layanan AI (lewat env `AI_SERVICE_URL`)
+   dengan ID toko, jumlah k, event sesi, produk yang sudah dibeli, dan produk yang
+   harus dikecualikan.
+3. Layanan AI mengembalikan `strategy_used` dan daftar produk beserta skor.
+4. Jika layanan AI gagal atau lambat, backend jatuh ke popularitas miliknya sendiri.
+
+Backend punya dua jalur lewat `AI_SERVICE_URL`: terisi berarti memanggil layanan AI,
+kosong berarti memakai model joblib lama. Respons jalur joblib tetap bertuliskan
+`ITEM_BASED_COSINE`, sehingga dari respons saja kedua jalur tidak bisa dibedakan.
+Cara membedakannya adalah memeriksa log layanan AI: harus ada `POST /v1/recommend`.
+Di mode production backend, `AI_SERVICE_URL` wajib `https://` dan `AI_SERVICE_KEY`
+minimal 32 karakter.
+
+### 9.2 Artefak dan alasan memakai JSON
+
+Artefak adalah satu file JSON berisi, per toko (`store_id`): daftar `product_ids`,
+matriks kemiripan (similarity), dan popularitas. Isinya mencakup 4 toko:
+
+| Toko | Produk |
+|---|---|
+| `aaaaaaaa` | 106 |
+| `bbbbbbbb` | 15 |
+| `eb823b48` | 8 |
+| `4e2d5c76-251c-4c97-ba1e-cf77f5d4fe2f` (Pizza Gaza demo) | 8 |
+
+Model terpilih adalah Item-Based Cosine (tetangga=4), lihat bagian 4.
+
+Alasan memilih JSON dan bukan joblib:
+
+- **Tidak bergantung versi.** Python lokal 3.12.10 dan Docker 3.11, sedangkan file
+  joblib terikat versi Python dan scikit-learn.
+- **Aman dimuat.** Memuat joblib bisa menjalankan kode; JSON hanya data.
+- **Layanan ringan.** Layanan hanya butuh numpy, tanpa pandas dan scikit-learn.
+
+Format artefak tidak disyaratkan oleh rubrik; ini keputusan teknis tim.
+
+### 9.3 Modul inferensi
+
+`recsys/inference.py`:
+`recommend(store_id, k, session_events, purchased_product_ids, exclude_product_ids)`
+mengembalikan `(strategy_used, [(product_id, score)])`.
+
+- `strategy_used`: `ITEM_BASED_COSINE` bila ada riwayat, `POPULARITY_FALLBACK` bila tidak.
+- Bobot event: VIEW 1, ADD_TO_CART 3, pembelian 5. Nilai ini disalin dari
+  `config.py` dan harus tetap sama dengan bobot saat pelatihan.
+- Produk dalam `purchased_product_ids` dan `exclude_product_ids` tidak pernah muncul.
+- Produk atau event yang tidak dikenal diabaikan.
+- Jika kandidat dengan skor > 0 kurang dari k, sisanya diisi skor 0 dan diurutkan
+  menurut popularitas.
+- Toko tidak dikenal memunculkan `KeyError`; artefak belum termuat memunculkan
+  `RuntimeError`.
+
+### 9.4 Endpoint
+
+`POST /v1/recommend` (rincian field ada di `docs/api_contract_recommendation.md`,
+versi 0.2). Jika `AI_SERVICE_KEY` diisi, header `X-API-Key` wajib dikirim.
+
+| Status | Arti |
+|---|---|
+| 200 | Berhasil |
+| 404 | Toko tidak dikenal |
+| 422 | Input tidak valid |
+| 503 | Artefak belum termuat |
+| 500 | Kesalahan server tak terduga |
+
+Endpoint lain: `GET /health` dan dokumentasi Swagger di `/docs`. Batas waktu
+panggilan rekomendasi 2 detik (promo 20 detik).
+
+### 9.5 Pelatihan artefak
+
+Artefak dilatih dengan `train_artifacts.py`, yang menerima satu atau beberapa database
+SQLite lewat argumen. Pelatihan memakai semua pesanan valid tanpa split uji,
+karena artefak ini untuk layanan, bukan evaluasi. Pelatihan dijalankan manual dan belum
+otomatis, sengaja, karena data dummy bersifat statis.
+
+### 9.6 Hosting
+
+[ISI: platform, URL layanan AI, URL aplikasi, tanggal deploy, env yang dipakai,
+cara cek, apakah /docs publik]
+
+### 9.7 Pengujian
+
+- Tes otomatis layanan AI: 62 lulus (`python -m pytest -q` dari folder `ai-service`),
+  termasuk 15 tes untuk rekomendasi. Tes backend: 51 lulus.
+- Dari sisi backend, Pizza Gaza demo tidak mengembalikan 404, serta fallback dan
+  cosine berfungsi.
+- Skenario end-to-end di layanan hidup: [ISI: menyusul].
+
+### 9.8 Pengembangan lanjut
+
+Belum dikerjakan: pelatihan otomatis terjadwal, pelatihan langsung dari PostgreSQL, dan memuat ulang artefak tanpa restart layanan.
 
 # Bagian B. Generator Teks Promosi (Gemini)
 
