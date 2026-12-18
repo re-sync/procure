@@ -1,8 +1,14 @@
-# Layanan AI Rekomendasi Produk (Procura, tim A26-CS051)
+# Layanan AI Procura: Rekomendasi Produk dan Teks Promosi (Tim A26-CS051)
 
-Modul rekomendasi untuk platform katalog dan pencatatan pesanan multi-seller
-(prototype/MVP, data dummy) milik UMKM Pizza Gaza (pizza dan frozen food).
-Folder ini berisi paket `recsys` (data, model, evaluasi) dan tes.
+Layanan AI berbasis FastAPI untuk platform katalog dan pencatatan pesanan multi-seller Procura (prototype/MVP) pada UMKM Pizza Gaza. Layanan ini menyediakan dua fitur AI:
+
+| Fitur | Endpoint | Dokumentasi |
+|---|---|---|
+| Rekomendasi produk berbasis machine learning | `POST /v1/recommend` | Bagian A |
+| Generator teks promosi berbasis Gemini | `POST /v1/promo` | Bagian B |
+| Pemeriksaan status layanan | `GET /health` | Endpoint health check |
+
+Dokumentasi API interaktif dapat diakses melalui `/docs` (Swagger UI). Spesifikasi API tersedia dalam `docs/openapi.json`, sedangkan dokumentasi tambahan terkait rekomendasi produk tersedia dalam `docs/api_contract_recom.md`.
 
 ## 1. Masalah yang Diselesaikan
 
@@ -244,3 +250,183 @@ Dari folder `ai-service` dengan virtual environment aktif:
 
 ID toko 8 menu dicari dengan:
 `select store_id, count(*) from products group by store_id having count(*)=8`.
+
+# Bagian B. Generator Teks Promosi (Gemini)
+
+## B1. Masalah yang Diselesaikan
+
+Seller UMKM perlu menulis teks promosi secara manual untuk WhatsApp, Instagram, Facebook, dan TikTok. Proses ini memakan waktu, sementara teks yang dibuat model bahasa generatif berisiko salah menyebut nama atau harga produk maupun menambahkan klaim yang tidak diberikan.
+
+Fitur ini menghasilkan teks promosi berdasarkan data katalog (nama, harga, deskripsi, dan foto opsional), kemudian memvalidasi hasilnya terhadap data tersebut. Seller tetap dapat mengedit dan menyalin teks sebelum menggunakannya. Fitur ini **tidak melakukan posting otomatis** ke media sosial.
+
+## B2. Sumber
+
+| Sumber | Kegunaan |
+|---|---|
+| Gemini API melalui Google AI Studio (tier gratis) | Menghasilkan teks promosi |
+| Model utama `gemini-3.5-flash-lite`; model cadangan `gemini-3.6-flash` dan `gemini-3.8-flash` | Urutan model yang dicoba oleh layanan |
+| `analytics/data/synthetic_dataset.json` (data dummy tim Data Science yang mengacu pada katalog publik Pizza Gaza) | Sumber produk untuk pengujian |
+| Foto uji | Digunakan untuk menguji input foto; sumber foto belum dicantumkan karena belum terkonfirmasi |
+
+Seluruh data produk yang digunakan dalam pengujian bersifat dummy. Versi library mengikuti lingkungan Python yang digunakan untuk menjalankan layanan.
+
+## B3. Cara Kerja
+
+1. **Validasi input.** Jumlah produk harus 1–10. Nama produk wajib diisi dan harga harus berupa bilangan bulat dalam rupiah. Kanal dan gaya harus menggunakan pilihan yang telah ditentukan. Foto bersifat opsional, maksimal 3 file dengan format JPEG, PNG, atau WebP dan ukuran maksimal 2 MB per file. Input yang tidak valid menghasilkan `422`.
+2. **Penyusunan prompt.** Instruksi utama dilengkapi contoh *few-shot* untuk produk pizza dan non-pizza. Model harus mempertahankan nama serta harga sesuai data, tidak menambahkan produk, harga, diskon, atau klaim yang tidak diberikan, dan hanya menggunakan informasi yang tersedia dari deskripsi atau foto. Lokasi dan hashtag merek hanya boleh digunakan jika informasinya diberikan.
+3. **Pemanggilan Gemini.** Layanan mencoba model secara berurutan ketika model sebelumnya gagal digunakan, misalnya karena layanan sibuk atau kuota. Batas waktu yang dikonfigurasi adalah 15 detik per model dan anggaran total 18 detik.
+4. **Validasi keluaran.** Hasil diperiksa untuk memastikan nama dan harga sesuai data serta format mengikuti kanal yang dipilih:
+   - WhatsApp Status: maksimal 4 baris dan tanpa hashtag.
+   - Instagram Caption: 3–5 hashtag.
+   - Facebook Post: maksimal 2 hashtag.
+   - TikTok Caption: maksimal 2 baris, 150 karakter, dan 2–4 hashtag.
+5. **Percobaan ulang.** Jika hasil tidak memenuhi pemeriksaan, model diberi umpan balik dan diminta menghasilkan teks sekali lagi.
+6. **Template cadangan.** Jika Gemini gagal, API key tidak tersedia, waktu habis, atau hasil tetap tidak lolos validasi, layanan mengembalikan teks dari template. Respons tetap `200` dengan `source: "template"` dan alasan pada `warnings`.
+
+## B4. Evaluasi
+
+### Tes otomatis
+
+Sebanyak **62 tes otomatis lulus** pada pengujian terakhir:
+
+| File tes | Jumlah tes | Fokus |
+|---|---:|---|
+| `tests/test_api.py` | 47 | Endpoint dan validasi API; pemanggilan Gemini menggunakan mock |
+| `tests/test_inference.py` | 8 | Inferensi rekomendasi |
+| `tests/test_split.py` | 7 | Pembagian data dan pemeriksaan kebocoran |
+| **Total** | **62** | |
+
+Tes dapat dijalankan dengan:
+
+```bash
+python -m pytest -q
+```
+
+### Evaluasi generator promosi
+
+Evaluasi pada `scripts/evaluasi_promo.py` mencakup 20 skenario: empat kanal × tiga gaya dengan dua produk (12 skenario), satu produk (4 skenario), dan tiga produk (4 skenario).
+
+| Indikator | Hasil pengujian terakhir |
+|---|---:|
+| Keluaran yang dilayani Gemini | 20/20 |
+| Nama dan harga lolos validasi | 20/20 |
+| Format kanal lolos validasi | 20/20 |
+| Rata-rata waktu respons | sekitar 1,4 detik |
+
+Pada hasil CSV terakhir, seluruh skenario menggunakan `gemini-3.5-flash-lite`, kolom `warnings` kosong, dan validasi nama/harga serta format bernilai benar. Kolom penilaian kualitas manual (`skor_natural`, `skor_menarik`, dan `skor_sesuai_tone`) belum diisi. Karena itu, hasil tersebut menunjukkan keberhasilan pemeriksaan teknis, bukan penilaian kualitas bahasa oleh pengguna atau penilai.
+
+Temuan dari pengembangan prompt yang telah diperbaiki meliputi hashtag merek yang terbawa dari contoh *few-shot*, klaim yang tidak tersedia dalam data (misalnya “link di bio” atau “terenak”), sapaan waktu yang tidak diminta, dan penyalinan deskripsi produk secara berlebihan. Dua contoh produk non-pizza, yaitu Ayam Bakar Madu dan Dimsum Goreng, juga telah diuji secara manual; jumlah ini masih terbatas.
+
+Keluaran model generatif dapat berbeda antar-pemanggilan. Angka di atas merupakan hasil pada pengujian tersebut dan bukan jaminan bahwa semua keluaran berikutnya akan identik.
+
+## B5. Penanganan Kegagalan
+
+| Skenario | Hasil yang diharapkan |
+|---|---|
+| `GEMINI_API_KEY` tidak tersedia | Menggunakan template, respons `200`, dan mengisi `warnings` |
+| API key Gemini tidak valid | Menggunakan template, respons `200`, dan mencatat kegagalan |
+| Model sibuk atau kuota habis | Mencoba model berikutnya, lalu menggunakan template jika tetap gagal |
+| Hasil tidak sesuai format atau nama/harga | Mencoba ulang sekali, lalu menggunakan template jika tetap gagal |
+| Input tidak valid | Respons `422` |
+| `X-API-Key` salah atau tidak dikirim ketika `AI_SERVICE_KEY` diaktifkan | Respons `401` |
+| Terjadi kesalahan server yang tidak tertangani | Respons `500` |
+
+## B6. Kontrak API
+
+### `POST /v1/promo`
+
+Contoh request:
+
+```json
+{
+  "products": [
+    {
+      "name": "Pizza Margherita Klasik",
+      "price": 65000
+    }
+  ],
+  "channel": "instagram_caption",
+  "style": "promo",
+  "custom_note": "Buka sampai jam 9 malam",
+  "store_name": "Pizza Gaza",
+  "store_location": "Malang"
+}
+```
+
+Ketentuan field:
+
+- `products`: 1–10 produk. Setiap produk wajib memiliki `name` dan `price`; `description` dan `category` bersifat opsional.
+- `channel`: `whatsapp_status`, `instagram_caption`, `facebook_post`, atau `tiktok_caption`.
+- `style`: `santai`, `formal`, atau `promo`.
+- `custom_note`: opsional, maksimal 300 karakter. Informasi tambahan ini dapat digunakan dalam teks promosi.
+- `store_name`: opsional, maksimal 100 karakter. Nama toko dapat disebutkan dalam teks dan digunakan sebagai hashtag toko.
+- `store_location`: opsional, maksimal 100 karakter. Jika tidak diberikan, model tidak boleh mengarang atau menyebut lokasi.
+- `images`: opsional, maksimal 3 gambar. Setiap gambar dikirim sebagai `mime_type` dan `data` Base64 tanpa awalan data URI. Format yang didukung JPEG, PNG, dan WebP; ukuran maksimal 2 MB per gambar.
+
+Contoh respons sukses:
+
+```json
+{
+  "text": "Nikmati Pizza Margherita Klasik dengan harga Rp65.000! ...",
+  "source": "gemini",
+  "warnings": []
+}
+```
+
+`source` menunjukkan apakah teks berasal dari `gemini` atau `template`. Layanan AI ini tidak menyimpan riwayat promosi dan tidak mengakses database aplikasi; penyimpanan riwayat ditangani oleh backend.
+
+| Status | Keterangan |
+|---|---|
+| `200` | Teks berhasil dihasilkan, baik oleh Gemini maupun template |
+| `401` | API key internal `X-API-Key` tidak valid atau tidak dikirim ketika autentikasi diaktifkan |
+| `422` | Input tidak memenuhi validasi |
+| `500` | Kesalahan server yang tidak tertangani |
+
+Variabel environment:
+
+| Variabel | Fungsi |
+|---|---|
+| `GEMINI_API_KEY` | API key Gemini. Jika kosong, layanan menggunakan template cadangan |
+| `GEMINI_MODEL` | Nama model atau daftar model yang dipisahkan koma |
+| `GEMINI_TIMEOUT_S` | Batas waktu pemanggilan per model |
+| `AI_SERVICE_KEY` | Jika diisi, endpoint yang dilindungi memerlukan header `X-API-Key` yang sesuai |
+
+## B7. Menjalankan dan Skrip
+
+Dari folder `ai-service`, aktifkan virtual environment dan pasang dependensi:
+
+```bash
+pip install -r requirements.txt
+```
+
+Salin `.env.example` menjadi `.env`, lalu isi konfigurasi yang diperlukan. Untuk menjalankan layanan secara lokal:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Dokumentasi API dapat dibuka melalui `http://localhost:8000/docs`, sedangkan pemeriksaan status layanan tersedia di `http://localhost:8000/health`.
+
+Skrip pengujian dan evaluasi yang tersedia:
+
+| Skrip | Kegunaan |
+|---|---|
+| `scripts/cek_gemini.py` | Memeriksa koneksi ke Gemini |
+| `scripts/uji_promo.py` | Menguji generator teks promosi |
+| `scripts/uji_foto.py` | Menguji input foto |
+| `scripts/evaluasi_promo.py` | Menjalankan evaluasi 20 skenario dan menghasilkan CSV |
+
+Tes otomatis:
+
+```bash
+python -m pytest -q
+```
+
+## B8. Keterbatasan
+
+- Evaluasi 20 skenario terakhir seluruhnya dilayani oleh `gemini-3.5-flash-lite`; model cadangan belum dievaluasi dengan cakupan yang sama.
+- Validasi memeriksa konsistensi nama, harga, dan format kanal. Validasi tersebut tidak menjamin kualitas gaya bahasa atau kebenaran semua informasi yang ditafsirkan dari foto.
+- Contoh *few-shot* dan sebagian besar skenario pengujian masih berfokus pada produk pizza. Produk non-pizza baru diuji secara manual pada dua contoh.
+- Data yang digunakan untuk pengujian bersifat dummy sehingga hasil evaluasi belum sepenuhnya menggambarkan performa pada penggunaan seller sungguhan.
+- Penggunaan Gemini tier gratis mengikuti batas kuota dan ketentuan layanan Google. Pengujian sebaiknya tidak mengirimkan data pribadi atau data operasional yang sensitif.
+- Pemanggilan model memiliki batas waktu (*timeout*) untuk membatasi durasi proses. Namun, waktu respons tetap dapat dipengaruhi oleh kondisi layanan Gemini dan proses fallback ketika model utama mengalami kegagalan.
