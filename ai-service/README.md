@@ -10,6 +10,8 @@ Layanan AI berbasis FastAPI untuk platform katalog dan pencatatan pesanan multi-
 
 Dokumentasi API interaktif dapat diakses melalui `/docs` (Swagger UI). Spesifikasi API tersedia dalam `docs/openapi.json`, sedangkan dokumentasi tambahan terkait rekomendasi produk tersedia dalam `docs/api_contract_recom.md`.
 
+# Bagian A. Rekomendasi Produk
+
 ## 1. Masalah yang Diselesaikan
 
 Konsumen yang membuka halaman toko menghadapi 100+ produk, sehingga sulit
