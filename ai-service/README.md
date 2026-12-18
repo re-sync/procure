@@ -1,6 +1,6 @@
-# Layanan AI Procura: Rekomendasi Produk dan Teks Promosi (Tim A26-CS051)
+# Layanan AI pakaiby: Rekomendasi Produk dan Teks Promosi (Tim A26-CS051)
 
-Layanan AI berbasis FastAPI untuk platform katalog dan pencatatan pesanan multi-seller Procura (prototype/MVP) pada UMKM Pizza Gaza. Layanan ini menyediakan dua fitur AI:
+Layanan AI berbasis FastAPI untuk platform katalog dan pencatatan pesanan multi-seller pakaiby (prototype/MVP) pada UMKM Pizza Gaza. Layanan ini menyediakan dua fitur AI:
 
 | Fitur | Endpoint | Dokumentasi |
 |---|---|---|
@@ -9,6 +9,36 @@ Layanan AI berbasis FastAPI untuk platform katalog dan pencatatan pesanan multi-
 | Pemeriksaan status layanan | `GET /health` | Endpoint health check |
 
 Dokumentasi API interaktif dapat diakses melalui `/docs` (Swagger UI). Spesifikasi API tersedia dalam `docs/openapi.json`, sedangkan dokumentasi tambahan terkait rekomendasi produk tersedia dalam `docs/api_contract_recom.md`.
+
+## Library dan Dependensi
+
+### Dependensi AI Service
+
+| Library | Kegunaan |
+|---|---|
+| `fastapi` | Framework REST API |
+| `uvicorn[standard]` | Menjalankan server FastAPI |
+| `pydantic` | Validasi data request dan response |
+| `google-genai` | Integrasi Gemini API untuk generator promosi |
+| `pytest` | Pengujian otomatis |
+| `httpx` | HTTP client dan pengujian API |
+| `python-dotenv` | Membaca konfigurasi dari file `.env` |
+| `numpy` | Operasi numerik untuk kebutuhan rekomendasi |
+
+### Library Pengembangan Model Rekomendasi
+
+| Library | Versi | Kegunaan |
+|---|---|---|
+| `pandas` | 3.1.1 | Pengolahan data |
+| `numpy` | 2.5.5 | Operasi numerik dan matriks |
+| `scikit-learn` | 1.9.1 | Algoritma machine learning dan evaluasi model |
+| Jupyter Notebook | 7.6.6 | Menjalankan notebook walkthrough |
+
+**Lingkungan pengembangan:** Python 3.12.10.
+
+Dependensi layanan AI dikelola melalui `requirements.txt`. Library pengembangan model rekomendasi digunakan dalam proses preprocessing, training, evaluasi, dan walkthrough model.
+
+---
 
 # Bagian A. Rekomendasi Produk
 
@@ -206,20 +236,7 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
 - Skor tinggi di dataset utama menunjukkan pipeline mampu menemukan pola kombo yang
   ditanam seeder. Itu bukan bukti performa pada data Pizza Gaza sungguhan.
 
-## 5. Library
-
-| Library | Versi |
-|---|---|
-| Python | 3.12.10 |
-| pandas | 3.1.1 |
-| numpy | 2.5.5 |
-| scikit-learn | 1.9.1 |
-| pytest | 9.2.0 |
-| FastAPI | 0.165.0 |
-| SQLite (`sqlite3`, bawaan Python) | bawaan Python 3.12.10 |
-| Jupyter Notebook (hanya untuk membuka notebook walkthrough) | 7.6.6 |
-
-## 6. Keputusan dan Asumsi
+## 5. Keputusan dan Asumsi
 
 | Keputusan | Alasan |
 |---|---|
@@ -234,7 +251,7 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
 | Hasil dataset v1 dilaporkan gabungan dan per toko | Toko kecil (15 produk) membuat angka gabungan terlihat lebih tinggi |
 | Layanan hanya membuang `exclude_product_ids` kiriman backend | Kebijakan produk yang dibuang diatur backend; layanan tidak menyimpan status |
 
-## 7. Keterbatasan
+## 6. Keterbatasan
 
 - Data sintetis dan kecil. Pada data v1, produk di tiap pesanan dipilih acak
   seragam sehingga hampir tidak ada pola selera. Pada toko seeder, pola kombo
@@ -262,7 +279,7 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
   pesanan, sedangkan baseline yang dievaluasi di sini menghitung baris item dari
   data latih tanpa pesanan DITOLAK.
 
-## 8. Cara Menjalankan
+## 7. Cara Menjalankan
 
 Dari folder `ai-service` dengan virtual environment aktif:
 
