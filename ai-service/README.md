@@ -72,9 +72,10 @@ sebagai pembanding.
 | Seeder `backend/scripts/seed_realistic_3months.py` | Menambah simulasi 3 bulan dengan pola kombo menu untuk satu toko berisi 8 menu (180 pesanan, 884 event). Seed 42, tetapi tanggal dihitung dari waktu seeder dijalankan |
 | Katalog publik pizzagaza.com | Referensi nama dan jenis produk, bukan data latih |
 | Gemini API | Fitur generator teks promosi (modul terpisah, bukan bagian model rekomendasi) |
-| Database demo tim Full Stack (`pizza-gaza-recsys-demo.sqlite`) | Hanya untuk melatih artefak layanan, bukan untuk evaluasi. Satu toko Pizza Gaza (`4e2d5c76-...`), 8 produk, 180 pesanan (19 DITOLAK), 900 event (540 VIEW, 360 ADD_TO_CART), 1 Sep sampai 29 Nov 2026. Data pribadi dikeluarkan dan ID sesi disamarkan. Tidak di-commit |
+| Database demo tim Full Stack (`pizza-gaza-recsys-demo.sqlite`) | Melatih artefak layanan dan menjadi dataset ketiga evaluasi (hasil di A4, konfigurasi tidak disetel ulang). Satu toko Pizza Gaza (`4e2d5c76-...`), 8 produk, 180 pesanan (19 DITOLAK), 900 event (540 VIEW, 360 ADD_TO_CART), 1 Sep sampai 29 Nov 2026. Data pribadi dikeluarkan dan ID sesi disamarkan. Tidak di-commit |
+| Export data produksi (`recsys_export.sqlite`, dari tim Full Stack, 19 Des 2026) | Hanya untuk melatih artefak layanan, bukan evaluasi. Dua toko produksi (6 dan 2 produk), 8 pesanan, 12 item pesanan, 59 event (52 VIEW, 7 ADD_TO_CART). Hanya ID dan jenis event, tanpa data pribadi atau harga. Tidak di-commit |
 
-**Dua dataset dalam evaluasi:**
+**Tiga dataset dalam evaluasi:**
 
 - **Dataset utama: toko seeder (8 menu).** Dipakai untuk memilih model karena
   memuat pola pembelian yang bisa dipelajari. 161 pesanan valid (180 pesanan, 19
@@ -83,9 +84,10 @@ sebagai pembanding.
   pesanan, ±1.500 event, rentang 19 Okt sampai 18 Nov 2026. Hasil v1 dihitung dari
   file JSON DS (isinya hampir identik dengan isi `procura.db` hasil `seed_database.py`).
   Pembelian di data ini acak seragam.
+- **Dataset ketiga: toko demo (Pizza Gaza, 8 menu).** Dari database demo tim
+  Full Stack, dievaluasi tanpa setel ulang konfigurasi (hasil di A4).
 
-Artefak layanan dilatih dari `procura.db` dan database demo di atas, sedangkan angka evaluasi
-hanya berasal dari toko seeder dan data v1.
+Artefak layanan dilatih dari `procura.db`, database demo, dan export produksi di atas. Angka evaluasi berasal dari toko seeder, data v1, dan toko demo; export produksi tidak dipakai untuk evaluasi.
 
 **Cara mengulang pengisian data (dari folder `backend`, dengan venv aktif):**
 
@@ -384,7 +386,7 @@ versi 0.2). Jika `AI_SERVICE_KEY` diisi, header `X-API-Key` wajib dikirim.
 | 500 | Kesalahan server tak terduga |
 
 Endpoint lain: `GET /health` (tanpa autentikasi) dan Swagger di `/docs`
-(hanya lokal; di produksi ditutup, lihat 9.6). Batas waktu panggilan rekomendasi
+(hanya lokal; di produksi ditutup, lihat A8.6). Batas waktu panggilan rekomendasi
 2 detik (promo 20 detik).
 
 #### Penanganan kegagalan
@@ -414,6 +416,12 @@ Artefak dilatih dengan `train_artifacts.py`, yang menerima satu atau beberapa da
 SQLite lewat argumen. Pelatihan memakai semua pesanan valid tanpa split uji,
 karena artefak ini untuk layanan, bukan evaluasi. Pelatihan dijalankan manual dan belum
 otomatis, sengaja, karena data dummy bersifat statis.
+Karena pelatihan manual, toko yang dibuat setelah pelatihan belum dikenal artefak dan mendapat `404`
+dari layanan AI sampai artefak dilatih ulang dan dideploy. Selama itu backend memakai popularitasnya sendiri, sehingga halaman toko tetap tampil.
+
+Contoh menjalankan, dari folder `ai-service` (urutan argumen penting: bila ada `store_id` yang sama, database yang terakhir menimpa, jadi export produksi ditaruh paling akhir):
+
+`python train_artifacts.py ..\backend\seed_work.db <database demo> <export produksi>`
 
 ### A8.6 Hosting
 
@@ -445,7 +453,7 @@ tidak pernah di repositori)
 |---|---|
 | `AI_SERVICE_KEY` | Kunci antar-layanan; backend wajib mengirimnya di header `X-API-Key`. Nilainya sama dengan `AI_SERVICE_KEY` di backend |
 | `GEMINI_API_KEY` | API key Gemini untuk fitur promosi |
-| `GEMINI_MODEL` | Model Gemini (produksi: `gemini-3.8-flash`); boleh beberapa model dipisah koma sebagai cadangan |
+| `GEMINI_MODEL` | Model Gemini, dipisahkan koma; urutan dan isinya lihat B2 |
 | `GEMINI_TIMEOUT_S` | Batas waktu per panggilan model (produksi: 15 detik) |
 
 Di sisi backend: `AI_SERVICE_URL=https://pakaiby.com/ai` dan `AI_SERVICE_KEY`
