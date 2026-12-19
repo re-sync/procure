@@ -12,11 +12,11 @@
 [![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4+-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://supabase.com)
-[![Google Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
-[![Tests Passing](https://img.shields.io/badge/Tests-100%25_Passing-success?style=for-the-badge&logo=pytest&logoColor=white)](#-pengujian-sistem--verifikasi)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Database](https://img.shields.io/badge/Database-SQLite_%7C_PostgreSQL-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Google Gemini](https://img.shields.io/badge/Google_Gemini-AI_Copywriter-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
+
+**Aplikasi daring:** [pakaiby.com](https://pakaiby.com) (di sana produk tampil dengan nama PakaiBy)
 
 </div>
 
@@ -26,25 +26,25 @@
 
 Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi kendala biaya komisi tinggi pada platform pesan-antar makanan online (*food delivery apps*) yang mencapai 20–30%, keterbatasan pencatatan pesanan manual via obrolan WhatsApp, ketiadaan personalisasi rekomendasi menu bagi konsumen, dan sulitnya merangkai copywriting promosi yang persuasif secara konsisten.
 
-**Procura** hadir sebagai solusi web monorepo modular berkinerja tinggi yang menyediakan:
+**Procura** hadir sebagai solusi web monorepo modular yang menyediakan:
 1. **Etalase Digital Tanpa Potongan Komisi**: Konsumen dapat menelusuri menu, memfilter kategori, mencari rasa spesifik, dan memesan langsung via hand-off WhatsApp terstruktur.
-2. **Mesin Rekomendasi Menu Personalisasi**: Memanfaatkan *Item-Based Cosine Similarity* (analisis profil rasa & bahan baku) dan *Collaborative Filtering* (TruncatedSVD) untuk meningkatkan ukuran keranjang belanja (*basket size*).
-3. **Generator Promosi Otomatis Google Gemini**: Membantu pedagang menghasilkan materi promosi instan untuk WhatsApp Status dan Instagram Caption yang terikat secara valid dengan harga dan nama menu riil di katalog toko.
-4. **Dasbor Analitik Bisnis Terpadu**: Memberikan wawasan omzet bersih, visualisasi jam ramai, matriks ko-okurensi menu (Market Basket Analysis), dan analisis pola belanja konsumen secara *real-time*.
+2. **Rekomendasi Menu**: Memakai *Item-Based Cosine Similarity* dari riwayat interaksi dan pesanan, supaya konsumen menemukan menu lain yang mungkin cocok. Sesi tanpa riwayat melihat menu terpopuler.
+3. **Generator Teks Promosi (Google Gemini)**: Membantu pedagang menyusun teks untuk WhatsApp Status dan Instagram Caption berdasarkan nama dan harga menu di katalog toko.
+4. **Dasbor dan Analisis Penjualan**: Omzet, saran untuk minggu ini, jadwal ramai, dan pasangan menu yang sering dibeli bersamaan, dihitung dari data pesanan toko.
 
 ---
 
 ## 🛠️ Tech Stack Arsitektur
 
-| Lapisan Sistem | Teknologi / Pustaka | Peran & Alasan Pemilihan |
+| Lapisan Sistem | Teknologi / Pustaka | Peran |
 | :--- | :--- | :--- |
-| **Frontend SPA** | React 18, Vite, Tailwind CSS, Recharts, Lucide Icons | Arsitektur Atomic Design (`atoms`, `molecules`, `organisms`) + custom hooks, antarmuka responsif ramah seluler, interaksi 60 FPS, dan navigasi instan. |
-| **Backend API** | FastAPI (Python 3.12), SQLModel, Pydantic v2, Alembic | Arsitektur monolith modular, migrasi skema Alembic, rate limiting, structured JSON logging, dan dokumentasi OpenAPI/Swagger bawaan. |
-| **Keamanan & Auth** | Native Bcrypt, PyJWT (HS256) | Hashing sandi terproteksi dan otentikasi token JWT berbasis klaim peran (*role-based seller access*). |
-| **Basis Data & Storage** | PostgreSQL (Supabase) / SQLite (Dev & Test), Supabase Storage | Skema relasional ACID dengan pengindeksan performa tinggi (`sesi_id`, `store_id`, `created_at`) serta upload gambar menu ke Supabase Storage dengan fallback lokal. |
-| **Rekomendasi AI** | Scikit-learn (TF-IDF, Cosine Similarity, TruncatedSVD), Pandas, Joblib | Model inferensi offline berbasis matriks atribut menu dan interaksi keranjang, dimuat saat startup via lifespan FastAPI. |
-| **AI Copywriter** | Google Gemini API (`google-genai` gemini-2.5-flash) | Penyusunan draf copywriting persuasif terpandu prompt engineering (few-shot) dengan rule-based catalog fallback. |
-| **Analitik & Evaluasi** | Market Basket Analysis, Holdout Evaluator | Perhitungan metrik evaluasi `Precision@K` (K=2, K=4), `Hit Rate`, matriks jam ramai, dan pasangan menu favorit. |
+| **Frontend SPA** | React 18, Vite 6, Tailwind CSS, Lucide Icons | Komponen disusun dengan Atomic Design (`atoms`, `molecules`, `organisms`) dan custom hooks. Grafik dibuat dengan komponen React sendiri. |
+| **Backend API** | FastAPI (Python 3.12), SQLModel, Pydantic v2, Alembic | Monolit modular: migrasi skema, rate limiting, structured logging, dan Swagger bawaan. |
+| **Keamanan & Auth** | bcrypt, JWT HS256 (`python-jose`) | Hashing sandi dan token login seller. |
+| **Basis Data & Storage** | SQLite (lokal & tes) atau PostgreSQL lewat `DATABASE_URL`, Supabase Storage | Skema relasional. Gambar menu disimpan ke Supabase Storage, atau ke folder lokal bila tidak diatur. |
+| **Layanan AI** | FastAPI terpisah (`ai-service/`), numpy, Google Gemini (`google-genai`) | Rekomendasi (Item-Based Cosine, artefak JSON) dan teks promosi. Backend memanggilnya lewat HTTP (`AI_SERVICE_URL`). |
+| **Cadangan tanpa Layanan AI** | scikit-learn, joblib, template teks di backend | Artefak lokal atau popularitas untuk rekomendasi; template untuk promosi. |
+| **Analitik** | Modul `analytics` di backend, notebook di `analytics/` | Omzet, jam ramai, pasangan menu, dan performa menu. |
 
 ---
 
@@ -52,8 +52,8 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
 
 ### 1. Etalase Konsumen Digital (Storefront)
 - **Katalog Publik Responsif**: Mengakses menu toko spesifik melalui slug URL dinamis (misal `/:slug` seperti `/reseller-contoh`).
-- **Pencarian Live & Filter Kategori**: Filter instan lintas kategori (*Pizza, Frozen Food, Minuman, Sides*) serta pencarian berbasis nama, bahan baku, dan profil rasa.
-- **Rekomendasi Menu Personalisasi**: Bagian khusus *"Rekomendasi Spesial Untuk Anda"* yang menyesuaikan rekomendasi berdasarkan interaksi sesi konsumen.
+- **Pencarian Live & Filter Kategori**: Filter instan menurut kategori menu milik toko, serta pencarian berbasis nama, deskripsi, bahan utama, dan profil rasa.
+- **Rekomendasi Menu**: Bagian *"Rekomendasi untuk Anda"* muncul bila layanan rekomendasi punya sinyal dari interaksi sesi konsumen; bagian *"Terpopuler"* menampilkan menu terlaris. Di instalasi lokal dengan data demo baru, hanya *"Terpopuler"* yang tampil karena model belum dilatih pada toko tersebut.
 - **Tracking Interaksi Non-Blocking**: Pencatatan log event interaksi konsumen (`VIEW` dan `ADD_TO_CART`) berbasis `X-Session-ID` tanpa memblokir antarmuka.
 
 ### 2. Guest Checkout & Hand-off WhatsApp
@@ -69,102 +69,57 @@ Banyak pelaku UMKM kuliner lokal (seperti studi kasus **Pizza Gaza**) menghadapi
   - Konfirmasi pesanan (`DIKONFIRMASI`) dan penyelesaian (`SELESAI`).
   - **Auto-Restorasi Stok**: Jika pesanan ditolak (`DITOLAK`), sistem secara otomatis mengembalikan (*rollback*) kuantitas stok produk ke basis data.
 - **Pengelolaan Katalog Produk**: Tambah menu baru, edit harga, sesuaikan stok, lihat detail, serta aktifkan/nonaktifkan status tayang produk (menu yang sudah memiliki riwayat pesanan dilindungi dari penghapusan permanen demi integritas data).
-- **Metrik Bisnis Akurat**: Total omzet dihitung dari pesanan berstatus `SELESAI` (sama dengan Riwayat Penjualan); produk terlaris dan jam ramai dihitung dari pesanan valid (pesanan berstatus `DITOLAK` dikecualikan).
-- **Grafik Tren Penjualan & Jam Sibuk**: Visualisasi tren penjualan sesuai filter periode (bawaan 7 hari) dan pola jam ramai pemesanan dalam WIB menggunakan Recharts.
+- **Metrik Bisnis**: Total omzet dihitung dari pesanan berstatus `SELESAI` (sama dengan Riwayat Penjualan); produk terlaris dan jam ramai dihitung dari pesanan valid (pesanan berstatus `DITOLAK` dikecualikan).
+- **Dasbor Ringkasan**: Omzet, status pesanan, perbandingan 7 hari penuh terakhir, dan sampai 3 saran untuk minggu ini (jam dalam WIB).
+- **Tautan Toko**: Salin, bagikan, atau buka etalase toko langsung dari dasbor.
+- **Verifikasi Email (opsional)**: Lewat Brevo; mati secara bawaan (`EMAIL_VERIFICATION_ENABLED=false`).
 
 ### 4. Generator Promosi AI (Google Gemini)
 - **Pilihan Kanal Promosi**: Mendukung pembuatan copywriting khusus Status WhatsApp (ringkas, to-the-point) dan Caption Instagram (menarik, estetik, ber-hashtag).
-- **Validasi Katalog Riil**: Hasil keluaran teks diverifikasi wajib mencantumkan nama menu dan harga sesuai data katalog toko.
-- **Graceful Fallback**: Jika kuota API habis (Error 429) atau API key tidak diatur, sistem otomatis beralih ke mesin pembuat promosi berbasis aturan (*rule-based fallback*) tanpa menimbulkan error HTTP 500.
+- **Validasi Katalog Riil**: Untuk promosi satu produk, teks dipastikan memuat nama menu dan harga sesuai data katalog toko.
+- **Graceful Fallback**: Jika Gemini gagal atau API key tidak diatur, layanan AI memakai template. Jika layanan AI tidak tersedia, backend memakai template sendiri. Keduanya tanpa menampilkan error ke seller.
 
 ### 5. Analitik Mendalam & Insight-First Data Science
-- **Ringkasan Insight Otomatis**: Kartu insight bahasa natural untuk pelaku UMKM (*Waktu Paling Ramai*, *Peluang Paket Combo*, dan *Saran Menu AI di Etalase*).
-- **Market Basket Analysis (Ko-okurensi Produk)**: Tabel berpaginasi (*3 pasangan per halaman*, maksimal 10 pasangan) yang menampilkan menu yang paling sering dibeli bersamaan. Tombol **Salin Promo WA** tersedia untuk pasangan yang dipesan bersama minimal 3 kali.
-- **Heatmap Jadwal Ramai**: Visualisasi pola transaksi 7 hari x blok waktu (WIB). Hasil evaluasi offline model rekomendasi (`Precision@2`, `Precision@4`, `Hit Rate`) tidak ditampilkan di halaman seller; penjelasannya ada di [`analytics/README.md`](analytics/README.md).
+
+- **Kartu Ringkas**: *Waktu paling ramai*, *Hari tersibuk*, dan *Peluang paket combo*.
+- **Market Basket Analysis**: Menu yang sering dibeli bersamaan (3 pasangan per halaman, maksimal 10). Tombol **Salin Promo WA** tersedia untuk pasangan yang dipesan bersama minimal 3 kali.
+- **Performa Menu**: Menu terlaris dan menu yang perlu dicek, dibandingkan dengan jumlah dilihat.
+- **Heatmap Jadwal Ramai**: Pola pesanan per hari dan blok waktu (WIB).
+
+Hasil evaluasi model rekomendasi tidak ditampilkan di halaman seller; penjelasannya ada di [`ai-service/README.md`](ai-service/README.md).
 
 ---
 
 ## 📁 Struktur Direktori Monorepo
 
 ```text
-procura/
-├── analytics/                      # Modul Data Science & Evaluasi AI
-│   ├── data/                       # Data sintetis & file metrik evaluasi
-│   │   ├── evaluation_metrics.json # Hasil evaluasi Precision@K & Hit Rate
-│   │   └── menu_pizza_gaza.json    # Metadata 106 menu otentik Pizza Gaza
-│   ├── scripts/                    # Skrip pengolahan data & machine learning
-│   │   ├── evaluate_precision.py   # Skrip evaluasi offline Precision@K
-│   │   ├── generate_synthetic_data.py # Generator transaksi sintetis
-│   │   ├── seed_database.py        # Seeding basis data awal
-│   │   └── train_models.py         # Skrip pelatihan model Cosine & SVD (.joblib)
-│   └── README.md                   # Dokumentasi metodologi data science
-│
-├── backend/                        # Layanan Backend FastAPI & AI Service
-│   ├── alembic/                    # Skrip migrasi skema database Alembic
-│   ├── alembic.ini                 # Konfigurasi migrasi Alembic
+procure/
+├── ai-service/             # Layanan AI (FastAPI): rekomendasi & teks promosi
+│   ├── app/                # Endpoint /health, /v1/recommend, /v1/promo
+│   ├── recsys/             # Preprocessing, model, evaluasi, inferensi
+│   ├── artifacts/          # Artefak model (JSON)
+│   ├── docs/               # Kontrak API
+│   ├── notebooks/          # Walkthrough model rekomendasi
+│   ├── scripts/            # Uji & evaluasi generator promosi
+│   └── tests/
+├── analytics/              # Data Science
+│   ├── data/               # Katalog menu & dataset sintetis
+│   ├── notebooks/          # Notebook laporan analisis
+│   └── scripts/            # Generator, seeding, pelatihan, uji dasbor
+├── backend/                # API utama (FastAPI)
+│   ├── alembic/            # Migrasi skema database
 │   ├── app/
-│   │   ├── artifacts/              # Artefak model terlatih (.joblib)
-│   │   ├── common/                 # Logging JSON, rate limit, security & storage
-│   │   ├── models/                 # Definisi entitas SQLModel & enum status
-│   │   ├── modules/                # Modul modular monolith
-│   │   │   ├── analytics/          # Layanan KPI, grafik tren & deep-dive DS
-│   │   │   ├── auth/               # Registrasi & Login seller JWT
-│   │   │   ├── events/             # Tracking log interaksi (VIEW, ADD_TO_CART)
-│   │   │   ├── orders/             # Checkout guest, price guard & status pesanan
-│   │   │   ├── products/           # Manajemen katalog produk multi-seller
-│   │   │   ├── promotions/         # Integrasi Google Gemini & fallback promosi
-│   │   │   └── recommendations/    # Mesin inferensi rekomendasi menu
-│   │   ├── config.py               # Konfigurasi environment & CORS
-│   │   ├── database.py             # Engine SQLModel & session dependency
-│   │   └── main.py                 # Entrypoint FastAPI, error handler & lifespan
-│   ├── scripts/                    # Skrip utilitas database & seeding
-│   │   ├── init_db.py              # Inisialisasi tabel database
-│   │   └── seed_realistic_3months.py # Seeder data realistis 3 bulan untuk demo
-│   ├── tests/                      # Rangkaian pengujian otomatis pytest (102 tests)
-│   │   ├── conftest.py             # Fixture SQLite in-memory, client & auth
-│   │   ├── test_analytics.py       # Uji KPI analitik & isolasi omzet
-│   │   ├── test_analytics_deepdive.py # Uji endpoint deep-dive analitik
-│   │   ├── test_auth.py            # Uji otentikasi seller JWT
-│   │   ├── test_e2e_scenarios.py   # Uji 11 skenario validasi inti Capstone
-│   │   ├── test_events.py          # Uji tracking interaksi sesi
-│   │   ├── test_health.py          # Uji health check endpoint
-│   │   ├── test_migrations.py      # Uji migrasi Alembic
-│   │   ├── test_models.py          # Uji integritas model & enum
-│   │   ├── test_orders.py          # Uji checkout atomik & rollback stok
-│   │   ├── test_products.py        # Uji CRUD produk, proteksi delete & filter
-│   │   ├── test_promotions.py      # Uji promosi Gemini & validator katalog
-│   │   ├── test_recommendations.py # Uji rekomendasi personal & fallback
-│   │   ├── test_refactoring_backend.py # Uji storage, rate limit & global handler
-│   │   └── test_seeder.py          # Uji idempotensi seeder 3 bulan
-│   ├── .env.example                # Template variabel lingkungan backend
-│   └── requirements.txt            # Daftar pustaka Python backend
-│
-├── frontend/                       # Antarmuka Pengguna SPA (React + Vite)
-│   ├── src/
-│   │   ├── api/                    # Konfigurasi Axios & interseptor 401/session
-│   │   ├── components/             # Pragmatic Atomic Design UI
-│   │   │   ├── atoms/              # AlertBanner, Badge, Button, ErrorBoundary
-│   │   │   ├── molecules/          # ConfirmModal, ModalShell, Pagination, dll.
-│   │   │   └── organisms/          # CartDrawer, CheckoutModal, Navbar, Modals
-│   │   ├── context/                # Global State (AuthContext, CartContext)
-│   │   ├── hooks/                  # Custom hooks logika halaman & modal
-│   │   ├── pages/                  # Halaman etalase konsumen & portal seller
-│   │   │   ├── seller/             # Dashboard, Pesanan, Produk, Analitik DS
-│   │   │   ├── LandingPage.jsx     # Halaman landing utama
-│   │   │   ├── OrderStatusPage.jsx # Halaman pelacakan status pesanan publik
-│   │   │   └── StoreCatalog.jsx    # Halaman etalase katalog menu toko
-│   │   ├── utils/                  # Utilitas format Rupiah, session UUID & validasi
-│   │   ├── App.jsx                 # Konfigurasi routing React Router
-│   │   └── main.jsx                # Entrypoint ReactDOM
-│   ├── tests/                      # Pengujian unit & integrasi frontend (59 tests)
-│   ├── package.json                # Dependensi JavaScript & skrip build
-│   ├── tailwind.config.js          # Konfigurasi tema Tailwind CSS
-│   └── vite.config.js              # Konfigurasi bundler Vite
-│
-├── docs/                           # Dokumentasi & Laporan Pengujian
-│   ├── superpowers/plans/          # Dokumen rencana implementasi SDD 15 task
-│   └── test_reports/               # Matriks pengujian skenario Project Plan
-└── README.md                       # Dokumentasi utama proyek
+│   │   ├── artifacts/      # Artefak model cadangan (.joblib)
+│   │   ├── common/         # Klien layanan AI, email, rate limit, security, storage
+│   │   ├── models/         # Entitas SQLModel & enum
+│   │   └── modules/        # analytics, auth, events, orders, products,
+│   │                       # promotions, recommendations, stores
+│   ├── scripts/            # Inisialisasi & seeding database
+│   └── tests/              # Tes pytest
+├── frontend/               # SPA React + Vite
+│   ├── src/                # api, components, context, hooks, pages, utils
+│   └── tests/              # Tes `node --test`
+└── docs/                   # Dokumen data, laporan analisis & laporan uji
 ```
 
 ---
@@ -184,23 +139,22 @@ Procura masih berupa prototype/MVP. **Semua data transaksi di aplikasi demo dan 
 - Nama, nomor HP, dan alamat pelanggan pada data dummy adalah fiktif.
 - Waktu disimpan dalam UTC; jam makan pada data dummy dan seluruh analitik memakai WIB.
 
-Rincian kamus data, cara pembuatan, dan hasil evaluasi model ada di [`analytics/README.md`](analytics/README.md) dan [`docs/pertanyaan_bisnis.md`](docs/pertanyaan_bisnis.md).
+Rincian kamus data dan cara pembuatan ada di [`analytics/README.md`](analytics/README.md) dan [`docs/pertanyaan_bisnis.md`](docs/pertanyaan_bisnis.md); hasil evaluasi model ada di [`ai-service/README.md`](ai-service/README.md).
 
 ---
 
 ## 🚀 Panduan Instalasi & Menjalankan Proyek
 
 ### Prasyarat Sistem
-- **Python**: Versi 3.12 atau lebih baru
-- **Node.js**: Versi 18.x atau lebih baru (direkomendasikan v20+ / v26)
-- **NPM**: Versi 9.x atau lebih baru
+- **Python**: Versi 3.12
+- **Node.js**: Versi 22 atau lebih baru
 - **Git**
 
 ---
 
 ### Langkah 1: Kloning Repositori
 ```bash
-git clone https://github.com/MRizqiAbdilah/procure.git
+git clone https://github.com/re-sync/procure.git
 cd procure
 ```
 
@@ -208,86 +162,54 @@ cd procure
 
 ### Langkah 2: Konfigurasi & Jalankan Backend
 
-1. **Buat dan aktifkan lingkungan virtual Python**:
+1. **Buat dan aktifkan lingkungan virtual Python** (dari root repo):
    ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
+   python -m venv .venv
+   source .venv/bin/activate        # macOS / Linux
+   # .venv\Scripts\activate         # Windows
    ```
 
-2. **Pasang seluruh dependensi backend**:
+2. **Pasang dependensi backend**:
    ```bash
-   pip install --upgrade pip
    pip install -r backend/requirements.txt
    ```
 
-3. **Konfigurasi Variabel Lingkungan Backend**:
-   Salin file `.env.example` menjadi `.env` di dalam folder `backend/`:
-   ```bash
-   cp backend/.env.example backend/.env
-   ```
-   *Sesuaikan konfigurasi pada `backend/.env` (opsional jika menggunakan default SQLite lokal):*
+3. **Konfigurasi (opsional untuk lokal)**: tanpa file `.env`, backend memakai SQLite `backend/procura.db` dan pengaturan pengembangan. Bila perlu mengubahnya, salin `backend/.env.example` menjadi `backend/.env`, lalu **ganti `DATABASE_URL`** (isi contohnya alamat PostgreSQL yang belum ada):
    ```ini
-   ENVIRONMENT=development
    DATABASE_URL=sqlite:///./procura.db
-   JWT_SECRET=supersecretjwtkeyforprocuracapstone2026
-   JWT_ALGORITHM=HS256
-   ACCESS_TOKEN_EXPIRE_MINUTES=1440
-   GEMINI_API_KEY=your-gemini-api-key-here # Biarkan kosong jika ingin menggunakan rule-based fallback
-   # Opsional: Supabase Storage untuk gambar menu (jika kosong otomatis disimpan di backend/uploads/products/)
-   SUPABASE_URL=
-   SUPABASE_SERVICE_ROLE_KEY=
-   SUPABASE_STORAGE_BUCKET=products
    ```
+   Daftar variabel lengkap ada di [`backend/.env.example`](backend/.env.example). Di production, backend menolak start bila `JWT_SECRET` masih nilai bawaan.
 
-4. **Migrasi Skema Tabel & Seeding Data**:
+4. **Siapkan database dan data demo** (dari folder `backend`):
    ```bash
-   # Jalankan migrasi skema database via Alembic dari folder backend/
-   cd backend && ../.venv/bin/alembic upgrade head
-
-   # (Opsional) Isi data realistis selama 3 bulan untuk simulasi analitik
-   cd backend && ../.venv/bin/python scripts/seed_realistic_3months.py
-
-   # Atau jalankan seeding dataset Pizza Gaza & latih model rekomendasi
-   python analytics/scripts/seed_database.py
-   python analytics/scripts/train_models.py
+   cd backend
+   alembic upgrade head
+   python scripts/seed_realistic_3months.py
    ```
 
-5. **Jalankan Server Backend FastAPI**:
+5. **Jalankan server backend** (masih di folder `backend`):
    ```bash
-   cd backend && ../.venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   uvicorn app.main:app --reload --port 8000
    ```
-   *Layanan backend akan aktif pada `http://localhost:8000`.*
-   *Dokumentasi interaktif Swagger UI tersedia di `http://localhost:8000/docs`.*
+   API aktif di `http://localhost:8000`, Swagger UI di `http://localhost:8000/docs`.
+
+**Alternatif: dataset sintetis Data Science.** Untuk mengisi database dengan `analytics/data/synthetic_dataset.json`, jalankan `python ../analytics/scripts/seed_database.py` dari folder `backend` (setelah `alembic upgrade head`). Data ini tidak menyediakan akun yang bisa dipakai login, dan bila dijalankan sebelum seeder demo, akun demo tidak akan dibuat. Gunakan database terpisah.
+
+**Opsional: layanan AI.** Tanpa layanan AI, aplikasi tetap berjalan: rekomendasi dan promosi memakai cadangan di backend. Untuk menjalankannya secara lokal, ikuti [`ai-service/README.md`](ai-service/README.md) dari folder `ai-service` dengan port 8001 (`uvicorn app.main:app --port 8001`), lalu isi `AI_SERVICE_URL=http://127.0.0.1:8001` di `backend/.env`. `GEMINI_API_KEY` diisi di `ai-service/.env`, bukan di backend. Artefak rekomendasi belum mengenal toko demo lokal (ID-nya dibuat baru setiap seeding), jadi *"Rekomendasi untuk Anda"* baru muncul setelah model dilatih ulang pada database itu (lihat bagian A8.5 di README layanan AI).
 
 ---
 
 ### Langkah 3: Konfigurasi & Jalankan Frontend
 
-1. **Buka terminal baru dan masuk ke folder `frontend`**:
-   ```bash
-   cd frontend
-   ```
+Buka terminal baru dari root repo:
 
-2. **Pasang paket dependensi JavaScript**:
-   ```bash
-   npm install
-   ```
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-3. **Konfigurasi Variabel Lingkungan Frontend**:
-   Salin file `.env.example` menjadi `.env` di dalam folder `frontend/`:
-   ```bash
-   cp .env.example .env
-   ```
-   *Pastikan nilai endpoint API terhubung ke backend:*
-   ```ini
-   VITE_API_BASE_URL=http://localhost:8000/api/v1
-   ```
-
-4. **Jalankan Server Pengembang Frontend**:
-   ```bash
-   npm run dev
-   ```
-   *Aplikasi web akan aktif pada `http://localhost:5173`.*
+Aplikasi aktif di `http://localhost:5173`. Untuk pengembangan lokal tidak perlu file `.env`: permintaan `/api` diteruskan ke backend di port 8000.
 
 ---
 
@@ -296,7 +218,7 @@ cd procure
 ```mermaid
 flowchart TD
     subgraph Konsumen ["🛍️ Jalur Konsumen (Guest)"]
-        A["Buka Etalase Toko<br/>localhost:5173/reseller-contoh"] --> B["Cari Menu & Lihat Rekomendasi AI"]
+        A["Buka Etalase Toko<br/>localhost:5173/reseller-contoh"] --> B["Cari Menu & Lihat Rekomendasi"]
         B --> C["Tambah Menu ke Keranjang Belanja"]
         C --> D["Isi Form Checkout Guest"]
         D --> E["Klik 'Konfirmasi via WhatsApp'"]
@@ -314,65 +236,60 @@ flowchart TD
         K --> L{"Aksi Seller"}
         L -->|Konfirmasi| M["Status: DIKONFIRMASI"]
         L -->|Tolak Pesanan| N["Status: DITOLAK<br/>(Stok Dipulihkan Otomatis!)"]
-        M --> O["Selesaikan Pesanan<br/>(Omzet Bersih Terupdate)"]
-        J --> P["Buka Generator Promosi AI<br/>(Gemini Flash Copywriter)"]
-        J --> Q["Eksplorasi Analitik Data Science<br/>(Heatmap & Basket Analysis)"]
+        M --> O["Selesaikan Pesanan<br/>(Omzet Terupdate)"]
+        J --> P["Buka Generator Teks Promosi"]
+        J --> Q["Buka Analisis Penjualan<br/>(Pasangan Menu & Jadwal Ramai)"]
     end
 ```
 
 ### Akses Cepat Halaman:
 - **Etalase Toko Contoh (reseller)**: [http://localhost:5173/reseller-contoh](http://localhost:5173/reseller-contoh)
 - **Portal Login Seller**: [http://localhost:5173/seller/login](http://localhost:5173/seller/login)
-  - *Kredensial Default Hasil Seeding:*
-    - **Email**: `seller@pizzagaza.com`
-    - **Password**: `pizzagaza123`
-- **Dashboard Analitik Seller**: [http://localhost:5173/seller/dashboard](http://localhost:5173/seller/dashboard)
-- **Eksplorasi Analitik Data Science**: [http://localhost:5173/seller/analytics](http://localhost:5173/seller/analytics)
+  - *Akun demo lokal* (dibuat `seed_realistic_3months.py` hanya bila database belum punya toko):
+    - **Email**: `seller@pizzagaza.id`
+    - **Password**: `password123`
+    - Akun ini hanya untuk komputer sendiri; jangan dipakai di server publik.
+- **Dasbor Seller**: [http://localhost:5173/seller/dashboard](http://localhost:5173/seller/dashboard)
+- **Analisis Penjualan**: [http://localhost:5173/seller/analytics](http://localhost:5173/seller/analytics)
 - **Dokumentasi REST API (Swagger UI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ---
 
 ## 🧪 Pengujian Sistem & Verifikasi
 
-Procura mengadopsi standar rekayasa perangkat lunak ketat berbasis **Test-Driven Development (TDD)** dan **Prinsip Arsitektur Lean (Ponytail Principle)** tanpa *bloatware*. Seluruh fungsionalitas memiliki cakupan pengujian otomatis (*automated test coverage*).
-
 ### Ringkasan Hasil Pengujian
 
-| Komponen Pengujian | Framework / Runner | Total Test | Status Kelulusan | Waktu Eksekusi |
-| :--- | :--- | :---: | :---: | :---: |
-| **Skenario Validasi E2E** | `pytest` (FastAPI TestClient) | **11** | **100% Lulus (11/11)** | — |
-| **Backend Integration & Unit Tests** | `pytest` + `pytest-asyncio` | **102** | **100% Lulus (102/102)** | 13.70s |
-| **Frontend Unit & Component Tests** | Built-in Node Test Runner (`node --test`) | **59** | **100% Lulus (59/59)** | — |
-| **Frontend Production Build** | Vite Bundler (`npm run build`) | **1 build** | **Sukses (0 error)** | 3.38s |
+Dijalankan 19 Desember 2026 pada commit `0b4192a` (`main`).
+
+| Komponen Pengujian | Framework / Runner | Hasil |
+| :--- | :--- | :---: |
+| **Backend** (termasuk 11 skenario E2E) | `pytest` | 183 lulus |
+| **Skenario Validasi E2E** | `pytest` (FastAPI TestClient) | 11 lulus |
+| **Frontend** | `node --test` | 74 lulus |
+| **Build produksi frontend** | Vite (`npm run build`) | Berhasil |
+
+Tes layanan AI dijelaskan di [`ai-service/README.md`](ai-service/README.md).
 
 ### Menjalankan Pengujian Otomatis
 
-1. **Jalankan Seluruh Test Suite Backend**:
-   ```bash
-   .venv/bin/pytest backend/tests/ -v
-   ```
+Dengan environment Python aktif:
 
-2. **Jalankan 11 Skenario Validasi Inti Capstone**:
-   ```bash
-   .venv/bin/pytest backend/tests/test_e2e_scenarios.py -v
-   ```
+```bash
+# Seluruh tes backend
+cd backend && python -m pytest -q
 
-3. **Jalankan Evaluasi Model Rekomendasi (Precision@K)**:
-   ```bash
-   .venv/bin/python analytics/scripts/evaluate_precision.py
-   ```
+# 11 skenario validasi inti Capstone (dari folder backend)
+python -m pytest tests/test_e2e_scenarios.py -v
+```
 
-4. **Jalankan Seluruh Test Suite Frontend**:
-   ```bash
-   cd frontend && npm test
-   ```
+```bash
+# Tes dan build frontend
+cd frontend
+npm test
+npm run build
+```
 
-5. **Uji Kompilasi Build Produksi Frontend**:
-   ```bash
-   cd frontend && npm run build
-   ```
-
-*Rincian matriks pengujian lengkap 11 skenario validasi dapat dilihat pada berkas [docs/test_reports/scenario_matrix.md](file:///home/lordshadow/applications/asah/procura/docs/test_reports/scenario_matrix.md).*
+Laporan uji: [matriks skenario](docs/test_reports/scenario_matrix.md), [uji dasbor seller](docs/test_reports/uji_dasbor_seller.md), dan [uji isolasi dua toko](docs/test_reports/uji_isolasi_dua_toko.md).
 
 ---
 
@@ -402,12 +319,12 @@ Kami menyambut baik kontribusi untuk pengembangan Procura. Untuk menjaga kualita
 ## 📄 Lisensi & Kredit
 
 ### Lisensi
-Proyek ini dilisensikan di bawah naungan **[MIT License](LICENSE)**. Kode sumber terbuka untuk digunakan, dimodifikasi, dan didistribusikan.
+Repositori ini belum memiliki file `LICENSE`; lisensi akan ditentukan bersama tim.
 
 ### Anggota Tim Pengembang (Tim A26-CS051 - Asah 2026)
 - **Full Stack Engineer**: Arsitektur Monorepo, Database SQLModel, Autentikasi JWT, REST API, dan Antarmuka React SPA.
-- **AI Engineer**: Rekomendasi Menu (Cosine Similarity & TruncatedSVD) dan Integrasi Generator Promosi Google Gemini.
-- **Data Scientist**: Sintesis Dataset Transaksi, Evaluasi Metrik Precision@K, Analisis Pola Keranjang, dan Visualisasi Analitik.
+- **AI Engineer**: Layanan AI: Rekomendasi Menu (Item-Based Cosine, pembanding TruncatedSVD) dan Generator Teks Promosi Google Gemini.
+- **Data Scientist**: Dataset Transaksi Sintetis, Definisi Indikator, Analisis Pola Pesanan, dan Dasbor Analitik.
 
 ### Ucapan Terima Kasih & Mitra
 - **UMKM Pizza Gaza**: Atas ketersediaan data menu otentik dan studi kasus alur operasional bisnis UMKM.

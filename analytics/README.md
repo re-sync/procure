@@ -8,13 +8,25 @@ Pizza Gaza adalah UMKM kuliner dengan lebih dari 100 jenis produk (pizza dan fro
 
 Katalog yang besar menyulitkan konsumen menemukan produk yang relevan. Fitur rekomendasi dibuat agar konsumen menemukan produk lain yang mungkin cocok, sehingga seller berpeluang menjual lebih banyak produk per pesanan. Tiga pendekatan dibandingkan dengan metrik yang sama: popularitas (baseline), item-based cosine similarity, dan TruncatedSVD.
 
+## Model Mana yang Dipakai Aplikasi
+
+| Jalur | Kapan dipakai | Model | Dokumentasi |
+| :--- | :--- | :--- | :--- |
+| Layanan AI (`ai-service/`) | `AI_SERVICE_URL` diisi di backend, termasuk deployment | Item-Based Cosine dari interaksi saja (4 tetangga), artefak JSON | [`ai-service/README.md`](../ai-service/README.md) bagian A |
+| Artefak lokal (`backend/app/artifacts`) | `AI_SERVICE_URL` kosong (pengembangan) | Model dari `analytics/scripts/train_models.py` (lihat "Preprocessing" di bawah) | dokumen ini |
+| Popularitas di backend | Sesi belum punya riwayat, layanan AI gagal, atau model tidak mengenal produknya | Total porsi terjual per toko | dokumen ini |
+
+Evaluasi model yang berlaku ada di [`ai-service/README.md`](../ai-service/README.md) bagian A4. Bagian "Skema Evaluasi" di bawah adalah evaluasi terdahulu oleh Data Science.
+
 ## Skema Evaluasi
 
-Skrip: `analytics/scripts/evaluate_temporal.py` (`python analytics\scripts\evaluate_temporal.py`). Skrip ini membaca `synthetic_dataset.json` (atau database dengan `--use-db`), tidak menimpa artefak model di `backend/app/artifacts`, dan tidak menulis README.
+> **Catatan:** skrip `analytics/scripts/evaluate_temporal.py` yang menghasilkan angka di bagian ini **tidak ada di branch `main`**. Skrip itu hanya ada di [PR #17](https://github.com/re-sync/procure/pull/17), yang ditutup tanpa di-merge. Angka di bawah dicatat sebagai riwayat, tidak bisa diulang dari `main`, dan tidak bisa dibandingkan langsung dengan angka di `ai-service/` karena skema ujinya berbeda.
+
+Skrip tersebut membaca `synthetic_dataset.json` (atau database dengan `--use-db`), tidak menimpa artefak model di `backend/app/artifacts`, dan tidak menulis README.
 
 **Pembagian data (berdasarkan waktu).** Pesanan diurutkan menurut `created_at`. Sebanyak 80% terlama (240 pesanan) menjadi data latih dan 20% terbaru (60 pesanan) menjadi data uji (`--test-ratio`). Batas waktunya adalah `created_at` pesanan uji tertua (2026-11-12 18:29:21 pada dataset ini). Event milik sesi uji dan event setelah batas waktu tidak dipakai melatih.
 
-**Pelatihan ulang tanpa data uji.** Model 1 dan Model 2 dilatih ulang di memori dari data latih saja dengan fungsi yang sama dengan `train_models.py`, sehingga pembobotan identik. Baseline popularitas juga dihitung dari data latih saja. Artefak di `backend/app/artifacts` tetap dilatih pada seluruh data untuk dipakai aplikasi, dan tidak diubah oleh evaluasi ini.
+**Pelatihan ulang tanpa data uji.** Model 1 dan Model 2 dilatih ulang di memori dari data latih saja dengan fungsi yang sama dengan `train_models.py`, sehingga pembobotan identik. Baseline popularitas juga dihitung dari data latih saja. Artefak di `backend/app/artifacts` (jalur cadangan lokal) tetap dilatih pada seluruh data, dan tidak diubah oleh evaluasi ini.
 
 **Target dan konteks tiap sesi uji.**
 - Target: item terakhir dalam daftar item pesanan. Urutan ini adalah urutan penyimpanan, bukan urutan waktu.
@@ -59,15 +71,15 @@ Skrip lama menghasilkan Hit Rate@4 Popularitas 10,67%, TruncatedSVD 32,67%, dan 
 - event sesi tidak difilter waktu dan memuat produk target (225 dari 300 sesi uji memuat VIEW atau ADD_TO_CART produk target);
 - target dipilih dari urutan item dalam pesanan, tanpa pemisahan data berdasarkan waktu.
 
-Skor lama dan skor baru tidak dapat dibandingkan secara langsung, karena jumlah sesi uji (300 dan 60) dan protokol pembagian datanya berbeda. Skor lama hanya dicatat sebagai riwayat, bukan sebagai dasar memilih model.
+Skor lama dan skor baru tidak dapat dibandingkan secara langsung, karena jumlah sesi uji (300 dan 60) dan protokol pembagian datanya berbeda. Skor lama hanya dicatat sebagai riwayat, bukan sebagai dasar memilih model. File `analytics/data/evaluation_metrics.json` masih berisi skor lama ini.
 
 ## Fitur Analitik Lanjutan (Deep-Dive)
 
-1. **Market Basket Co-occurrence**: Menemukan pasangan item menu yang paling sering dibeli bersamaan sebagai ide paket combo. Pasangan baru disarankan bila muncul minimal 3 kali; teks promonya tidak menjanjikan diskon.
+1. **Market Basket Co-occurrence**: Menemukan pasangan item menu yang paling sering dibeli bersamaan sebagai ide paket combo. Pasangan baru disarankan bila muncul minimal 3 kali; teks promo yang disalin tidak menjanjikan diskon.
 2. **Heatmap Aktivitas Transaksi**: Visualisasi pola waktu pesanan (hari x blok waktu, dalam WIB) untuk optimalisasi persiapan stok dan jam operasional seller.
 3. **Performa Menu**: 3 menu terlaris dan menu dengan penjualan 20% terbawah, beserta jumlah dilihat.
 
-Perbandingan metrik model tidak ditampilkan di halaman seller; hasil evaluasi terbaru ada di `ai-service/README.md`. Definisi tiap indikator ada di `docs/pertanyaan_bisnis.md` bagian 4.
+Perbandingan metrik model tidak ditampilkan di halaman seller. Definisi tiap indikator ada di `docs/pertanyaan_bisnis.md` bagian 4.
 
 ---
 
@@ -83,7 +95,7 @@ Seluruh data pada tahap ini adalah **data sintetis (dummy)**. Belum ada data tra
 
 **Pembuat data.** `analytics/scripts/generate_synthetic_data.py` (fungsi `generate_dataset()`). Skrip ini dan `analytics/scripts/seed_database.py` memakai `seed=42`, 300 pesanan, dan 1.500 event secara default. Seed hanya mengunci pilihan acak (produk, waktu, jumlah). ID pesanan, item, dan sesi memakai `uuid4()` tanpa seed, sehingga ID berbeda di setiap pembuatan data. Tanggal acuan data adalah 18 November 2026, dengan pesanan tersebar acak dalam 30 hari sebelumnya.
 
-**Isi dataset** (hasil seeding ke database lokal): 2 user, 2 toko, 121 produk, 300 pesanan, 585 item pesanan, 1.500 event.
+**Isi dataset:** 2 user, 2 toko, 121 produk, 300 pesanan, 585 item pesanan, 1.500 event. Dua user di dataset ini tidak bisa dipakai login karena `password_hash`-nya hanya isian contoh; untuk akun demo, lihat panduan instalasi di [`README.md`](../README.md).
 
 | Komponen | Sumber |
 |---|---|
@@ -107,7 +119,7 @@ Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bah
 2. **Pemilihan produk acak.** Riwayat pembelian hampir tidak memuat pola preferensi yang bisa dipelajari, sehingga skor rendah dan selisih kecil antar model dapat berarti noise. Model yang memakai teks produk bisa mendapat sinyal dari teks menu, bukan dari riwayat beli.
 3. **Tidak ada identitas pengguna lintas pesanan.** Setiap pesanan mendapat `sesi_id` baru, dan nama serta telepon pelanggan diacak per pesanan. Tidak ada riwayat berurutan milik satu pengguna.
 4. **Produk selalu lengkap dan aktif.** Kasus data tidak lengkap atau produk nonaktif tidak muncul dari data ini dan harus diuji terpisah.
-5. **Event produk yang dibeli dibuat sebelum pembelian.** Setiap sesi berpesanan memiliki VIEW dan ADD_TO_CART untuk produk yang kemudian dibeli, sehingga produk target mudah ditebak dari konteks sesi.
+5. **Event produk yang dibeli dibuat sebelum pembelian.** Sesi pesanan yang diberi event (75% pesanan) memuat VIEW dan ADD_TO_CART untuk produk yang kemudian dibeli, sehingga produk target mudah ditebak dari konteks sesi.
 6. **Dua toko dalam satu dataset** dengan jumlah produk (106 dan 15) dan proporsi pesanan (80:20) berbeda, yang dapat memengaruhi hasil.
 
 ---
@@ -124,17 +136,19 @@ Skrip: `analytics/scripts/train_models.py`.
 4. **Model 1 (item-based cosine similarity).** Vektor TF-IDF dan profil interaksi item (transpos R) masing-masing dinormalisasi lalu digabung (`hstack`). Cosine similarity antar produk dihitung dari gabungan itu dan disimpan sebagai matriks produk x produk (`cosine_similarity.joblib`). Jadi Model 1 memakai teks produk sekaligus pola interaksi.
 5. **Model 2 (TruncatedSVD).** Dilatih pada R tanpa normalisasi, `n_components=8` secara default (dibatasi oleh ukuran matriks), `random_state=42`, disimpan di `svd_model.joblib`.
 6. **Baseline popularitas** tidak dibuat di skrip pelatihan ini; ia dihitung di skrip evaluasi.
-7. **Tanpa pemisahan data pada artefak aplikasi.** Skrip pelatihan memakai seluruh event dan pesanan. Evaluasi yang valid melatih ulang dari data latih saja di `evaluate_temporal.py`; skrip lama `evaluate_precision.py` tidak melakukannya.
-8. **Filter produk.** Semua produk ikut dilatih, termasuk yang nonaktif. Penyaringan produk nonaktif, stok habis, dan produk yang sudah dibeli harus terjadi saat inferensi (belum diaudit).
+7. **Tanpa pemisahan data pada artefak lokal.** Skrip pelatihan memakai seluruh event dan pesanan. Evaluasi yang valid melatih ulang dari data latih saja (dilakukan di `ai-service/` dengan skemanya sendiri); skrip lama `evaluate_precision.py` tidak melakukannya.
+8. **Filter produk.** Semua produk ikut dilatih, termasuk yang nonaktif. Penyaringan terjadi saat rekomendasi diminta: backend membuang produk nonaktif, produk yang sudah dibeli, dan produk di keranjang; halaman toko menyembunyikan produk yang stoknya habis.
 
 ### Keterbatasan Model
 
-- *Cold-Start*: Sesi baru tanpa riwayat interaksi otomatis jatuh ke **Baseline Popularitas** per toko. (Perilaku ini terverifikasi di skrip evaluasi; modul inferensi backend belum diaudit.)
+- *Cold-Start*: Sesi baru tanpa riwayat interaksi jatuh ke **popularitas** per toko. Toko yang produknya tidak dikenal model (misalnya toko demo yang baru di-seed) juga memakai popularitas.
 - *Evaluasi Sintetis*: Metrik dihitung pada 60 sesi uji sintetis, sehingga perlu dihitung ulang (*retrain* dan evaluasi ulang) saat data transaksi produksi sudah terkumpul.
 
 ---
 
 ## Kamus Data (Data Dictionary)
+
+Hanya memuat kolom yang dipakai untuk analitik dan model. Skema lengkap ada di `backend/app/models/entities.py`.
 
 ### 1. Tabel `products` (Metadata Menu & Input Gen AI)
 | Kolom | Tipe Data | Keterangan | Contoh Nilai |
@@ -176,3 +190,19 @@ Skrip: `analytics/scripts/train_models.py`.
 | `event_interaksi` | `created_at` | `datetime (UTC)` | Timestamp kejadian interaksi, disimpan UTC | `"2026-11-20T12:25:00Z"` (= 19.25 WIB) |
 | `promotions` | `channel` | `PromoChannel` | Kanal target (`WHATSAPP_STATUS` atau `INSTAGRAM_CAPTION`) | `"WHATSAPP_STATUS"` |
 | `promotions` | `generated_text` | `string` | Teks materi promosi hasil Gemini / rule-based fallback | `"Promo spesial..."` |
+
+---
+
+## Skrip di Folder Ini
+
+Jalankan dari root repo dengan environment Python backend. Khusus `seed_database.py`, jalankan dari folder `backend` (`python ../analytics/scripts/seed_database.py`) supaya mengisi database yang sama dengan yang dipakai aplikasi.
+
+| File | Kegunaan |
+| :--- | :--- |
+| `scripts/generate_synthetic_data.py` | Membuat dataset sintetis |
+| `scripts/seed_database.py` | Mengisi database dari dataset sintetis |
+| `scripts/train_models.py` | Melatih artefak lokal di `backend/app/artifacts` |
+| `scripts/evaluate_precision.py` | Evaluasi lama, hasilnya tidak valid (lihat di atas) |
+| `scripts/cek_angka_dasbor.py` | Mencocokkan angka dasbor seller dengan isi database (pakai salinan database) |
+| `scripts/uji_akses_dan_waktu.py` | Uji akses antartoko dan batas waktu WIB (mengubah database; pakai salinan) |
+| `notebooks/laporan_analisis.ipynb` | Notebook pendukung [laporan analisis](../docs/laporan_analisis.md) |
