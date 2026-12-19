@@ -26,7 +26,7 @@ Skrip tersebut membaca `synthetic_dataset.json` (atau database dengan `--use-db`
 
 **Pembagian data (berdasarkan waktu).** Pesanan diurutkan menurut `created_at`. Sebanyak 80% terlama (240 pesanan) menjadi data latih dan 20% terbaru (60 pesanan) menjadi data uji (`--test-ratio`). Batas waktunya adalah `created_at` pesanan uji tertua (2026-11-12 18:29:21 pada dataset ini). Event milik sesi uji dan event setelah batas waktu tidak dipakai melatih.
 
-**Pelatihan ulang tanpa data uji.** Model 1 dan Model 2 dilatih ulang di memori dari data latih saja dengan fungsi yang sama dengan `train_models.py`, sehingga pembobotan identik. Baseline popularitas juga dihitung dari data latih saja. Artefak di `backend/app/artifacts` tetap dilatih pada seluruh data untuk dipakai aplikasi, dan tidak diubah oleh evaluasi ini.
+**Pelatihan ulang tanpa data uji.** Model 1 dan Model 2 dilatih ulang di memori dari data latih saja dengan fungsi yang sama dengan `train_models.py`, sehingga pembobotan identik. Baseline popularitas juga dihitung dari data latih saja. Artefak di `backend/app/artifacts` (jalur cadangan lokal) tetap dilatih pada seluruh data, dan tidak diubah oleh evaluasi ini.
 
 **Target dan konteks tiap sesi uji.**
 - Target: item terakhir dalam daftar item pesanan. Urutan ini adalah urutan penyimpanan, bukan urutan waktu.
@@ -75,7 +75,7 @@ Skor lama dan skor baru tidak dapat dibandingkan secara langsung, karena jumlah 
 
 ## Fitur Analitik Lanjutan (Deep-Dive)
 
-1. **Market Basket Co-occurrence**: Menemukan pasangan item menu yang paling sering dibeli bersamaan sebagai ide paket combo. Pasangan baru disarankan bila muncul minimal 3 kali; teks promonya tidak menjanjikan diskon.
+1. **Market Basket Co-occurrence**: Menemukan pasangan item menu yang paling sering dibeli bersamaan sebagai ide paket combo. Pasangan baru disarankan bila muncul minimal 3 kali; teks promo yang disalin tidak menjanjikan diskon.
 2. **Heatmap Aktivitas Transaksi**: Visualisasi pola waktu pesanan (hari x blok waktu, dalam WIB) untuk optimalisasi persiapan stok dan jam operasional seller.
 3. **Performa Menu**: 3 menu terlaris dan menu dengan penjualan 20% terbawah, beserta jumlah dilihat.
 
@@ -119,7 +119,7 @@ Setiap produk memiliki nama, kategori, harga, profil rasa (`taste_profile`), bah
 2. **Pemilihan produk acak.** Riwayat pembelian hampir tidak memuat pola preferensi yang bisa dipelajari, sehingga skor rendah dan selisih kecil antar model dapat berarti noise. Model yang memakai teks produk bisa mendapat sinyal dari teks menu, bukan dari riwayat beli.
 3. **Tidak ada identitas pengguna lintas pesanan.** Setiap pesanan mendapat `sesi_id` baru, dan nama serta telepon pelanggan diacak per pesanan. Tidak ada riwayat berurutan milik satu pengguna.
 4. **Produk selalu lengkap dan aktif.** Kasus data tidak lengkap atau produk nonaktif tidak muncul dari data ini dan harus diuji terpisah.
-5. **Event produk yang dibeli dibuat sebelum pembelian.** Setiap sesi berpesanan memiliki VIEW dan ADD_TO_CART untuk produk yang kemudian dibeli, sehingga produk target mudah ditebak dari konteks sesi.
+5. **Event produk yang dibeli dibuat sebelum pembelian.** Sesi pesanan yang diberi event (75% pesanan) memuat VIEW dan ADD_TO_CART untuk produk yang kemudian dibeli, sehingga produk target mudah ditebak dari konteks sesi.
 6. **Dua toko dalam satu dataset** dengan jumlah produk (106 dan 15) dan proporsi pesanan (80:20) berbeda, yang dapat memengaruhi hasil.
 
 ---
@@ -136,7 +136,7 @@ Skrip: `analytics/scripts/train_models.py`.
 4. **Model 1 (item-based cosine similarity).** Vektor TF-IDF dan profil interaksi item (transpos R) masing-masing dinormalisasi lalu digabung (`hstack`). Cosine similarity antar produk dihitung dari gabungan itu dan disimpan sebagai matriks produk x produk (`cosine_similarity.joblib`). Jadi Model 1 memakai teks produk sekaligus pola interaksi.
 5. **Model 2 (TruncatedSVD).** Dilatih pada R tanpa normalisasi, `n_components=8` secara default (dibatasi oleh ukuran matriks), `random_state=42`, disimpan di `svd_model.joblib`.
 6. **Baseline popularitas** tidak dibuat di skrip pelatihan ini; ia dihitung di skrip evaluasi.
-7. **Tanpa pemisahan data pada artefak aplikasi.** Skrip pelatihan memakai seluruh event dan pesanan. Evaluasi yang valid melatih ulang dari data latih saja (dilakukan di `ai-service/` dengan skemanya sendiri); skrip lama `evaluate_precision.py` tidak melakukannya.
+7. **Tanpa pemisahan data pada artefak lokal.** Skrip pelatihan memakai seluruh event dan pesanan. Evaluasi yang valid melatih ulang dari data latih saja (dilakukan di `ai-service/` dengan skemanya sendiri); skrip lama `evaluate_precision.py` tidak melakukannya.
 8. **Filter produk.** Semua produk ikut dilatih, termasuk yang nonaktif. Penyaringan terjadi saat rekomendasi diminta: backend membuang produk nonaktif, produk yang sudah dibeli, dan produk di keranjang; halaman toko menyembunyikan produk yang stoknya habis.
 
 ### Keterbatasan Model
@@ -147,6 +147,8 @@ Skrip: `analytics/scripts/train_models.py`.
 ---
 
 ## Kamus Data (Data Dictionary)
+
+Hanya memuat kolom yang dipakai untuk analitik dan model. Skema lengkap ada di `backend/app/models/entities.py`.
 
 ### 1. Tabel `products` (Metadata Menu & Input Gen AI)
 | Kolom | Tipe Data | Keterangan | Contoh Nilai |
