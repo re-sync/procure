@@ -329,7 +329,7 @@ minimal 32 karakter.
 ### A8.2 Artefak dan alasan memakai JSON
 
 Artefak adalah satu file JSON berisi, per toko (`store_id`): daftar `product_ids`,
-matriks kemiripan (similarity), dan popularitas. Isinya mencakup 4 toko:
+matriks kemiripan (similarity), dan popularitas. Isinya mencakup 6 toko. Artefak dilatih ulang pada 19 Des 2026 dengan menambahkan dua toko produksi:
 
 | Toko | Produk |
 |---|---|
@@ -337,6 +337,10 @@ matriks kemiripan (similarity), dan popularitas. Isinya mencakup 4 toko:
 | `bbbbbbbb` | 15 |
 | `eb823b48` | 8 |
 | `4e2d5c76-251c-4c97-ba1e-cf77f5d4fe2f` (Pizza Gaza demo) | 8 |
+| `4281765e-e8cf-4505-bd54-c2949c155fd9` (produksi, `reseller-contoh`) | 6 |
+| `e7b74352-bc60-4614-b7c8-0163b79ba263` (produksi) | 2 |
+
+Dua toko produksi hanya memiliki data sangat kecil (matriks sesi x produk 7 x 6 dan 2 x 2), sehingga retrain ini bertujuan agar toko dikenal layanan, bukan untuk menilai kualitas model.
 
 Model terpilih adalah Item-Based Cosine (tetangga=4), lihat bagian A4.
 
@@ -402,7 +406,7 @@ Prinsipnya: kegagalan di layanan AI tidak boleh membuat halaman toko kosong atau
 
 Fallback popularitas di backend menghitung dengan cara yang sedikit berbeda dari baseline evaluasi (lihat A6), sehingga urutannya bisa tidak persis sama dengan `POPULARITY_FALLBACK` layanan AI.
 
-**Yang sudah diuji online:** kasus `404` untuk toko produksi (18 Des 2026). Aplikasi tetap berjalan memakai fallback backend tanpa galat. Kasus lain di tabel (`422`, `503`, layanan mati) belum diuji di layanan online (lihat A8.7).
+**Yang sudah diuji online:** kasus `404` untuk toko produksi (18 Des 2026), dengan aplikasi tetap berjalan memakai fallback backend tanpa galat. Kasus lain di tabel (`422`, `503`, `401`, layanan mati) belum diuji di layanan online (lihat A8.7).
 
 ### A8.5 Pelatihan artefak
 
@@ -471,30 +475,26 @@ pihak luar. Swagger tersedia saat layanan dijalankan lokal.
 - Uji lokal dari backend: Pizza Gaza demo tidak mengembalikan 404, serta fallback
   dan cosine berfungsi.
 
-**Uji online (18 Des 2026, dilaporkan tim Full Stack):**
+**Uji online 18 Des 2026 (dilaporkan tim Full Stack):** promosi dari dasbor toko demo lulus (teks dari Gemini), dan `GET /ai/health` mengembalikan JSON sehat. Rekomendasi untuk toko yang dibuat di produksi membalas `404 store_id tidak dikenal model`, karena artefak saat itu hanya memuat ID toko dari data seeder dan database demo. Backend tetap berjalan memakai `POPULARITY_FALLBACK` tanpa galat. Kasus ini menjadi dasar retrain.
 
-| Skenario | Hasil |
-|---|---|
-| `GET /ai/health` | Mengembalikan JSON sehat |
-| Generate promosi dari dasbor toko demo | Lulus; teks berasal dari Gemini |
-| Event VIEW dari aplikasi | Tercatat, dan backend memanggil `/v1/recommend` (jalur layanan AI aktif, bukan joblib lama) |
-| `/v1/recommend` untuk toko yang dibuat di produksi | **Belum sesuai harapan:** layanan AI membalas `404 store_id tidak dikenal model`. Aplikasi tetap berjalan memakai `POPULARITY_FALLBACK` di backend, tanpa galat |
+**Uji ulang online 19 Des 2026 setelah retrain (dilaporkan tim Full Stack):** toko uji `reseller-contoh`.
 
-Penyebab 404: artefak dilatih dengan ID toko dari data seeder dan database demo,
-sehingga toko yang dibuat belakangan tidak dikenal. Perilaku 404 untuk toko tak
-dikenal sesuai kontrak; yang kurang adalah artefak belum memuat toko produksi.
-Tindak lanjut: artefak dilatih ulang dengan toko produksi, lalu pengujian diulang.
+| No | Skenario | Hasil diharapkan | Hasil aktual | Status |
+|---|---|---|---|---|
+| 1 | Langsung ke layanan AI: `POST /v1/recommend` dengan satu event `VIEW` | Tidak 404; `ITEM_BASED_COSINE` | `ITEM_BASED_COSINE`; rekomendasi teratas Croissant Butter (skor 0,79), sesuai pola pesanan demo yang membeli keduanya bersama | Lulus |
+| 2 | Lewat backend: `GET /api/v1/recommendations/{store_id}` dengan sesi browser asli yang punya event `VIEW` | `ITEM_BASED_COSINE` | `ITEM_BASED_COSINE` | Lulus |
+| 3 | Aplikasi: buka halaman toko, lihat beberapa produk, muat ulang | Bagian "Rekomendasi untuk Anda" tampil | Tampil (sebelum retrain selalu tersembunyi) | Lulus |
+| 4 | Bagian "Terpopuler" | `POPULARITY_FALLBACK` sesuai desain | `POPULARITY_FALLBACK` | Lulus |
 
-Belum diuji di layanan online: rekomendasi dengan riwayat sesi, pembuangan produk
-yang sudah dibeli atau ada di keranjang, input salah (`422`), dan layanan AI mati
-total. [ISI: hasil setelah artefak dilatih ulang]
+Layanan AI di-restart setelah artefak baru dideploy. Hasil ini membuktikan integrasi berjalan, bukan kualitas model: data toko uji sangat kecil, dan skor 0 pada slot terakhir berarti model tidak punya sinyal untuk produk itu.
+
+**Belum diuji di layanan online:** pembuangan produk yang sudah dibeli atau ada di keranjang, input salah (`422`), dan layanan AI mati total. Toko yang dibuat setelah retrain diperkirakan tetap `404` (lihat A8.8), tetapi ini belum diuji ulang.
 
 ### A8.8 Pengembangan lanjut
 
-- Melatih ulang artefak dengan toko produksi, dan menangani toko baru yang belum
-  ada di artefak (cold start). Belum dikerjakan.
-- Pelatihan otomatis terjadwal, pelatihan langsung dari PostgreSQL, dan memuat
-  ulang artefak tanpa restart layanan. Belum dikerjakan.
+- Toko yang dibuat setelah retrain belum dikenal artefak dan tetap mendapat `404` dari layanan AI, lalu memakai `POPULARITY_FALLBACK` di backend (cold start belum ditangani). Belum dikerjakan.
+- Melatih ulang artefak secara berkala setelah data seller asli bertambah. Belum dikerjakan.
+- Pelatihan otomatis terjadwal, pelatihan langsung dari PostgreSQL, dan memuat ulang artefak tanpa restart layanan. Belum dikerjakan.
 
 # Bagian B. Generator Teks Promosi (Gemini)
 
