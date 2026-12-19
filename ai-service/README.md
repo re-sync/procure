@@ -8,8 +8,7 @@ Layanan AI berbasis FastAPI untuk platform katalog dan pencatatan pesanan multi-
 | Generator teks promosi berbasis Gemini | `POST /v1/promo` | Bagian B |
 | Pemeriksaan status layanan | `GET /health` | Endpoint health check |
 
-Dokumentasi API interaktif dapat diakses melalui `/docs` (Swagger UI). Spesifikasi API tersedia dalam `docs/openapi.json`, sedangkan dokumentasi tambahan terkait rekomendasi produk tersedia dalam `docs/api_contract_recom.md`.
-Dokumentasi API interaktif (Swagger UI) tersedia di `/docs` saat layanan dijalankan lokal. Di produksi `/docs` sengaja ditutup (lihat 9.6), sehingga spesifikasi API tersedia sebagai file `docs/openapi.json`, sedangkan dokumentasi tambahan rekomendasi produk ada di `docs/api_contract_recommendation.md`.
+Dokumentasi API interaktif (Swagger UI) tersedia di `/docs` saat layanan dijalankan lokal. Di produksi `/docs` sengaja ditutup (lihat A8.6), sehingga spesifikasi API tersedia sebagai file `docs/openapi.json`, sedangkan dokumentasi tambahan rekomendasi produk ada di `docs/api_contract_recommendation.md`.
 
 ## Library dan Dependensi
 
@@ -35,9 +34,11 @@ Dokumentasi API interaktif (Swagger UI) tersedia di `/docs` saat layanan dijalan
 | `scikit-learn` | 1.9.1 | Algoritma machine learning dan evaluasi model |
 | Jupyter Notebook | 7.6.6 | Menjalankan notebook walkthrough |
 
-**Lingkungan pengembangan:** Python 3.12.10.
+**Versi Python.** Pelatihan dan evaluasi dijalankan di Python 3.12.10 (lokal). Server produksi memakai Python 3.12, sedangkan `Dockerfile` memakai Python 3.11. Karena itu artefak model disimpan sebagai JSON, bukan joblib (lihat A8.2).
 
-Dependensi layanan AI dikelola melalui `requirements.txt`. Library pengembangan model rekomendasi digunakan dalam proses preprocessing, training, evaluasi, dan walkthrough model.
+**Versi library layanan.** `requirements.txt` layanan belum mengunci versi, sehingga versi yang terpasang mengikuti rilis terbaru saat `pip install` dijalankan. Library layanan sengaja tidak memuat pandas dan scikit-learn; keduanya hanya dipakai untuk pelatihan dan evaluasi.
+
+Library pengembangan model rekomendasi dipakai pada preprocessing, pelatihan, evaluasi, dan notebook walkthrough. Nama model Gemini yang dipakai fitur promosi tercantum di B2.
 
 ---
 
@@ -53,7 +54,7 @@ Model rekomendasi menjawab pertanyaan: *"Produk apa yang cocok ditawarkan
 kepada sesi belanja ini?"*. Konsumen tidak perlu login, jadi sesi dikenali lewat
 `sesi_id` (UUID acak yang disimpan di browser). Model dilatih offline dari riwayat
 pesanan dan event (lihat, keranjang), lalu menampilkan k produk teratas di halaman
-toko pada bagian "Saran Menu Pendamping". Produk yang sudah dibeli atau sedang
+toko pada bagian "Rekomendasi untuk Anda". Produk yang sudah dibeli atau sedang
 dipesan tidak ditampilkan lagi, dan sesi tanpa riwayat mendapat produk terlaris
 di toko itu (fallback popularitas).
 
@@ -71,9 +72,10 @@ sebagai pembanding.
 | Seeder `backend/scripts/seed_realistic_3months.py` | Menambah simulasi 3 bulan dengan pola kombo menu untuk satu toko berisi 8 menu (180 pesanan, 884 event). Seed 42, tetapi tanggal dihitung dari waktu seeder dijalankan |
 | Katalog publik pizzagaza.com | Referensi nama dan jenis produk, bukan data latih |
 | Gemini API | Fitur generator teks promosi (modul terpisah, bukan bagian model rekomendasi) |
-| Database demo tim Full Stack (`pizza-gaza-recsys-demo.sqlite`) | Hanya untuk melatih artefak layanan, bukan untuk evaluasi. Satu toko Pizza Gaza (`4e2d5c76-...`), 8 produk, 180 pesanan (19 DITOLAK), 900 event (540 VIEW, 360 ADD_TO_CART), 1 Sep sampai 29 Nov 2026. Data pribadi dikeluarkan dan ID sesi disamarkan. Tidak di-commit |
+| Database demo tim Full Stack (`pizza-gaza-recsys-demo.sqlite`) | Melatih artefak layanan dan menjadi dataset ketiga evaluasi (hasil di A4, konfigurasi tidak disetel ulang). Satu toko Pizza Gaza (`4e2d5c76-...`), 8 produk, 180 pesanan (19 DITOLAK), 900 event (540 VIEW, 360 ADD_TO_CART), 1 Sep sampai 29 Nov 2026. Data pribadi dikeluarkan dan ID sesi disamarkan. Tidak di-commit |
+| Export data produksi (`recsys_export.sqlite`, dari tim Full Stack, 19 Des 2026) | Hanya untuk melatih artefak layanan, bukan evaluasi. Dua toko produksi (6 dan 2 produk), 8 pesanan, 12 item pesanan, 59 event (52 VIEW, 7 ADD_TO_CART). Hanya ID dan jenis event, tanpa data pribadi atau harga. Tidak di-commit |
 
-**Dua dataset dalam evaluasi:**
+**Tiga dataset dalam evaluasi:**
 
 - **Dataset utama: toko seeder (8 menu).** Dipakai untuk memilih model karena
   memuat pola pembelian yang bisa dipelajari. 161 pesanan valid (180 pesanan, 19
@@ -82,9 +84,10 @@ sebagai pembanding.
   pesanan, ±1.500 event, rentang 19 Okt sampai 18 Nov 2026. Hasil v1 dihitung dari
   file JSON DS (isinya hampir identik dengan isi `procura.db` hasil `seed_database.py`).
   Pembelian di data ini acak seragam.
+- **Dataset ketiga: toko demo (Pizza Gaza, 8 menu).** Dari database demo tim
+  Full Stack, dievaluasi tanpa setel ulang konfigurasi (hasil di A4).
 
-Artefak layanan dilatih dari `procura.db` dan database demo di atas, sedangkan angka evaluasi
-hanya berasal dari toko seeder dan data v1.
+Artefak layanan dilatih dari `procura.db`, database demo, dan export produksi di atas. Angka evaluasi berasal dari toko seeder, data v1, dan toko demo; export produksi tidak dipakai untuk evaluasi.
 
 **Cara mengulang pengisian data (dari folder `backend`, dengan venv aktif):**
 
@@ -265,7 +268,7 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
   independen. Selisih satu sampai beberapa hit tidak bermakna.
 - Tuning hyperparameter dan pelaporan memakai data uji yang sama, sehingga angka
   konfigurasi terbaik bukan estimasi bersih.
-- Tanggal pesanan seeder bergantung pada waktu jalan (lihat bagian 2), jadi angka
+- Tanggal pesanan seeder bergantung pada waktu jalan (lihat bagian A2), jadi angka
   hanya dijamin untuk snapshot 5 Des 2026.
 - Nama toko seeder di database kosong; di tabel hasil toko ini diberi label
   "toko seeder (8 menu)".
@@ -281,7 +284,17 @@ pada dataset utama: hit@4 tertinggi (55 dari 65) dan jauh di atas peluang acak
 
 ## A7. Cara Menjalankan
 
-Dari folder `ai-service` dengan virtual environment aktif:
+**Memasang library.** Dari folder `ai-service` dengan virtual environment aktif:
+
+```
+pip install -r requirements.txt
+pip install pandas==3.1.1 scikit-learn==1.9.1
+pip install notebook==7.6.6
+```
+
+Baris pertama memasang library layanan. Baris kedua memasang library latih yang sengaja tidak ada di `requirements.txt` (dibutuhkan skrip evaluasi dan pelatihan). Baris ketiga hanya diperlukan untuk membuka notebook walkthrough.
+
+**Menjalankan.** Dari folder `ai-service` dengan virtual environment aktif:
 
 - Tes: `python -m pytest -q`
 - Preprocessing data v1: `python -c "from recsys import data; d = data.prepare_data(); print(d['cutoff'], len(d['cases']))"`
@@ -318,7 +331,7 @@ minimal 32 karakter.
 ### A8.2 Artefak dan alasan memakai JSON
 
 Artefak adalah satu file JSON berisi, per toko (`store_id`): daftar `product_ids`,
-matriks kemiripan (similarity), dan popularitas. Isinya mencakup 4 toko:
+matriks kemiripan (similarity), dan popularitas. Isinya mencakup 6 toko. Artefak dilatih ulang pada 19 Des 2026 dengan menambahkan dua toko produksi:
 
 | Toko | Produk |
 |---|---|
@@ -326,8 +339,12 @@ matriks kemiripan (similarity), dan popularitas. Isinya mencakup 4 toko:
 | `bbbbbbbb` | 15 |
 | `eb823b48` | 8 |
 | `4e2d5c76-251c-4c97-ba1e-cf77f5d4fe2f` (Pizza Gaza demo) | 8 |
+| `4281765e-e8cf-4505-bd54-c2949c155fd9` (produksi, `reseller-contoh`) | 6 |
+| `e7b74352-bc60-4614-b7c8-0163b79ba263` (produksi) | 2 |
 
-Model terpilih adalah Item-Based Cosine (tetangga=4), lihat bagian 4.
+Dua toko produksi hanya memiliki data sangat kecil (matriks sesi x produk 7 x 6 dan 2 x 2), sehingga retrain ini bertujuan agar toko dikenal layanan, bukan untuk menilai kualitas model.
+
+Model terpilih adalah Item-Based Cosine (tetangga=4), lihat bagian A4.
 
 Alasan memilih JSON dan bukan joblib:
 
@@ -362,14 +379,36 @@ versi 0.2). Jika `AI_SERVICE_KEY` diisi, header `X-API-Key` wajib dikirim.
 | Status | Arti |
 |---|---|
 | 200 | Berhasil |
+| 401 | Header `X-API-Key` salah atau tidak dikirim (hanya bila `AI_SERVICE_KEY` diisi) |
 | 404 | Toko tidak dikenal |
 | 422 | Input tidak valid |
 | 503 | Artefak belum termuat |
 | 500 | Kesalahan server tak terduga |
 
 Endpoint lain: `GET /health` (tanpa autentikasi) dan Swagger di `/docs`
-(hanya lokal; di produksi ditutup, lihat 9.6). Batas waktu panggilan rekomendasi
+(hanya lokal; di produksi ditutup, lihat A8.6). Batas waktu panggilan rekomendasi
 2 detik (promo 20 detik).
+
+#### Penanganan kegagalan
+
+Prinsipnya: kegagalan di layanan AI tidak boleh membuat halaman toko kosong atau error. Layanan membalas dengan kode status yang jelas, dan backend menyiapkan cadangan.
+
+| Kondisi | Perilaku layanan AI | Dampak ke konsumen |
+|---|---|---|
+| Sesi tanpa riwayat (tidak ada event atau pembelian) | `200`, `strategy_used = POPULARITY_FALLBACK`, produk terlaris toko | Tetap melihat rekomendasi. Ini perilaku normal, bukan error |
+| Produk atau event yang tidak dikenal di request | Diabaikan, tidak memicu error | Tidak ada |
+| Kandidat berskor > 0 kurang dari k | Sisanya diisi skor 0, diurutkan menurut popularitas | Tetap mendapat k produk |
+| Produk sudah dibeli atau ada di `exclude_product_ids` | Tidak pernah ditampilkan | Tidak melihat produk yang sudah dibeli |
+| `store_id` tidak dikenal artefak | `404` | Backend jatuh ke popularitas miliknya |
+| Input tidak sesuai kontrak | `422` | Backend jatuh ke popularitas miliknya |
+| Artefak belum termuat | `503` | Backend jatuh ke popularitas miliknya |
+| Kesalahan tak terduga | `500` | Backend jatuh ke popularitas miliknya |
+| `X-API-Key` salah atau hilang | `401` | Backend jatuh ke popularitas miliknya |
+| Layanan AI lambat (lebih dari 2 detik) atau mati | Tidak ada respons tepat waktu | Backend jatuh ke popularitas miliknya |
+
+Fallback popularitas di backend menghitung dengan cara yang sedikit berbeda dari baseline evaluasi (lihat A6), sehingga urutannya bisa tidak persis sama dengan `POPULARITY_FALLBACK` layanan AI.
+
+**Yang sudah diuji online:** kasus `404` untuk toko produksi (18 Des 2026), dengan aplikasi tetap berjalan memakai fallback backend tanpa galat. Kasus lain di tabel (`422`, `503`, `401`, layanan mati) belum diuji di layanan online (lihat A8.7).
 
 ### A8.5 Pelatihan artefak
 
@@ -377,6 +416,12 @@ Artefak dilatih dengan `train_artifacts.py`, yang menerima satu atau beberapa da
 SQLite lewat argumen. Pelatihan memakai semua pesanan valid tanpa split uji,
 karena artefak ini untuk layanan, bukan evaluasi. Pelatihan dijalankan manual dan belum
 otomatis, sengaja, karena data dummy bersifat statis.
+Karena pelatihan manual, toko yang dibuat setelah pelatihan belum dikenal artefak dan mendapat `404`
+dari layanan AI sampai artefak dilatih ulang dan dideploy. Selama itu backend memakai popularitasnya sendiri, sehingga halaman toko tetap tampil.
+
+Contoh menjalankan, dari folder `ai-service` (urutan argumen penting: bila ada `store_id` yang sama, database yang terakhir menimpa, jadi export produksi ditaruh paling akhir):
+
+`python train_artifacts.py ..\backend\seed_work.db <database demo> <export produksi>`
 
 ### A8.6 Hosting
 
@@ -385,7 +430,7 @@ otomatis, sengaja, karena data dummy bersifat statis.
 | Platform | VPS IDCloudHost (Jakarta), Ubuntu 26.04 LTS, 2 vCPU, RAM 2 GB |
 | URL aplikasi | https://pakaiby.com |
 | URL layanan AI | https://pakaiby.com/ai |
-| Tanggal deploy | [ISI: tanggal deploy] |
+| Tanggal deploy | 16 Desember 2026 |
 | Runtime | Python 3.12 (virtualenv dibuat dengan `uv`), dijalankan sebagai service systemd `pakaiby-ai` |
 
 **Arsitektur singkat.** Layanan AI berjalan di `127.0.0.1:8001` dan tidak dibuka
@@ -408,7 +453,7 @@ tidak pernah di repositori)
 |---|---|
 | `AI_SERVICE_KEY` | Kunci antar-layanan; backend wajib mengirimnya di header `X-API-Key`. Nilainya sama dengan `AI_SERVICE_KEY` di backend |
 | `GEMINI_API_KEY` | API key Gemini untuk fitur promosi |
-| `GEMINI_MODEL` | Model Gemini (produksi: `gemini-3.8-flash`); boleh beberapa model dipisah koma sebagai cadangan |
+| `GEMINI_MODEL` | Model Gemini, dipisahkan koma; urutan dan isinya lihat B2 |
 | `GEMINI_TIMEOUT_S` | Batas waktu per panggilan model (produksi: 15 detik) |
 
 Di sisi backend: `AI_SERVICE_URL=https://pakaiby.com/ai` dan `AI_SERVICE_KEY`
@@ -438,30 +483,26 @@ pihak luar. Swagger tersedia saat layanan dijalankan lokal.
 - Uji lokal dari backend: Pizza Gaza demo tidak mengembalikan 404, serta fallback
   dan cosine berfungsi.
 
-**Uji online (18 Des 2026, dilaporkan tim Full Stack):**
+**Uji online 18 Des 2026 (dilaporkan tim Full Stack):** promosi dari dasbor toko demo lulus (teks dari Gemini), dan `GET /ai/health` mengembalikan JSON sehat. Rekomendasi untuk toko yang dibuat di produksi membalas `404 store_id tidak dikenal model`, karena artefak saat itu hanya memuat ID toko dari data seeder dan database demo. Backend tetap berjalan memakai `POPULARITY_FALLBACK` tanpa galat. Kasus ini menjadi dasar retrain.
 
-| Skenario | Hasil |
-|---|---|
-| `GET /ai/health` | Mengembalikan JSON sehat |
-| Generate promosi dari dasbor toko demo | Lulus; teks berasal dari Gemini |
-| Event VIEW dari aplikasi | Tercatat, dan backend memanggil `/v1/recommend` (jalur layanan AI aktif, bukan joblib lama) |
-| `/v1/recommend` untuk toko yang dibuat di produksi | **Belum sesuai harapan:** layanan AI membalas `404 store_id tidak dikenal model`. Aplikasi tetap berjalan memakai `POPULARITY_FALLBACK` di backend, tanpa galat |
+**Uji ulang online 19 Des 2026 setelah retrain (dilaporkan tim Full Stack):** toko uji `reseller-contoh`.
 
-Penyebab 404: artefak dilatih dengan ID toko dari data seeder dan database demo,
-sehingga toko yang dibuat belakangan tidak dikenal. Perilaku 404 untuk toko tak
-dikenal sesuai kontrak; yang kurang adalah artefak belum memuat toko produksi.
-Tindak lanjut: artefak dilatih ulang dengan toko produksi, lalu pengujian diulang.
+| No | Skenario | Hasil diharapkan | Hasil aktual | Status |
+|---|---|---|---|---|
+| 1 | Langsung ke layanan AI: `POST /v1/recommend` dengan satu event `VIEW` | Tidak 404; `ITEM_BASED_COSINE` | `ITEM_BASED_COSINE`; rekomendasi teratas Croissant Butter (skor 0,79), sesuai pola pesanan demo yang membeli keduanya bersama | Lulus |
+| 2 | Lewat backend: `GET /api/v1/recommendations/{store_id}` dengan sesi browser asli yang punya event `VIEW` | `ITEM_BASED_COSINE` | `ITEM_BASED_COSINE` | Lulus |
+| 3 | Aplikasi: buka halaman toko, lihat beberapa produk, muat ulang | Bagian "Rekomendasi untuk Anda" tampil | Tampil (sebelum retrain selalu tersembunyi) | Lulus |
+| 4 | Bagian "Terpopuler" | `POPULARITY_FALLBACK` sesuai desain | `POPULARITY_FALLBACK` | Lulus |
 
-Belum diuji di layanan online: rekomendasi dengan riwayat sesi, pembuangan produk
-yang sudah dibeli atau ada di keranjang, input salah (`422`), dan layanan AI mati
-total. [ISI: hasil setelah artefak dilatih ulang]
+Layanan AI di-restart setelah artefak baru dideploy. Hasil ini membuktikan integrasi berjalan, bukan kualitas model: data toko uji sangat kecil, dan skor 0 pada slot terakhir berarti model tidak punya sinyal untuk produk itu.
+
+**Belum diuji di layanan online:** pembuangan produk yang sudah dibeli atau ada di keranjang, input salah (`422`), dan layanan AI mati total. Toko yang dibuat setelah retrain diperkirakan tetap `404` (lihat A8.8), tetapi ini belum diuji ulang.
 
 ### A8.8 Pengembangan lanjut
 
-- Melatih ulang artefak dengan toko produksi, dan menangani toko baru yang belum
-  ada di artefak (cold start). Belum dikerjakan.
-- Pelatihan otomatis terjadwal, pelatihan langsung dari PostgreSQL, dan memuat
-  ulang artefak tanpa restart layanan. Belum dikerjakan.
+- Toko yang dibuat setelah retrain belum dikenal artefak dan tetap mendapat `404` dari layanan AI, lalu memakai `POPULARITY_FALLBACK` di backend (cold start belum ditangani). Belum dikerjakan.
+- Melatih ulang artefak secara berkala setelah data seller asli bertambah. Belum dikerjakan.
+- Pelatihan otomatis terjadwal, pelatihan langsung dari PostgreSQL, dan memuat ulang artefak tanpa restart layanan. Belum dikerjakan.
 
 # Bagian B. Generator Teks Promosi (Gemini)
 
