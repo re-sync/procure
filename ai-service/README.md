@@ -54,7 +54,7 @@ Model rekomendasi menjawab pertanyaan: *"Produk apa yang cocok ditawarkan
 kepada sesi belanja ini?"*. Konsumen tidak perlu login, jadi sesi dikenali lewat
 `sesi_id` (UUID acak yang disimpan di browser). Model dilatih offline dari riwayat
 pesanan dan event (lihat, keranjang), lalu menampilkan k produk teratas di halaman
-toko pada bagian "Saran Menu Pendamping". Produk yang sudah dibeli atau sedang
+toko pada bagian "Rekomendasi untuk Anda". Produk yang sudah dibeli atau sedang
 dipesan tidak ditampilkan lagi, dan sesi tanpa riwayat mendapat produk terlaris
 di toko itu (fallback popularitas).
 
